@@ -26,6 +26,7 @@ import linkedinIcon from '@/assets/linkedin-icon.png';
 import {
   ROSTER_DIVISIONS, isOfficer, rosterDivisionLabel, rosterTeamLabel, rosterTeamsFor,
 } from '@/lib/rosters';
+import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 import {
   addRosterEntry, deleteRosterEntry, downloadRosterPdf, fetchTimeMachine, searchPeople, updateRosterEntry,
   type RosterRow, type TimeMachine as TimeMachineData, type TimeMachineSemester,
@@ -115,9 +116,10 @@ export default function TimeMachine() {
     if (!landed || phase !== 'arrived') return;
     const t = window.setTimeout(() => {
       const el = document.querySelector<HTMLElement>('.tm-landing');
-      const pane = el?.closest<HTMLElement>('[data-ws-pane]');
-      if (!el || !pane) return;
-      if (el.getBoundingClientRect().top > pane.getBoundingClientRect().bottom - 160) {
+      if (!el) return;
+      // The pane on a computer, the page itself on a phone (Step 113).
+      const view = scrollerViewport(workspaceScroller(el));
+      if (el.getBoundingClientRect().top > view.bottom - 160) {
         el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       }
     }, 120);

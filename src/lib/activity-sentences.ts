@@ -157,6 +157,7 @@ const SENTENCES: Record<string, Sentence> = {
   'admin-alumni:create': ['Added the alumnus {n}', 'Added an alumnus'],
   'admin-alumni:update': ['Edited the alumnus {n}', 'Edited an alumnus'],
   'admin-alumni:delete': ['Deleted the alumnus {n}', 'Deleted an alumnus'],
+  'admin-alumni:import': ['Imported a file of alumni: {n}', 'Imported a file of alumni'],
   'admin-rosters:add': ['Added {n} to a past semester', 'Added a person to a past semester'],
   'admin-rosters:update': ['Corrected {n} in a past semester', 'Corrected a past semester'],
   'admin-rosters:delete': ['Removed {n} from a past semester', 'Removed a person from a past semester'],

@@ -429,6 +429,33 @@ export type Database = {
           },
         ]
       }
+      alumni_import_backup: {
+        Row: {
+          alumni_id: string
+          batch_id: string
+          before: Json | null
+          imported_at: string
+          imported_by: string | null
+          kind: string
+        }
+        Insert: {
+          alumni_id: string
+          batch_id: string
+          before?: Json | null
+          imported_at?: string
+          imported_by?: string | null
+          kind: string
+        }
+        Update: {
+          alumni_id?: string
+          batch_id?: string
+          before?: Json | null
+          imported_at?: string
+          imported_by?: string | null
+          kind?: string
+        }
+        Relationships: []
+      }
       alumni_pending: {
         Row: {
           alumni_id: string | null
@@ -4824,6 +4851,8 @@ export type Database = {
       alumni_career_keys: { Args: never; Returns: string[] }
       alumni_career_label: { Args: { p_key: string }; Returns: string }
       alumni_employer_sector: { Args: { p_company: string }; Returns: string }
+      alumni_import: { Args: { p_by: string; p_rows: Json }; Returns: Json }
+      alumni_join_history: { Args: { p_alumni: string }; Returns: boolean }
       alumni_pending_list: { Args: never; Returns: Json }
       archive_default_type: { Args: { p_division: string }; Returns: string }
       archive_slugify: {

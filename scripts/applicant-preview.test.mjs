@@ -280,7 +280,7 @@ test('the search remembers three pages per account, and the phone opens its keyb
   delete globalThis.localStorage;
 
   const search = read('src/components/admin/WorkspaceSearch.tsx');
-  assert.match(search, /import \{ flushSync \} from 'react-dom';/);
+  assert.match(search, /import \{ (?:createPortal, )?flushSync \} from 'react-dom';/);
   assert.match(search, /flushSync\(\(\) => setOpen\(true\)\);\s*inputRef\.current\?\.focus\(/, 'the box is drawn and focused inside the tap');
   assert.match(search, /Recently visited/);
   assert.match(read('src/pages/MinervaWorkspace.tsx'), /rememberPage\(user\?\.id,/, 'remembered per account');

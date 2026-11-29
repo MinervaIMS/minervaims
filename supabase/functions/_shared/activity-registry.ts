@@ -230,6 +230,8 @@ export const MUTATES: Record<string, string> = {
   'admin-funds:reference-upsert': 'update',
   'admin-funds:reference-delete': 'delete',
   'admin-funds:import-estr': 'update',
+  // Step 113: People > Alumni > Import CSV.
+  'admin-alumni:import': 'update',
   'admin-resources:favourite': 'update',
   // General.
   'member-profile:update': 'update',

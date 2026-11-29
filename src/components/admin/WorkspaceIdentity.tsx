@@ -168,9 +168,12 @@ export function WorkspaceIdentity({
       </span>
       {/* The name and the role, centred on the picture (Step 112): the
           email address is not shown here, as nobody needs to read their own. */}
-      <span className="flex min-w-0 flex-1 flex-col justify-center leading-tight" data-drawer-identity>
-        <MarqueeName text={shownName} className="font-serif text-lg text-accent-foreground" />
-        <span className="mt-0.5 truncate font-serif text-base italic text-accent-foreground/85">{roleLabel}</span>
+      {/* Step 113: the two lines close together, as one label. `text-lg`
+          and `text-base` carry their own tall line heights, which put a
+          gap between the name and the role as wide as a third line. */}
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-px" data-drawer-identity>
+        <MarqueeName text={shownName} className="font-serif text-lg leading-[1.2] text-accent-foreground" />
+        <span className="truncate font-serif text-base leading-[1.2] italic text-accent-foreground/85">{roleLabel}</span>
       </span>
     </div>
   );

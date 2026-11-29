@@ -97,10 +97,49 @@ export default function MobileWorkspaceShell({
     setDrawerOpen(false);
   };
 
-  // Scroll the content back to the top when the page changes.
+  // Back to the top of the page when the page changes. Since Step 113 the
+  // page itself scrolls on a phone (see below), so it is the window.
   useEffect(() => {
-    document.getElementById('mobile-ws-content')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   }, [currentPageKey]);
+
+  // THE PAGE SCROLLS, NOT A PANEL INSIDE IT (Step 113). iOS 26 Safari keeps
+  // its floating bar solid over a page that never moves, which is what a
+  // full-screen box with its own scrolling panel is: the reader saw a white
+  // strip behind the bar instead of the page. The workspace now scrolls as
+  // a document, so the page runs on under the browser's bar. The header
+  // stays at the top (sticky), and its height is published as
+  // --ws-mobile-top for the few bars inside a page that stick below it.
+  // The document does not bounce past its ends, so no white shows above
+  // the purple header.
+  const topRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-ws-mobile', '');
+    const top = topRef.current;
+    const publish = () => root.style.setProperty('--ws-mobile-top', `${top ? Math.round(top.getBoundingClientRect().height) : 0}px`);
+    publish();
+    const ro = typeof ResizeObserver !== 'undefined' && top ? new ResizeObserver(publish) : null;
+    if (ro && top) ro.observe(top);
+    return () => {
+      ro?.disconnect();
+      root.removeAttribute('data-ws-mobile');
+      root.style.removeProperty('--ws-mobile-top');
+    };
+  }, []);
+
+  // While the menu is open the page under it does not scroll.
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-ws-drawer', '');
+    return () => root.removeAttribute('data-ws-drawer');
+  }, [drawerOpen]);
+
+  // The menu's dimmed backdrop is not drawn at all while the menu is shut
+  // (Step 113): Safari colours its bars from full-width layers fixed at the
+  // edges of the screen even when they are invisible, and the backdrop
+  // turned the strip behind the clock grey.
 
   const title = useMemo(() => {
     if (activeSub) return activeSub.label;
@@ -129,42 +168,38 @@ export default function MobileWorkspaceShell({
     return () => root.removeAttribute('data-ws-dock');
   }, [bar.length]);
 
-  const barButton = 'flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 font-body text-[11px] leading-tight transition-colors';
+  const barButton = 'flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 font-body text-[11px] font-medium leading-tight transition-colors';
 
   return (
-    // The shell is FIXED to the viewport: the document itself can never
-    // scroll, so the header physically cannot be moved off screen (previously
-    // the browser's own page scroll / rubber-banding could push it away).
-    // Only the content pane below scrolls. The top strip extends its accent
-    // colour into the iOS status-bar safe area. `--ws-bar-h` lifts the help
+    // Until Step 113 the shell was fixed to the viewport with a panel
+    // scrolling inside it; it is now the page (see the effect above). The
+    // top strip extends its accent colour into the iOS status-bar safe
+    // area. `--ws-bar-h` lifts the help
     // button above the bottom bar.
-    // THE FRAME IS PURPLE AND REACHES UNDER THE BROWSER'S BAR (Step 112).
-    // Safari tints the strip behind the notch from the frame fixed at the
-    // top of the page, so the frame is the accent and the pages inside it
-    // are on white: the notch reads purple, as the header does. And the
-    // frame is as tall as the largest viewport (`ws-shell-tall`, index.css),
-    // so the page runs on under Safari's and Chrome's bar, as everywhere
-    // else, instead of stopping above it on white; the dock and the help
-    // button rise above the bar by its height (--ws-toolbar).
+    // THE FRAME IS PURPLE AT THE TOP (Step 112): Safari tints the strip
+    // behind the notch from the strip fixed at the top of the screen, so
+    // it is the accent, as the header is, and the pages are on white.
     <div
-      className="ws-shell-tall fixed inset-0 z-[40] flex flex-col bg-accent overflow-hidden"
+      className="flex min-h-[100dvh] flex-col bg-background"
       data-mobile-shell
       style={{
-        height: '100dvh', paddingTop: 'env(safe-area-inset-top)',
         // The floating dock (Step 107): 3.5rem high, 0.5rem above the home
         // bar. --ws-bar-h lifts the help button over it; --ws-dock-space is
         // the room a page leaves at its foot so its end scrolls clear of it.
         ['--ws-bar-h' as string]: bar.length ? '4rem' : '0rem',
-        ['--ws-dock-space' as string]: bar.length ? 'calc(4rem + env(safe-area-inset-bottom) + var(--ws-toolbar, 0px))' : '0px',
+        ['--ws-dock-space' as string]: bar.length ? 'calc(4rem + env(safe-area-inset-bottom))' : '0px',
       }}
     >
       {/* The guided tours (Step 106): started from How To Use or the help. */}
       <TourHost />
-      {/* Paint the status-bar safe area with the same accent as the header. */}
-      <div aria-hidden className="absolute top-0 left-0 right-0 bg-accent" style={{ height: 'env(safe-area-inset-top)' }} />
+      {/* The strip behind the clock and the notch, fixed and in the accent,
+          so Safari draws it purple however far the page is scrolled. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[45] bg-accent" style={{ height: 'env(safe-area-inset-top)' }} data-ws-status-strip />
+      {/* The header and the row of pages stay at the top of the screen. */}
+      <div ref={topRef} className="sticky top-0 z-30 bg-accent" style={{ paddingTop: 'env(safe-area-inset-top)' }} data-ws-mobile-top>
       {/* Top strip: the current place. A member's Menu and Search are in the
           bottom bar; an applicant's bar has neither, so they stay up here. */}
-      <header className={`shrink-0 h-14 flex items-center gap-2 bg-accent text-accent-foreground ${applicant ? 'px-2' : 'px-4'}`}>
+      <header className={`h-14 flex items-center gap-2 bg-accent text-accent-foreground ${applicant ? 'px-2' : 'px-4'}`}>
         {applicant && (
           <button
             type="button"
@@ -202,7 +237,7 @@ export default function MobileWorkspaceShell({
 
       {/* Subsection bar: horizontally scrollable chips for the open section. */}
       {activeSection && activeSection.subItems.length > 0 && (
-        <nav data-tour="subnav" className="ws-subnav shrink-0 border-b border-separator overflow-x-auto" aria-label={`${activeSection.label} pages`}>
+        <nav data-tour="subnav" className="ws-subnav border-b border-separator overflow-x-auto" aria-label={`${activeSection.label} pages`}>
           <div className="flex gap-2 px-3 py-1.5 w-max">
             {activeSection.subItems.map((si) => {
               const isActive = si.key === activeSubKey;
@@ -227,6 +262,7 @@ export default function MobileWorkspaceShell({
           </div>
         </nav>
       )}
+      </div>
 
       {/* NO READ-ONLY RIBBON (Step 106). Every page but the Dashboard and the
           Calendar now works in full on a phone, and those two are read on a
@@ -253,8 +289,8 @@ export default function MobileWorkspaceShell({
       <main
         id="mobile-ws-content"
         data-ws-pane
-        className={`flex-1 min-h-0 overflow-y-auto overflow-x-auto bg-background px-4 py-4 relative ${protectedPage ? '' : 'ws-touch ws-fab-clear'}`}
-        style={{ overscrollBehavior: 'contain', ...(protectedPage ? { paddingBottom: bar.length ? 'calc(1rem + var(--ws-dock-space))' : 'calc(1rem + env(safe-area-inset-bottom) + var(--ws-toolbar, 0px))' } : {}) }}
+        className={`ws-mobile-main flex-1 bg-background px-4 py-4 relative ${protectedPage ? '' : 'ws-touch ws-fab-clear'}`}
+        style={protectedPage ? { paddingBottom: bar.length ? 'calc(1rem + var(--ws-dock-space))' : 'calc(1rem + env(safe-area-inset-bottom))' } : undefined}
       >
         <HelpProvider>
           {children}
@@ -272,8 +308,8 @@ export default function MobileWorkspaceShell({
         <nav
           aria-label="Main places"
           data-tour="bar"
-          className="ws-dock absolute left-1/2 z-10 flex -translate-x-1/2 items-stretch"
-          style={{ height: '3.5rem', width: 'min(18.5rem, calc(100% - 3rem))', bottom: 'calc(env(safe-area-inset-bottom) + 0.5rem + var(--ws-toolbar, 0px))' }}
+          className="ws-dock fixed left-1/2 z-40 flex -translate-x-1/2 items-stretch"
+          style={{ height: '3.5rem', width: 'min(18.5rem, calc(100% - 3rem))', bottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}
         >
           {bar.map((item) => {
             if (item.kind === 'search') {
@@ -282,7 +318,7 @@ export default function MobileWorkspaceShell({
                   key={item.id}
                   onNavigate={onSearch}
                   variant="tab"
-                  className={`${barButton} text-muted-foreground`}
+                  className={`${barButton} ws-dock-item`}
                 />
               );
             }
@@ -290,7 +326,7 @@ export default function MobileWorkspaceShell({
             if (item.kind === 'menu') {
               return (
                 <button key={item.id} type="button" data-tour="bar-menu" onClick={() => setDrawerOpen(true)} aria-label="Open navigation"
-                  className={`${barButton} text-muted-foreground`}>
+                  className={`${barButton} ws-dock-item`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                   <span>{item.label}</span>
                 </button>
@@ -303,7 +339,7 @@ export default function MobileWorkspaceShell({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(item.sectionKey, item.subKey)}
-                className={`${barButton} ${active ? 'text-accent' : 'text-muted-foreground'}`}
+                className={`${barButton} ws-dock-item`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 <span className="max-w-full truncate px-1">{item.label}</span>
@@ -314,13 +350,15 @@ export default function MobileWorkspaceShell({
       )}
 
       {/* Navigation drawer (left). */}
-      <div
-        className={`fixed inset-0 z-[80] bg-foreground/40 transition-opacity duration-200 ${drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        onClick={() => setDrawerOpen(false)}
-        aria-hidden
-      />
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-[80] bg-foreground/40 animate-in fade-in-0 duration-200 touch-none"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden
+        />
+      )}
       <aside
-        className={`fixed inset-y-0 left-0 z-[90] w-[300px] max-w-[85vw] bg-accent text-accent-foreground flex flex-col transition-transform duration-200 ease-out ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-[90] w-[300px] max-w-[78vw] bg-accent text-accent-foreground flex flex-col transition-[transform,visibility] duration-200 ease-out ${drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
         style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-hidden={!drawerOpen}
       >
@@ -338,7 +376,7 @@ export default function MobileWorkspaceShell({
         </div>
 
         {/* Sections with accordion subsections. */}
-        <nav className="flex-1 overflow-y-auto py-2">
+        <nav className="flex-1 overflow-y-auto overscroll-contain py-2">
           {nav.map((section) => {
             const hasSubs = section.subItems.length > 0;
             const isOpen = expanded === section.key;

@@ -138,7 +138,7 @@ export default function HelpPanel() {
           NO top border of its own (the strip's bottom hairline already draws
           that line), so its edge sits flush with the breadcrumb/content area. */}
       <aside
-        className={`fixed top-0 lg:top-20 right-0 z-[60] h-full lg:h-[calc(100%-5rem)] w-full max-w-full lg:max-w-[380px] bg-background border-l border-separator shadow-xl transition-transform duration-200 ease-out ${state && entered ? 'translate-x-0' : 'translate-x-full pointer-events-none'}`}
+        className={`fixed top-0 lg:top-20 right-0 z-[60] h-full lg:h-[calc(100%-5rem)] w-full max-w-full lg:max-w-[380px] bg-background border-l border-separator shadow-xl transition-[transform,visibility] duration-200 ease-out ${state && entered ? 'visible translate-x-0' : 'invisible translate-x-full pointer-events-none'}`}
         aria-hidden={!state}
       >
         {g && (

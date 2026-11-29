@@ -540,7 +540,7 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
     return (
       <section key={d} aria-label={longDay(d)} className="border-b border-separator last:border-b-0">
         {withHeader && (
-          <h3 className={`sticky top-0 z-[1] flex flex-wrap items-baseline gap-x-2 bg-muted/60 px-4 py-2 font-body text-[13px] backdrop-blur ${d === today ? 'text-accent' : 'text-foreground'}`}>
+          <h3 className={`sticky top-0 max-lg:top-[var(--ws-mobile-top,0px)] z-[1] flex flex-wrap items-baseline gap-x-2 bg-muted/60 px-4 py-2 font-body text-[13px] backdrop-blur ${d === today ? 'text-accent' : 'text-foreground'}`}>
             <span className="font-semibold">{rel === 'Today' || rel === 'Tomorrow' || rel === 'Yesterday' ? rel : shortDay(d)}</span>
             <span className="text-muted-foreground">{longDay(d)}</span>
             {hol && <span className="text-red-700">{hol} (public holiday)</span>}

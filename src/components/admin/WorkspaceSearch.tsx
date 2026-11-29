@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Search, CornerDownLeft, ArrowUp, ArrowDown, X, FileText, HelpCircle, Loader2, Database } from 'lucide-react';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,7 +8,7 @@ import type { GuideEntry } from '@/lib/workspace-guide';
 import { useWorkspaceContentSearch, type ContentHit } from '@/hooks/useWorkspaceContentSearch';
 
 // =====================================================================
-// WorkspaceSearch — one place to reach anything you are allowed to reach.
+// WorkspaceSearch: one place to reach anything you are allowed to reach.
 // ---------------------------------------------------------------------
 // The workspace has grown to some forty subsections across ten sections,
 // and the fastest route to most of them was becoming "remember which
@@ -165,6 +165,21 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  // THE ROOM ABOVE THE KEYBOARD (Step 113). On a phone the keyboard covers
+  // the lower part of the screen without changing 100dvh, so the window is
+  // sized to the visible part of the page the browser reports, and its list
+  // ends above the keyboard instead of under it.
+  const [visibleHeight, setVisibleHeight] = useState<number | null>(null);
+  const onPhoneLayout = () => variant !== 'bar';
+  const inPortal = (node: React.ReactNode) => (onPhoneLayout() ? createPortal(node, document.body) : node);
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!open || !vv || !onPhoneLayout()) return undefined;
+    const update = () => setVisibleHeight(Math.round(vv.height));
+    update();
+    vv.addEventListener('resize', update);
+    return () => vv.removeEventListener('resize', update);
+  }, [open, variant]);
 
   // ═══════════════════════════════════════════════════════════════════
   // THE GUIDE IS FETCHED WHEN THE PALETTE IS FIRST OPENED.
@@ -423,7 +438,15 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
     <>
       {trigger}
 
-      {open && (
+      {/* ON A PHONE, IN A PORTAL ON THE PAGE ITSELF (Step 113). The window
+          used to be drawn inside its button. On a phone that button sits in
+          the dock, which is centred with a transform and clips what it
+          holds, and a transformed box becomes the frame of everything fixed
+          inside it: the whole search window was squeezed into the dock, so
+          nobody could see what they typed. Drawn on the body, it covers the
+          screen wherever its button is. On a computer (the `bar` variant)
+          it stays where it was, inside the workspace's 90% frame. */}
+      {open && inPortal((
         <div
           ref={overlayRef}
           className="fixed inset-0 z-[100] flex items-start justify-center px-3 pt-[max(env(safe-area-inset-top),1rem)] sm:px-4 sm:pt-[11vh] [touch-action:none]"
@@ -461,7 +484,10 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
           {/* text-foreground is not decoration. On a phone this palette is a
               child of the trigger inside the purple header, which paints its
               subtree white, and every word in here was white on white. */}
-          <div className="relative w-full max-w-xl flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[70vh] bg-background text-foreground border border-separator shadow-[0_28px_70px_-24px_hsl(var(--overlay)/0.45)]">
+          <div
+            className="relative w-full max-w-xl flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[70vh] bg-background text-foreground border border-separator shadow-[0_28px_70px_-24px_hsl(var(--overlay)/0.45)]"
+            style={visibleHeight ? { maxHeight: `calc(${visibleHeight}px - env(safe-area-inset-top) - 2rem)` } : undefined}
+          >
             <div className="flex items-center gap-3 px-4 h-14 border-b border-separator shrink-0">
               <Search className="h-4 w-4 text-accent shrink-0" />
               <input
@@ -659,7 +685,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
             </div>
           </div>
         </div>
-      )}
+      ))}
     </>
   );
 }

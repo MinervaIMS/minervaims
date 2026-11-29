@@ -12,7 +12,7 @@ import {
 } from '@/lib/brainteasers-api';
 import { CareerPage } from '../CareerPage';
 import { Segmented } from '../gpa/shared';
-import { ProblemList } from './ProblemList';
+import { ListFilters, ProblemList } from './ProblemList';
 import { ProblemPanel } from './ProblemPanel';
 import { ProgressView } from './ProgressView';
 import { GreenbookView, greenbookActions, greenbookCopy } from './GreenbookView';
@@ -319,12 +319,14 @@ export default function Brainteasers() {
       ) : (
         <>
           <div className={viewClass('questions')}>
-            <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-              <ProblemList
-                problems={list} total={problems.length} progress={progress} selectedId={selected} onSelect={open}
-                filters={filters} setFilters={setFilters} types={types} firms={firms}
-                canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random}
-              />
+            {/* The filters across the page, the list and the question under
+                them, both as tall as the window allows (Step 113). */}
+            <ListFilters
+              filters={filters} setFilters={setFilters} types={types} firms={firms} count={list.length} total={problems.length}
+              canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random}
+            />
+            <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+              <ProblemList problems={list} total={problems.length} progress={progress} selectedId={selected} onSelect={open} filters={filters} />
               {isDesktop && panel(false)}
             </div>
           </div>

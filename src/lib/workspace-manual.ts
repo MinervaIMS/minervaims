@@ -274,6 +274,20 @@ export const COMMON_TASKS: ManualTask[] = [
     ],
     caution: 'The templates are for Minerva members only: do not forward them or publish them.',
   },
+  // Step 113.
+  {
+    id: 'alumni-import',
+    title: 'Update the alumni directory from a file',
+    requires: 'people-alumni',
+    level: 'manage',
+    steps: [
+      'Start from the directory itself: in People, Alumni press Download CSV, and make your changes in that file (a spreadsheet saves it back as CSV). New alumni go on new rows, with a first name, a last name and a graduation year.',
+      'Press Import CSV and choose the file. Nothing is written yet: the page lists the alumni it would update, with each change, the new ones, those unchanged, those the file does not mention (left as they are) and any row it cannot take, with the reason.',
+      'Read the list. An empty cell leaves what the directory holds. Tick Take the career areas from the file only if those areas were chosen by hand: otherwise each area follows the job area and the company by itself.',
+      'Press Apply. Every row is copied first, the changes are written in one go, and each new alumnus is linked to their history in Minerva, so Joined, Time in Minerva and Reports show at once.',
+    ],
+    caution: 'The file holds personal data: keep it within the Board, delete your copy once imported, and never put it anywhere public.',
+  },
   {
     id: 'alumni-call',
     title: 'Plan and run an alumni call',
@@ -1320,6 +1334,8 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "Each alumnus is in one of fourteen career areas (Investment Banking & Advisory, Sales & Trading, Market Operations & Infrastructure, Asset & Wealth Management, Private Markets, Hedge Funds & Trading Firms, Research & Ratings, Public Institutions & Policy, Risk & Quantitative, Consulting, Corporate & Industry, Entrepreneurship, Academia, Other), worked out automatically from the job area and the company and corrected by hand where needed (Edit, Career area). The job area is kept as typed. The public Alumni page filters by the career areas and Minerva's Track Record counts them under \"Where alumni work\".",
       "The public website shows only the first hundred entries. This register always holds them all, and every place an alumnus's employer appears, including on alumni calls, reads it live from here rather than from a copy.",
       "Next to the class, the Board, the heads, Operations and the advisors see the semester each alumnus joined Minerva and how many semesters they were in it. Pressing an alumnus opens their details in one window: class, joined, time in Minerva, reports, career area, company, city and LinkedIn, with their career in Minerva one press away.",
+      "Every alumnus, however added (Add Alumnus, To complete, Move to alumni or an import), is linked at once to their person in the Society's records, so their semesters and reports show straight away (Step 113). An alumnus linked to an empty record although the records hold a person of exactly the same name with a history is joined to that person by itself, after a copy is kept; Joined counts the semester of their first published report too, when it comes first.",
+      "Import CSV (the President and the association account) reads a file shaped as the export is and shows, before anything is written, the alumni to update with each change, the new ones and the rows it cannot take; an empty cell never erases anything, and the career areas of the file are taken only if ticked. It is applied in one go, with a copy of every row kept first, and recorded in the Activity log.",
       "Former members with a role who are not yet in the directory wait under \"To complete\" for the President and the Vice-President: adding one suggests the graduation year from the last semester they were seen (most members leave in the year they graduate), which can be changed, and the new entry keeps the person's history.",
     ],
     related: ['events-create', 'people-members', 'people-rosters'],
@@ -1657,7 +1673,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'career-brainteasers': {
     detail: [
-      "Two views: Questions and My progress. Questions lists the set beside the question on screen; the filters (type, firm, where you stand, search) stay above the list, and only the list and the question scroll. The greenbook is always at the top right, beside the title, with its cover and its Download button; About opens the rest over the page.",
+      "Two views: Questions and My progress. Questions lists the set beside the question on screen; the filters (type, firm, where you stand, search) are one bar across the page above both (Step 113), and only the list and the question scroll, the list with the full height beneath the bar. Once you say how a question went, Next question takes you on. The greenbook is always at the top right, beside the title, with its cover and its Download button; About opens the rest over the page.",
       "Each solution opens on request, up to 40 new ones an hour and 150 a day, and cannot be selected or printed from the page. What you mark, flag and note is yours alone.",
       "The greenbook is the only download: a copy with your name, email and the date on every page, recorded, for your own study. The President and the admin account replace it, from About; its cover, the PDF's first page, is drawn once when it is uploaded and then shown to everyone. The President, the Vice President and the Head of Operations correct and add questions.",
     ],
@@ -1665,7 +1681,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'career-ib': {
     detail: [
-      "Two banks, RedBook and Banker Blueprint, each with its own subjects and subsections, and three views: Questions, Practice and My progress. Both guides are always at the top right, beside the title, with their covers and Download buttons; About opens the rest over the page. Questions lists the bank beside the question on screen; the filters (subject, subsection, where you stand, search) stay above the list, and only the list and the question scroll.",
+      "Two banks, RedBook and Banker Blueprint, each with its own subjects and subsections, and three views: Questions, Practice and My progress. Both guides are always at the top right, beside the title, with their covers and Download buttons; About opens the rest over the page. Questions lists the bank beside the question on screen; the filters (subject, subsection, where you stand, search) stay above the list, and only the list and the question scroll. The filters are one bar across the page above the list and the question (Step 113), and once an answer is checked Next question takes you on.",
       "Each question has four answers in a shuffled order. The right one and the guide's explanation, with its page, are sent once you have answered, up to 100 new questions an hour and 300 a day. Practice runs sessions of 10, 20, 50 or all the questions chosen, with a score at the end. What you answer, flag and note is yours alone.",
       "The two guides are the only downloads: copies with your name, email and the date on every page, recorded, for your own study. The President and the admin account upload and replace them, from About; each cover, the PDF's first page, is drawn once when it is uploaded and then shown to everyone. The President, the Vice President and the Head of Operations correct and add questions.",
     ],

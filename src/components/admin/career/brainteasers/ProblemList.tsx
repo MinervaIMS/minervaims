@@ -3,15 +3,18 @@ import { CheckCircle2, Circle, EyeOff, Flag, LifeBuoy, Plus, Search, Shuffle, X,
 import { Button } from '@/components/ui/button';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import type { Brainteaser, BtProgress } from '@/lib/brainteasers-api';
-import { CareerCard } from '../CareerCard';
 import { SELECT_CLASS } from '../gpa/format';
 import { MultiPick } from './MultiPick';
 import { EMPTY_FILTERS, STATUS_OPTIONS, firmsText, isFiltered, type Facet, type Filters, type StatusFilter } from './model';
 
 // =====================================================================
-// The list of questions, with the filters above it: search, type, firm
-// and where the reader stands with each. The filters stay put; the list
-// scrolls inside the card.
+// The list of questions, and the filters that narrow it: search, type,
+// firm and where the reader stands with each.
+//
+// STEP 113: THE FILTERS ARE A BAR ACROSS THE PAGE (ListFilters), above the
+// list and the question, no longer the head of the list's own card. In the
+// card they took most of its height, and on a laptop the list scrolled in
+// a window two questions high. The card now holds the list alone.
 //
 // Career > IB Questions uses the same list (Step 101) with its own words:
 // subject and subsection for type and firm, right and wrong for solved
@@ -69,21 +72,88 @@ export function StatusIcon({ pr, className = 'h-4 w-4', vocab = BRAINTEASER_VOCA
   return <Circle aria-label={vocab.notDone} className={`${className} text-muted-foreground/50`} />;
 }
 
+/**
+ * The bar above the list and the question (Step 113): search, type, firm,
+ * where the reader stands, Clear all, how many match, and Random (and Add,
+ * for those who correct the questions).
+ */
+export function ListFilters({
+  filters, setFilters, types, firms, count, total, canManage, onAdd, onRandom, vocab = BRAINTEASER_VOCAB,
+}: {
+  filters: Filters;
+  setFilters: (f: Filters) => void;
+  types: Facet[];
+  firms: Facet[];
+  /** Questions shown, and in the whole bank. */
+  count: number;
+  total: number;
+  canManage: boolean;
+  onAdd: () => void;
+  onRandom: () => void;
+  vocab?: ListVocab;
+}) {
+  const filtered = isFiltered(filters);
+  return (
+    <div className="mb-4 flex flex-col gap-2 lg:shrink-0 xl:flex-row xl:items-center" role="search" aria-label="Find questions" data-question-filters>
+      <label className="flex h-10 min-w-0 items-center gap-2 rounded-md border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring xl:flex-1">
+        <Search aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <input
+          data-ro value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+          placeholder={vocab.search} aria-label={vocab.search}
+          className="h-full w-full min-w-0 bg-transparent font-body text-base outline-none md:text-sm"
+        />
+        {filters.q && (
+          <button type="button" data-ro onClick={() => setFilters({ ...filters, q: '' })} aria-label="Clear the search" className="text-muted-foreground hover:text-accent">
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </label>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:shrink-0 xl:items-center">
+        <MultiPick label={vocab.typeLabel} all={vocab.typeAll} options={types} selected={filters.types} onChange={(v) => setFilters({ ...filters, types: v })} className="xl:w-44" />
+        <MultiPick label={vocab.firmLabel} all={vocab.firmAll} options={firms} selected={filters.firms} onChange={(v) => setFilters({ ...filters, firms: v })} searchable className="xl:w-44" />
+        <select
+          data-ro value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value as StatusFilter })}
+          aria-label="Show" className={`${SELECT_CLASS} !h-10 col-span-2 sm:col-span-1 xl:w-48`}
+        >
+          {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{vocab.status[o.value]}</option>)}
+        </select>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="font-body text-sm text-muted-foreground tabular-nums" aria-live="polite">
+          {filtered ? `${count} of ${total} match` : `${total} questions`}
+        </span>
+        {filtered && (
+          <button type="button" data-ro onClick={() => setFilters(EMPTY_FILTERS)} className="shrink-0 font-body text-sm text-accent underline-offset-4 hover:underline">
+            Clear all
+          </button>
+        )}
+        <span className="ml-auto flex items-center gap-2 xl:ml-2">
+          <HelpDot page={vocab.helpPage} topic="filters" />
+          <Button data-ro type="button" size="sm" variant="outline" className="h-10" onClick={onRandom} disabled={!count} title={vocab.randomTitle}>
+            <Shuffle className="h-4 w-4" />Random
+          </Button>
+          {canManage && (
+            <Button data-ro type="button" size="sm" variant="ghost" className="h-10" onClick={onAdd} aria-label="Add a question">
+              <Plus className="h-4 w-4" />Add
+            </Button>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The list itself, in its card: every question that matches, the one on screen marked. */
 export function ProblemList({
-  problems, total, progress, selectedId, onSelect, filters, setFilters, types, firms, canManage, onAdd, onRandom, vocab = BRAINTEASER_VOCAB,
+  problems, total, progress, selectedId, onSelect, filters, vocab = BRAINTEASER_VOCAB,
 }: {
   problems: Brainteaser[];
   total: number;
   progress: Record<string, BtProgress>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Only to say whether the list is narrowed. */
   filters: Filters;
-  setFilters: (f: Filters) => void;
-  types: Facet[];
-  firms: Facet[];
-  canManage: boolean;
-  onAdd: () => void;
-  onRandom: () => void;
   vocab?: ListVocab;
 }) {
   const rows = useRef(new Map<string, HTMLButtonElement>());
@@ -93,60 +163,15 @@ export function ProblemList({
   }, [selectedId]);
   const filtered = isFiltered(filters);
 
+  // A plain frame, without a title of its own (Step 113): the bar above
+  // already says how many questions there are and how many match, and the
+  // card's title took the height of two questions.
   return (
-    <CareerCard
-      title="Questions"
-      subtitle={filtered ? `${problems.length} of ${total} match` : `${total} questions`}
-      className="lg:h-full lg:min-h-0"
-      bodyClassName="lg:min-h-0"
-      action={(
-        <>
-          <HelpDot page={vocab.helpPage} topic="filters" />
-          <Button data-ro type="button" size="sm" variant="outline" onClick={onRandom} disabled={!problems.length} title={vocab.randomTitle}>
-            <Shuffle className="h-4 w-4" />Random
-          </Button>
-          {canManage && (
-            <Button data-ro type="button" size="sm" variant="ghost" onClick={onAdd} aria-label="Add a question">
-              <Plus className="h-4 w-4" />Add
-            </Button>
-          )}
-        </>
-      )}
+    <section
+      aria-label={filtered ? `Questions, ${problems.length} of ${total} match` : `Questions, ${total}`}
+      className="flex w-full min-w-0 flex-col rounded-xl border border-separator bg-background px-3 py-2 lg:h-full lg:min-h-0"
     >
-      <div className="flex shrink-0 flex-col gap-2 pb-3">
-        <label className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
-          <Search aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input
-            data-ro value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-            placeholder={vocab.search} aria-label={vocab.search}
-            className="h-full w-full min-w-0 bg-transparent font-body text-base outline-none md:text-sm"
-          />
-          {filters.q && (
-            <button type="button" data-ro onClick={() => setFilters({ ...filters, q: '' })} aria-label="Clear the search" className="text-muted-foreground hover:text-accent">
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <MultiPick label={vocab.typeLabel} all={vocab.typeAll} options={types} selected={filters.types} onChange={(v) => setFilters({ ...filters, types: v })} />
-          <MultiPick label={vocab.firmLabel} all={vocab.firmAll} options={firms} selected={filters.firms} onChange={(v) => setFilters({ ...filters, firms: v })} searchable />
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            data-ro value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value as StatusFilter })}
-            aria-label="Show" className={`${SELECT_CLASS} !h-9`}
-          >
-            {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{vocab.status[o.value]}</option>)}
-          </select>
-          {filtered && (
-            <button type="button" data-ro onClick={() => setFilters(EMPTY_FILTERS)} className="shrink-0 font-body text-sm text-accent underline-offset-4 hover:underline">
-              Clear all
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 border-t border-separator lg:ws-card-scroll lg:-mr-2 lg:pr-2">
+      <div className="min-h-0 flex-1 lg:ws-card-scroll lg:-mr-2 lg:pr-2" data-question-list>
         {problems.length === 0 ? (
           <div className="px-1 py-8 text-center font-body">
             <p className="font-serif text-lg text-foreground">No question matches</p>
@@ -162,7 +187,7 @@ export function ProblemList({
                   <button
                     ref={(el) => { if (el) rows.current.set(p.id, el); else rows.current.delete(p.id); }}
                     type="button" data-ro onClick={() => onSelect(p.id)} aria-current={on ? 'true' : undefined}
-                    className={`flex w-full items-start gap-2.5 px-2 py-2.5 text-left transition-colors ${on ? 'bg-accent/[0.07]' : 'hover:bg-accent/[0.04]'}`}
+                    className={`flex w-full items-start gap-2.5 px-2 py-2 text-left transition-colors ${on ? 'bg-accent/[0.07]' : 'hover:bg-accent/[0.04]'}`}
                   >
                     <span className="mt-0.5 shrink-0"><StatusIcon pr={pr} vocab={vocab} /></span>
                     <span className="min-w-0 flex-1">
@@ -178,7 +203,7 @@ export function ProblemList({
           </ul>
         )}
       </div>
-    </CareerCard>
+    </section>
   );
 }
 

@@ -261,10 +261,12 @@ test('the legal pages: no line above the grey band, the current page not in bold
 
 test('the phone: a purple top, the page under the browser bar, a glass dock, a name without the email', () => {
   const shell = read('src/components/admin/MobileWorkspaceShell.tsx');
-  assert.match(shell, /className="ws-shell-tall fixed inset-0 z-\[40\] flex flex-col bg-accent overflow-hidden"/);
+  // Step 113 replaced the tall fixed frame with a page that scrolls as the
+  // document (scripts/step113.test.mjs holds the rest).
+  assert.match(shell, /className="flex min-h-\[100dvh\] flex-col bg-background"\s+data-mobile-shell/);
   assert.match(shell, /width: 'min\(18\.5rem, calc\(100% - 3rem\)\)'/);
   const css = read('src/index.css');
-  assert.match(css, /@supports \(height: 100lvh\) \{\s+\.ws-shell-tall \{ height: 100lvh !important; --ws-toolbar: calc\(100lvh - 100dvh\); \}\s+\}/);
+  assert.doesNotMatch(css, /\.ws-shell-tall/, 'the Step 112 tall frame is gone');
   assert.match(css, /\.ws-help-fab[\s\S]{0,400}0 4px 14px hsl\(0 0% 0% \/ 0\.28\)/);
   const ident = read('src/components/admin/WorkspaceIdentity.tsx');
   assert.match(ident, /data-drawer-identity/);

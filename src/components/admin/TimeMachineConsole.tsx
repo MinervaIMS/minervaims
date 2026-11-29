@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Rewind, SkipForward } from 'lucide-react';
 import type { TimeMachineSemester } from '@/lib/rosters-api';
+import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 
 // =====================================================================
 // THE MACHINE (Step 110), People > Time Machine.
@@ -123,9 +124,9 @@ export function TimeWarp({ engine, stageRef }: { engine: MutableRefObject<WarpEn
       running = true;
       // Only the part of the page in view: the pane scrolls, and a canvas
       // as tall as a long semester would cost memory for nothing.
-      const pane = stage.closest('[data-ws-pane]') as HTMLElement | null;
+      const view = scrollerViewport(workspaceScroller(stage));
       const width = stage.offsetWidth;
-      const height = Math.max(240, Math.min(stage.offsetHeight, pane?.clientHeight ?? stage.offsetHeight));
+      const height = Math.max(240, Math.min(stage.offsetHeight, view.height));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -449,9 +450,10 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
     const stage = dialBox.current?.closest('.tm-root') as HTMLElement | null;
     const dial = dialBox.current?.querySelector('.tm-dial') as HTMLElement | null;
     if (stage && dial) {
-      const pane = stage.closest('[data-ws-pane]') as HTMLElement | null;
-      // The trip is watched from the top of the page.
-      if (pane && pane.scrollTop > 0) pane.scrollTo({ top: 0, behavior: 'auto' });
+      // The trip is watched from the top of the page: the pane on a
+      // computer, the page itself on a phone (Step 113).
+      const scroller = workspaceScroller(stage);
+      if (scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: 'auto' });
       const s = stage.getBoundingClientRect();
       const d = dial.getBoundingClientRect();
       // Rectangles are in the window's pixels; the canvas is in the page's,

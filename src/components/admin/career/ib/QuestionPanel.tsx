@@ -67,6 +67,12 @@ export function QuestionPanel({
   const body = (
     <div className="space-y-6 font-body">
       <QuestionBody question={question} order={order} progress={progress} checked={checked} onCheck={onCheck} onRetry={onRetry} perHour={perHour} />
+      {/* On to the next one as soon as this one is checked (Step 113). */}
+      {checked && index >= 0 && index < count - 1 && (
+        <Button data-ro type="button" onClick={onNext} data-next-question>
+          Next question<ChevronRight className="h-4 w-4" />
+        </Button>
+      )}
       <NoteSection pid={question.id} initial={progress?.note} onNote={onNote} idPrefix="ib" placeholder="The idea to remember, a formula, where you went wrong..." />
     </div>
   );

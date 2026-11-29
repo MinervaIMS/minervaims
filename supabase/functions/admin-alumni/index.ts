@@ -51,7 +51,33 @@ const DeleteAlumniSchema = z.object({
   id: z.string().uuid('Valid alumni ID is required'),
 });
 
-const ActionSchema = z.enum(['create', 'update', 'delete']);
+const ActionSchema = z.enum(['create', 'update', 'delete', 'import']);
+
+// STEP 113: IMPORT A FILE OF ALUMNI (People > Alumni > Import CSV). The page
+// reads the file, matches each row to the directory and shows the reader
+// what will change; these are the rows they confirmed. A row with an id
+// carries only the fields that change (an empty cell never erases
+// anything); a row without one is a new alumnus. Applied in one
+// transaction by alumni_import, which copies every row first.
+const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
+const ImportRowSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  surname: z.string().trim().min(1).max(100).optional(),
+  graduation_year: z.number().int().min(1950).max(2100).optional(),
+  company: optionalText(200),
+  city: optionalText(100),
+  linkedin_url: z.string().trim().max(500).url().nullable().optional(),
+  job_area: optionalText(200),
+  career_area: z.enum(ALUMNI_CAREER_KEYS).nullable().optional(),
+}).strict().superRefine((r, ctx) => {
+  if (!r.id && (!r.name || !r.surname || r.graduation_year === undefined)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A new alumnus needs a first name, a last name and a graduation year.' });
+  }
+});
+const ImportSchema = z.array(ImportRowSchema).min(1).max(2000);
+/** Only those who manage the directory, the President and the association account, import a file. */
+const IMPORT_ROLES = ['admin', 'president'];
 
 Deno.serve(audited('admin-alumni', async (req, audit) => {
   // Handle CORS preflight requests
@@ -131,6 +157,35 @@ Deno.serve(audited('admin-alumni', async (req, audit) => {
     }
     const action = actionResult.data;
     audit.request(action, body);
+
+    if (action === 'import') {
+      if (!(isAdminEmail || userRoleNames.some((r) => IMPORT_ROLES.includes(r)))) {
+        return new Response(JSON.stringify({ error: 'Only the President and the association account import a file of alumni.' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const rows = ImportSchema.safeParse(body.rows);
+      if (!rows.success) {
+        return new Response(JSON.stringify({ error: 'Some rows of the file cannot be imported.', details: rows.error.format() }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: imported, error: importError } = await supabase.rpc('alumni_import', { p_rows: rows.data, p_by: user.id });
+      if (importError) {
+        console.error('Import error:', importError);
+        return new Response(JSON.stringify({ error: 'The file could not be imported. Nothing was changed.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const r = imported as { updated: number; added: number; unchanged: number };
+      audit.subject(`${r.updated} updated and ${r.added} added`, null);
+      return new Response(JSON.stringify({ success: true, result: imported }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Use different schema based on action
     const schema = action === 'delete' ? DeleteAlumniSchema : AlumniSchema;

@@ -430,7 +430,7 @@ export default function ResourceManager({
 
       {/* ---- Selection bar ------------------------------------------------ */}
       {selected.size > 0 && (
-        <div className="sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-2 border border-accent bg-background px-3 py-2 font-body shadow-sm" role="region" aria-label="Selected items">
+        <div className="sticky top-0 max-lg:top-[var(--ws-mobile-top,0px)] z-20 mb-4 flex flex-wrap items-center gap-2 border border-accent bg-background px-3 py-2 font-body shadow-sm" role="region" aria-label="Selected items">
           <span className="mr-1 text-sm text-foreground">{selected.size} selected</span>
           {selected.size < results.length && (
             <Button data-ro variant="ghost" size="sm" className="h-11 lg:h-9" onClick={() => setSelected(new Set(results.map((r) => r.id)))}>Select all {results.length} shown</Button>

@@ -1277,6 +1277,7 @@ html[data-ws-scale] [class~="h-[70vh]"]:not([class~="lg:h-auto"]) { height: calc
 html[data-ws-scale] [class~="h-[72vh]"] { height: calc(72vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="h-[92vh]"] { height: calc(92vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="h-[94vh]"] { height: calc(94vh / var(--ws-scale)); }
+html[data-ws-scale] [class~="max-h-[45vh]"] { max-height: calc(45vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[48vh]"] { max-height: calc(48vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[50vh]"] { max-height: calc(50vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[60vh]"] { max-height: calc(60vh / var(--ws-scale)); }
@@ -1287,9 +1288,11 @@ html[data-ws-scale] [class~="max-h-[90vh]"] { max-height: calc(90vh / var(--ws-s
 html[data-ws-scale] [class~="max-h-[92dvh]"] { max-height: calc(92dvh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[92vh]"] { max-height: calc(92vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[94vh]"] { max-height: calc(94vh / var(--ws-scale)); }
+html[data-ws-scale] [class~="min-h-[100dvh]"] { min-height: calc(100dvh / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-h-[calc(100dvh-16rem)]"] { max-height: calc(calc(100dvh / var(--ws-scale)) - 16rem); }
 html[data-ws-scale] [class~="max-h-[calc(100dvh-2rem)]"]:not([class~="sm:max-h-[70vh]"]) { max-height: calc(calc(100dvh / var(--ws-scale)) - 2rem); }
 html[data-ws-scale] [class~="max-h-[calc(100vh-14rem)]"] { max-height: calc(calc(100vh / var(--ws-scale)) - 14rem); }
+html[data-ws-scale] [class~="max-w-[78vw]"] { max-width: calc(78vw / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-w-[85vw]"] { max-width: calc(85vw / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-w-[96vw]"] { max-width: calc(96vw / var(--ws-scale)); }
 html[data-ws-scale] [class~="max-w-[min(96vw,30rem)]"] { max-width: min(calc(96vw / var(--ws-scale)), 30rem); }
@@ -1960,33 +1963,51 @@ input[type='search']::-webkit-search-cancel-button {
    and on a dark one alike. Rounded, as a dock is, and narrower than the
    browser's own bar (MobileWorkspaceShell). */
 .ws-dock {
-  background-color: hsl(0 0% 100% / 0.62);
+  /* Step 113: nearly opaque, so the icons read on a dark page as on a
+     white one: at 62% the glass took the colour of a purple page and the
+     grey icons sank into it. The blur stays, lighter on colour. */
+  background-color: hsl(0 0% 100% / 0.88);
   border: none;
   border-radius: 1.25rem;
   overflow: hidden;
   box-shadow:
-    inset 0 0 0 1px hsl(0 0% 100% / 0.85),
-    inset 0 0 14px 2px hsl(0 0% 100% / 0.6),
-    0 10px 28px -8px hsl(0 0% 0% / 0.32),
-    0 2px 8px -2px hsl(0 0% 0% / 0.16);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
+    inset 0 0 0 1px hsl(0 0% 100% / 0.9),
+    inset 0 0 12px 1px hsl(0 0% 100% / 0.5),
+    0 10px 28px -8px hsl(0 0% 0% / 0.36),
+    0 2px 8px -2px hsl(0 0% 0% / 0.18);
+  -webkit-backdrop-filter: saturate(1.1) blur(16px);
+  backdrop-filter: saturate(1.1) blur(16px);
 }
+/* The dock's buttons: dark on the light glass, the page being read in the
+   accent and a little heavier (Step 113). */
+.ws-dock-item { color: hsl(var(--foreground) / 0.78); }
+.ws-dock-item[aria-current="page"] { color: hsl(var(--accent)); font-weight: 600; }
+.dark .ws-dock-item { color: hsl(var(--foreground) / 0.85); }
 .dark .ws-dock {
-  background-color: hsl(var(--background) / 0.62);
+  background-color: hsl(var(--background) / 0.88);
   box-shadow:
     inset 0 0 0 1px hsl(0 0% 100% / 0.14),
     inset 0 0 14px 2px hsl(0 0% 100% / 0.06),
     0 10px 28px -8px hsl(0 0% 0% / 0.6),
     0 2px 8px -2px hsl(0 0% 0% / 0.3);
 }
-/* THE PHONE'S FRAME (Step 112): as tall as the largest viewport, so the page
-   runs on under the browser's bar; --ws-toolbar is that bar's height, which
-   the dock and the end of each page rise by. Without large-viewport units
-   it stays as it was. */
-.ws-shell-tall { --ws-toolbar: 0px; }
-@supports (height: 100lvh) {
-  .ws-shell-tall { height: 100lvh !important; --ws-toolbar: calc(100lvh - 100dvh); }
+/* THE PHONE'S WORKSPACE IS A PAGE THAT SCROLLS (Step 113, replacing the
+   Step 112 tall frame). iOS 26 Safari shows the page through its floating
+   bar only when the document itself scrolls; a fixed box with a panel
+   scrolling inside it kept the bar solid white. The document does not
+   bounce past its ends (no white above the purple header), and the page
+   clips anything wider than the screen without becoming a scroll box of
+   its own, so the bars that stick inside a page stick to the screen. */
+html[data-ws-mobile] { overscroll-behavior-y: none; }
+html[data-ws-mobile] body { overscroll-behavior-y: none; }
+/* The workspace locks the document (html.ws-active, above) because on a
+   computer it scrolls inside its panes. On a phone the document is what
+   scrolls, so the lock is lifted there, except while the menu is open or a
+   dialog has locked the page (Radix marks <body> data-scroll-locked). */
+html.ws-active[data-ws-mobile]:not([data-ws-drawer]) { overflow: visible; }
+html.ws-active[data-ws-mobile]:not([data-ws-drawer]) body:not([data-scroll-locked]) { overflow: visible !important; }
+@supports (overflow: clip) {
+  .ws-mobile-main { overflow-x: clip; }
 }
 /* The row of a section's pages, on white with the muted tint over it: the
    frame behind it is the accent. */
@@ -1994,7 +2015,7 @@ input[type='search']::-webkit-search-cancel-button {
   background-color: hsl(var(--background));
   background-image: linear-gradient(hsl(var(--muted) / 0.3), hsl(var(--muted) / 0.3));
 }
-html:not([data-ws-dock]) #mobile-ws-content.ws-fab-clear { padding-bottom: calc(5.5rem + var(--ws-toolbar, 0px)) !important; }
+html:not([data-ws-dock]) #mobile-ws-content.ws-fab-clear { padding-bottom: 5.5rem !important; }
 html[data-ws-dock] #mobile-ws-content.ws-fab-clear { padding-bottom: calc(5.5rem + var(--ws-dock-space, 0px)) !important; }
 
 /* THE DRAWDOWN READING (Step 108): the strip and the table rise in once
@@ -2166,3 +2187,11 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(5.5rem + var(--ws
   --net-7: #e0784a;
   --net-8: #8d7cc2;
 }
+
+/* NO HAIRLINE BETWEEN SECTIONS (Step 113). Where two dark sections meet,
+   or a dark section meets the footer, their shared edge often falls
+   between two pixels, and each one blends that row of pixels with the
+   white page behind them: a thin light line across the screen. Each
+   section overlaps the one before by a pixel (the footer too, Footer.tsx),
+   so that row is painted solid by one of them. */
+.site-main > section + section { margin-top: -1px; }

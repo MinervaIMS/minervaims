@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useCallback, useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ import { Edit, Trash2, Search, Loader2, Download, ChevronRight } from 'lucide-re
 import linkedinIcon from '@/assets/linkedin-icon.png';
 import { Progress } from '@/components/ui/progress';
 import { downloadCSV } from '@/lib/download-utils';
+import { scrollWorkspaceToTop } from '@/lib/workspace-scroll';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { ColumnFilter } from '@/components/admin/ColumnFilter';
@@ -26,6 +27,7 @@ import { Pinned, REGISTER_FIRST_COLUMN, REGISTER_HEAD, RegisterFrame, RegisterPa
 import { CityInput } from '@/components/shared/CityInput';
 import { normaliseCity } from '@/lib/city-format';
 import { PendingAlumni } from '@/components/admin/PendingAlumni';
+import { AlumniImport } from '@/components/admin/alumni/AlumniImport';
 import { PersonRecordDialog, type PersonRecordTarget } from '@/components/admin/PersonRecord';
 import { fetchPeopleOverview, type PeopleOverview } from '@/lib/rosters-api';
 import { semesterLabel } from '@/lib/rosters';
@@ -72,6 +74,9 @@ export default function AlumniManagement() {
   const { session } = useAuth();
   const access = useAccess();
   const canManage = access.canManage('people-alumni');
+  // Import CSV (Step 113): those who manage the directory, the President
+  // and the association account, as the server allows (admin-alumni).
+  const canImport = canManage && access.isFullAccess;
   // The full-directory export is reserved for the President and the
   // association (admin) account.
   const canDownloadCsv = access.isFullAccess;
@@ -82,10 +87,13 @@ export default function AlumniManagement() {
   const readsPeople = access.can('people-rosters');
   const [overview, setOverview] = useState<PeopleOverview | null>(null);
   const [personOf, setPersonOf] = useState<PersonRecordTarget | null>(null);
-  useEffect(() => {
+  // Read again after every change (Step 113): an alumnus just added, or
+  // joined to their history, shows their semesters and reports at once.
+  const refreshOverview = useCallback(() => {
     if (!readsPeople) return;
     fetchPeopleOverview().then(setOverview).catch(() => setOverview(null));
   }, [readsPeople]);
+  useEffect(() => { refreshOverview(); }, [refreshOverview]);
   const seesRecords = overview?.visible === true;
   const overviewOf = (id: string) => (overview?.visible ? overview.alumni[id] : undefined);
   const sinceOf = (id: string) => { const since = overviewOf(id)?.since; return since ? semesterLabel(since) : ''; };
@@ -144,6 +152,7 @@ export default function AlumniManagement() {
       // Reading them through the formatter means the register, the column
       // filter and the export all show one spelling, with no edit required.
       setAlumni((data || []).map((row) => ({ ...row, city: normaliseCity(row.city) || null })));
+      refreshOverview();
     } catch (error) {
       console.error('Error fetching alumni:', error);
       toast({ title: "Error", description: "Failed to fetch alumni", variant: "destructive" });
@@ -352,18 +361,11 @@ export default function AlumniManagement() {
     toast({ title: "Download started", description: "Alumni CSV is being downloaded." });
   };
 
-  // Turning a page should put the reader back at the head of the list. The
-  // workspace scrolls inside its own panel on desktop and inside the mobile
-  // shell's main element, so neither is the document: both are asked, and
-  // the window is the fallback for anything else.
+  // Turning a page should put the reader back at the head of the list:
+  // the pane on a computer, the page itself on a phone (Step 113).
   const goToPage = (page: number) => {
     setCurrentPage(page);
-    const surfaces = [
-      document.getElementById('ws-content'),
-      document.getElementById('mobile-ws-content'),
-    ].filter(Boolean) as HTMLElement[];
-    if (surfaces.length === 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-    surfaces.forEach((el) => el.scrollTo({ top: 0, behavior: 'smooth' }));
+    scrollWorkspaceToTop('smooth');
   };
 
   // An alumnus's actions: Edit on the row, Delete in More, last (Step 98).
@@ -418,6 +420,7 @@ export default function AlumniManagement() {
               </AlertDialogContent>
             </AlertDialog>
           )}
+          {canImport && <AlumniImport directory={alumni} onDone={() => { void fetchAlumni(); }} />}
           {canManage && (
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>

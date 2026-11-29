@@ -113,6 +113,12 @@ export function ProblemPanel({
         <p className="mt-2 text-xs text-muted-foreground">
           {status === 'needed_help' ? 'It stays in "Needed the solution", so you can try it again later.' : 'Be honest with yourself: the ones you needed help with are the ones worth a second go.'}
         </p>
+        {/* On to the next one as soon as this one is recorded (Step 113). */}
+        {status && index >= 0 && index < count - 1 && (
+          <Button data-ro type="button" className="mt-3" onClick={onNext} data-next-question>
+            Next question<ChevronRight className="h-4 w-4" />
+          </Button>
+        )}
       </section>
 
       <NoteSection pid={problem.id} initial={progress?.note} onNote={onNote} />

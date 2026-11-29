@@ -169,7 +169,7 @@ export function Footer() {
 
 
   return (
-    <footer className="bg-black text-background" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+    <footer className="relative -mt-px bg-black text-background" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="container py-10 px-6 sm:py-12 md:py-16 md:px-8">
         {/* Top: Logo + Newsletter + Socials/Email (horizontally centered, vertically aligned) */}
         <div className="flex flex-col lg:flex-row flex-wrap items-center lg:justify-between gap-10 lg:gap-8 pb-16 mb-16 border-b border-background/20">

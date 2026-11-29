@@ -601,7 +601,7 @@ function SlotDay({ date, daySlots, canManage, onRemove, onOpenCandidate }: {
   return (
     <div>
       {/* Date divider */}
-      <div className="sticky -top-4 lg:-top-6 z-10 bg-background/95 backdrop-blur py-1.5 mb-2 border-b border-separator">
+      <div className="sticky max-lg:top-[var(--ws-mobile-top,0px)] lg:-top-6 z-10 bg-background/95 backdrop-blur py-1.5 mb-2 border-b border-separator">
         <span className="font-body text-xs uppercase tracking-wider text-accent font-semibold">
           {format(parseISO(date), 'EEEE, d MMMM yyyy')}
         </span>

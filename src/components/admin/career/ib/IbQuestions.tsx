@@ -17,7 +17,7 @@ import { CareerPage } from '../CareerPage';
 import { BookView, type BookActions, type BookCopy } from '../BookView';
 import { BookShelf } from '../BookShelf';
 import { Segmented } from '../gpa/shared';
-import { ProblemList } from '../brainteasers/ProblemList';
+import { ListFilters, ProblemList } from '../brainteasers/ProblemList';
 import { ProgressView } from '../brainteasers/ProgressView';
 import { EMPTY_FILTERS, filterProblems, firmFacets, pickRandom, typeFacets, type Filters } from '../brainteasers/model';
 import { BANK_INFO, IB_LIST_VOCAB, IB_PROGRESS_VOCAB, metaOf, shuffledOrder, sourceOf, toBtProgress, toListItem } from './ib-model';
@@ -381,12 +381,14 @@ export default function IbQuestions() {
     body = (
       <>
         <div className={viewClass('questions')}>
-          <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-            <ProblemList
-              problems={list} total={items.length} progress={bt} selectedId={selected} onSelect={open}
-              filters={filters} setFilters={setFilters} types={subjects} firms={sections}
-              canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random} vocab={IB_LIST_VOCAB}
-            />
+          {/* The filters across the page, the list and the question under
+              them, both as tall as the window allows (Step 113). */}
+          <ListFilters
+            filters={filters} setFilters={setFilters} types={subjects} firms={sections} count={list.length} total={items.length}
+            canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random} vocab={IB_LIST_VOCAB}
+          />
+          <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+            <ProblemList problems={list} total={items.length} progress={bt} selectedId={selected} onSelect={open} filters={filters} vocab={IB_LIST_VOCAB} />
             {isDesktop && panel(false)}
           </div>
         </div>

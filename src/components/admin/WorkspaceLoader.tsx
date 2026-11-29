@@ -4,6 +4,7 @@ import logoColorAsset from '@/assets/logo-color-loader.webp.asset.json';
 import logoWhiteAsset from '@/assets/logo-white-loader.webp.asset.json';
 import { pulsePhaseStyle } from '@/lib/loader-pulse';
 import { LOADER_LOGO_WIDTH, sizedAsset } from '@/lib/asset-image';
+import { isDocumentScroller, workspaceScroller } from '@/lib/workspace-scroll';
 
 /**
  * Loading indicator for the workspace.
@@ -60,13 +61,25 @@ function PaneLoader({ className, children }: { className?: string; children: Rea
   useLayoutEffect(() => {
     const found = anchor.current?.closest<HTMLElement>('[data-ws-pane]') ?? null;
     if (!found) return;
-    const measure = () => setBox({ top: found.scrollTop, height: found.clientHeight });
+    // On a phone the page itself scrolls (Step 113): the loader covers the
+    // part of the pane between the header, which stays at the top, and the
+    // foot of the screen.
+    const onDocument = isDocumentScroller(workspaceScroller(found));
+    const measure = () => {
+      if (!onDocument) { setBox({ top: found.scrollTop, height: found.clientHeight }); return; }
+      const r = found.getBoundingClientRect();
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ws-mobile-top')) || 0;
+      const top = Math.max(r.top, header);
+      const bottom = Math.min(r.bottom, window.innerHeight);
+      setBox({ top: top - r.top, height: Math.max(0, bottom - top) });
+    };
     measure();
     setPane(found);
-    found.addEventListener('scroll', measure, { passive: true });
+    const source: HTMLElement | Window = onDocument ? window : found;
+    source.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
     return () => {
-      found.removeEventListener('scroll', measure);
+      source.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
     };
   }, []);

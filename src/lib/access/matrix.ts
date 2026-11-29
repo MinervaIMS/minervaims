@@ -181,7 +181,10 @@ export type SpecialRule =
   // Step 105: in Membership Fees, the President (and the admin account)
   // exempts somebody from the open collection; admin-fees refuses it to
   // every other role.
-  | 'fee_exemption';
+  | 'fee_exemption'
+  // Step 113: in People > Alumni, the President (and the admin account)
+  // imports a file of alumni; admin-alumni refuses it to every other role.
+  | 'alumni_import';
 
 export interface SpecialEntry {
   rule: SpecialRule;
@@ -197,6 +200,12 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     resource: 'ops-fee',
     roles: ['president'],
     label: 'Exempts somebody from the open fee collection, or lifts the exemption, with the admin account: the person owes nothing, gets no reminder or fee deadline, and is not written into that semester\'s member register when the collection closes. The server refuses it to every other role, the Vice President and Operations included.',
+  },
+  {
+    rule: 'alumni_import',
+    resource: 'people-alumni',
+    roles: ['president'],
+    label: 'Imports a file of alumni (Import CSV), with the admin account: sees every change, addition and row it cannot take before anything is written, then applies them in one go, with a copy of every row kept first. The server refuses it to every other role, the Vice President included.',
   },
   {
     rule: 'offers_readonly',
