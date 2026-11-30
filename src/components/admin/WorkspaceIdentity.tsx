@@ -41,12 +41,19 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function MarqueeName({ text, className = '', children }: {
+export function MarqueeName({ text, className = '', children, fade }: {
   /** The words, as read by assistive technology and measured. */
   text: string;
   className?: string;
   /** How the words are drawn, when they are more than plain text; both copies of the loop draw it. */
   children?: ReactNode;
+  /**
+   * Step 114: how far the words fade in at the right and out at the left,
+   * in pixels, equal on both sides (the Society's name on the phone's
+   * Dashboard). Without it, the narrow edges the names have used since
+   * Step 108 (10 px in, 18 px out).
+   */
+  fade?: number;
 }) {
   const boxRef = useRef<HTMLSpanElement>(null);
   const firstRef = useRef<HTMLSpanElement>(null);
@@ -98,8 +105,8 @@ export function MarqueeName({ text, className = '', children }: {
       ref={boxRef}
       className={`relative block min-w-0 ${reduced ? '' : 'overflow-hidden'} ${className}`}
       style={moving ? {
-        WebkitMaskImage: 'linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%)',
-        maskImage: 'linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%)',
+        WebkitMaskImage: `linear-gradient(to right, transparent 0, #000 ${fade ?? 10}px, #000 calc(100% - ${fade ?? 18}px), transparent 100%)`,
+        maskImage: `linear-gradient(to right, transparent 0, #000 ${fade ?? 10}px, #000 calc(100% - ${fade ?? 18}px), transparent 100%)`,
       } : undefined}
       onMouseEnter={pause}
       onMouseLeave={play}
@@ -107,7 +114,11 @@ export function MarqueeName({ text, className = '', children }: {
     >
       {/* On one line unless motion is reduced, so the measure above sees
           the name's natural width; reduced, it wraps and never moves. */}
-      <span ref={trackRef} className={`inline-flex ${reduced ? 'whitespace-normal' : 'whitespace-nowrap'} ${moving ? 'pl-[10px] will-change-transform' : ''}`}>
+      <span
+        ref={trackRef}
+        className={`inline-flex ${reduced ? 'whitespace-normal' : 'whitespace-nowrap'} ${moving ? `${fade ? '' : 'pl-[10px] '}will-change-transform` : ''}`}
+        style={moving && fade ? { paddingLeft: fade } : undefined}
+      >
         <span ref={firstRef} className={reduced ? 'break-words' : 'whitespace-nowrap'}>{children ?? text}</span>
         {moving && (
           <span aria-hidden="true" className="whitespace-nowrap" style={{ paddingLeft: MARQUEE_GAP }}>{children ?? text}</span>

@@ -200,10 +200,11 @@ test('the applicant\'s workspace is shown in real devices, safely', () => {
   }
   const stage = read('src/components/shared/DeviceShowcase.tsx');
   assert.match(stage, /className="ap-frame pointer-events-none absolute inset-0 h-full w-full select-none"/, 'the frame on top never takes a click');
-  // Inside the workspace's 90% zoom a transformed frame is painted unscaled
-  // once the page scrolls: the page in the device is scaled with zoom.
-  assert.match(stage, /const \[useZoom\] = useState\(\(\) => zoomMeasuresAsDrawn\(\)\);/);
-  assert.match(stage, /\? \{ width: spec\.viewport\.width, height: spec\.viewport\.height, zoom: scale \}/);
+  // Step 114: the page in the device is scaled with a transform, never a
+  // zoom (Safari drew a frame inside a zoom in a corner of its screen), and
+  // the workspace's 90% is given back on the showcase (scripts/step114.test.mjs).
+  assert.doesNotMatch(stage, /useZoom|zoomMeasuresAsDrawn/);
+  assert.match(stage, /style=\{\{ width: spec\.viewport\.width, height: spec\.viewport\.height, transform: `scale\(\$\{scale\}\)` \}\}/);
   assert.match(stage, /if \(w > 0\) setScale\(Math\.min\(1, w \/ spec\.viewport\.width\)\);/, 'never drawn larger than the screen');
   assert.match(stage, /const \[src\] = useState\(initialSrc\);/, 'never reloaded by a stage or a device');
   assert.match(read('src/components/admin/recruiting/DeviceStage.tsx'), /new URLSearchParams\(\{ \.\.\.start, w: String\(DEVICES\[device\]\.viewport\.width\) \}\)/, 'starts at the stage shown, told its width');

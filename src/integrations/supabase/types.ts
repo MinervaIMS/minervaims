@@ -3890,8 +3890,73 @@ export type Database = {
         }
         Relationships: []
       }
+      partnership_benefits: {
+        Row: {
+          code: string | null
+          details: string | null
+          partner_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          code?: string | null
+          details?: string | null
+          partner_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string | null
+          details?: string | null
+          partner_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partnership_benefits_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: true
+            referencedRelation: "partnerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partnership_links: {
+        Row: {
+          created_at: string
+          kind: string
+          partner_id: string
+          position: number
+          target_id: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          partner_id: string
+          position?: number
+          target_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          partner_id?: string
+          position?: number
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partnership_links_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partnerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partnerships: {
         Row: {
+          category: string
           created_at: string
           created_by: string | null
           display_order: number
@@ -3904,6 +3969,7 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          category?: string
           created_at?: string
           created_by?: string | null
           display_order?: number
@@ -3916,6 +3982,7 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          category?: string
           created_at?: string
           created_by?: string | null
           display_order?: number
@@ -5082,6 +5149,7 @@ export type Database = {
           member_id: string
         }[]
       }
+      member_benefits: { Args: never; Returns: Json }
       member_division_read: {
         Args: {
           _division: Database["public"]["Enums"]["org_division"]
@@ -5223,6 +5291,7 @@ export type Database = {
       }
       public_fund_track_records: { Args: never; Returns: Json }
       public_key_numbers: { Args: never; Returns: Json }
+      public_partnerships: { Args: never; Returns: Json }
       public_past_boards: { Args: never; Returns: Json }
       public_people_index: {
         Args: never

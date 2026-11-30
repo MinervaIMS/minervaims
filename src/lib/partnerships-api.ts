@@ -1,22 +1,41 @@
 // =====================================================================
-// partnerships-api: the partners on /partnerships (Step 105).
+// partnerships-api: the partners on /partnerships (Step 105; Step 114).
 // ---------------------------------------------------------------------
-// The other student associations the Society has an agreement or a joint
-// initiative with: one list, in the order the Board sets.
+// Two kinds of partner, in the order the Board sets (Step 114):
 //
-// Visitors read the published partners straight from the table (its row
-// policy shows them nothing else). The workspace, Website > Partnerships,
-// reads and writes through the admin-partnerships function, which checks
-// the access matrix and records every change.
+//   company       a company whose services support the members' studies
+//                 and careers; it may give members a discount code,
+//                 which is never on the website (memberBenefits, for
+//                 current members only, in My Profile > Membership)
+//   association   another student association the Society collaborates
+//                 with, shown with the joint reports and events
+//
+// Visitors read the published partners through public_partnerships(),
+// which carries no code. The workspace, Website > Partnerships, reads and
+// writes through the admin-partnerships function, which checks the access
+// matrix and records every change.
 // =====================================================================
 
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeFunction } from '@/lib/errors';
 
+export type PartnerCategory = 'company' | 'association';
+
+/** The two kinds, as the website and the workspace name them. */
+export const PARTNER_CATEGORIES: { key: PartnerCategory; label: string; plural: string }[] = [
+  { key: 'company', label: 'Partner company', plural: 'Partner companies' },
+  { key: 'association', label: 'Student association', plural: 'Student associations' },
+];
+
+export const categoryLabel = (c: PartnerCategory | null | undefined) =>
+  PARTNER_CATEGORIES.find((x) => x.key === c)?.label ?? 'Partner company';
+
 export interface Partner {
   id: string;
   name: string;
+  /** Step 114: a partner company or a student association. */
+  category: PartnerCategory;
   /** What the agreement covers, in a sentence or two. */
   summary: string | null;
   url: string | null;
@@ -24,37 +43,96 @@ export interface Partner {
   display_order: number;
   published: boolean;
   updated_at?: string;
+  /** A company's code for members, and how to use it (workspace only). */
+  benefit?: { code: string | null; details: string | null } | null;
+  /** An association's joint reports and events, by id (workspace only). */
+  links?: { reports: string[]; events: string[] };
 }
 
 export interface PartnerInput {
   id?: string;
   name: string;
+  category?: PartnerCategory;
   summary?: string | null;
   url?: string | null;
   logo_url?: string | null;
   published?: boolean;
+  benefit?: { code: string | null; details: string | null } | null;
+  links?: { reports: string[]; events: string[] };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const sb = supabase as unknown as { from: (t: string) => any };
+/** A published report or a website event an association can be linked to. */
+export interface LinkChoice { id: string; title: string; date: string | null }
+export interface LinkChoices { reports: LinkChoice[]; events: LinkChoice[] }
 
-/** The published partners, for the public page; empty when the table is not there yet. */
-export async function listPublishedPartners(): Promise<Partner[]> {
+/** A partner as the website shows it: no code, and only what the website may show. */
+export interface PublicPartner {
+  id: string;
+  name: string;
+  category: PartnerCategory;
+  summary: string | null;
+  url: string | null;
+  logo_url: string | null;
+  display_order: number;
+  reports: { title: string; slug: string; date: string | null }[];
+  events: { title: string; date: string | null }[];
+}
+
+/** A company's benefit, as a member reads it. */
+export interface MemberBenefit {
+  id: string;
+  name: string;
+  summary: string | null;
+  url: string | null;
+  logo_url: string | null;
+  code: string | null;
+  details: string | null;
+}
+
+
+const rpc = (fn: string) => (supabase.rpc as unknown as (f: string) => Promise<{ data: unknown; error: unknown }>)(fn);
+
+const asList = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+
+/** The published partners, for the public page; empty when they cannot be read. */
+export async function listPublishedPartners(): Promise<PublicPartner[]> {
   try {
-    const { data, error } = await sb.from('partnerships').select('*').eq('published', true)
-      .order('display_order', { ascending: true }).order('name', { ascending: true });
+    const { data, error } = await rpc('public_partnerships');
     if (error) return [];
-    return (data || []) as Partner[];
+    return asList<PublicPartner>(data).map((p) => ({
+      ...p,
+      category: p.category === 'association' ? 'association' : 'company',
+      reports: asList(p.reports),
+      events: asList(p.events),
+    }));
   } catch {
     return [];
   }
 }
 
+/** The partner companies' codes, for the member reading them; empty for anybody else. */
+export async function listMemberBenefits(): Promise<MemberBenefit[]> {
+  try {
+    const { data, error } = await rpc('member_benefits');
+    if (error) return [];
+    return asList<MemberBenefit>(data);
+  } catch {
+    return [];
+  }
+}
+
+/** Where a joint event is read on the website: the Events page, found by its title. */
+export const partnerEventPath = (title: string) => `/events?q=${encodeURIComponent(title)}`;
+
 const call = <T>(session: Session | null, body: Record<string, unknown>) =>
   invokeFunction<T>('admin-partnerships', { body, session });
 
-export async function listAllPartners(session: Session | null): Promise<Partner[]> {
-  return (await call<{ partnerships: Partner[] }>(session, { action: 'list' })).partnerships;
+export async function listAllPartners(session: Session | null): Promise<{ partners: Partner[]; choices: LinkChoices }> {
+  const r = await call<{ partnerships: Partner[]; choices?: LinkChoices }>(session, { action: 'list' });
+  return {
+    partners: (r.partnerships || []).map((p) => ({ ...p, category: p.category === 'association' ? 'association' : 'company' })),
+    choices: { reports: r.choices?.reports ?? [], events: r.choices?.events ?? [] },
+  };
 }
 
 export function savePartner(session: Session | null, partner: PartnerInput) {

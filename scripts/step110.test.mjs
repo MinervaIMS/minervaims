@@ -100,7 +100,10 @@ test('8. a live page in a device: one design-system layout, the device on the pa
   assert.doesNotMatch(preview, /overflow-hidden rounded-xl border border-separator">\s*\{\/\*/);
   assert.match(preview, /<DeviceSwitch family=\{device\}/);
   const frame = code('src/pages/ApplicantFrame.tsx');
-  assert.match(frame, /const z = target && given > 0 && Math\.abs\(given - target\) > 4 \? given \/ target : 1;/, 'the page fits itself to its device');
+  // Step 114: the frame is laid out at the device's size with no zoom
+  // around it, so the page never zooms itself (scripts/step114.test.mjs).
+  assert.doesNotMatch(frame, /setProperty\('zoom'/, 'the page never zooms itself');
+  assert.match(frame, /setNarrow\(\(target \?\? window\.innerWidth\) < 1024\)/, 'the layout follows the device it is told');
   assert.match(code('src/lib/device-frames.ts'), /export const DEVICES/);
 });
 

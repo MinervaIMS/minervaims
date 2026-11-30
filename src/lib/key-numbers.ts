@@ -158,9 +158,11 @@ export function describeKeyNumber(n: KeyNumber): string {
 }
 
 /**
- * The figures beside the two ways in on the Contacts page (Step 107): for
- * a company, what Minerva has done with the industry; for an association,
- * the audience a joint event reaches. Exact figures, by slug.
+ * The figures of the two ways in on the Contacts page (Step 107): for a
+ * company, what Minerva has done with the industry; for a partner, the
+ * audience a joint event reaches. Since Step 114 they close the page in
+ * its numbers section, in this order (key_number_pages, page 'contacts',
+ * migration 20261210090100), rather than standing under each paragraph.
  */
 export const CONTACTS_FIGURES = {
   company: ['speakers', 'company_visits', 'alumni_firms'],
@@ -189,6 +191,8 @@ export const STATS_SECTION_TITLES: Record<string, string> = {
   // The company page, Company relations since Step 105 (its key is unchanged).
   partnerships: 'Company relations in numbers',
   'track-record': 'The track record in numbers',
+  // Step 114: the Contacts page, both ways in together.
+  contacts: 'Working with Minerva in numbers',
 };
 
 /** A line under some headings, saying what kind of figures follow. */

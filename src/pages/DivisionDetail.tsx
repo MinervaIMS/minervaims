@@ -30,7 +30,6 @@ interface ArchiveFile extends ArchiveFileRow {
 export interface DivisionPageData {
   reports: ArchiveFile[];
   page: DivisionPageRow | null;
-  flagship: ArchiveFile[];
 }
 
 
@@ -53,9 +52,9 @@ const fundDescriptions = FUND_DESCRIPTIONS;
 const DivisionDetail = () => {
   const { division } = useParams<{ division: string }>();
   const [files, setFiles] = useState<ArchiveFile[]>([]);
-  // "How we work" and "Flagship work" (Step 93), written by the Head.
+  // "How we work" (Step 93), written by the Head. Flagship work was
+  // removed in Step 114 (DivisionWork).
   const [work, setWork] = useState<DivisionPageRow | null>(null);
-  const [flagship, setFlagship] = useState<ArchiveFile[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
   
   // Get the background image for the current division
@@ -75,7 +74,6 @@ const DivisionDetail = () => {
       if (embedded) {
         setFiles(embedded.reports);
         setWork(embedded.page);
-        setFlagship(embedded.flagship);
         setIsDataLoading(false);
         return;
       }
@@ -107,16 +105,6 @@ const DivisionDetail = () => {
       setFiles(filesRes.data || []);
       const page = pageRes.error ? null : (pageRes.data as DivisionPageRow | null);
       setWork(page);
-      const ids = page?.flagship_ids ?? [];
-      if (ids.length) {
-        const { data: picked } = await supabase
-          .from('archive_files').select('*').in('id', ids)
-          .eq('status', 'published').is('deleted_at', null);
-        // In the order the Head chose them.
-        setFlagship(ids.map((id) => (picked || []).find((f) => f.id === id)).filter((f): f is NonNullable<typeof f> => !!f));
-      } else {
-        setFlagship([]);
-      }
     } catch (error) {
       console.error('Error fetching files:', error);
     } finally {
@@ -196,8 +184,8 @@ const DivisionDetail = () => {
 
       {/* Portfolio Management: How we work comes before the funds (Step
           105), so the page says how the division works before it shows
-          what it runs. Flagship work stays below the funds. */}
-      {isPortfolio && <DivisionWork page={work} flagship={[]} />}
+          what it runs. */}
+      {isPortfolio && <DivisionWork page={work} />}
 
       {/* Both live mandates on one pair of axes, directly below the funds
           they belong to, so the two track records can be read together.
@@ -236,9 +224,9 @@ const DivisionDetail = () => {
         </section>
       )}
 
-      {/* How we work, and the three reports the Head chose (Step 93). Each
-          block stays hidden while it is empty. */}
-      <DivisionWork page={isPortfolio ? null : work} flagship={flagship} />
+      {/* How we work (Step 93), hidden while it is empty. The latest
+          reports follow directly (Flagship work was removed in Step 114). */}
+      <DivisionWork page={isPortfolio ? null : work} />
 
       {/* Third Section: Latest Reports/Publications */}
       <ReportsSection

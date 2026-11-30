@@ -139,7 +139,7 @@ async function readData(env: Env): Promise<Data> {
     rpc(env, 'public_reports'),
     rpc(env, 'public_fund_track_records'),
     rpc(env, 'public_track_record'),
-    call(env, '/rest/v1/division_pages?select=division,standards,review,tools,flagship_ids,updated_at'),
+    call(env, '/rest/v1/division_pages?select=division,standards,review,tools,updated_at'),
     call(env, '/rest/v1/page_visibility?select=page_key,is_hidden'),
     // An alumni call's date is not public, so the view gives none: those
     // are taken while their registration is open.
@@ -369,7 +369,6 @@ export function staticPagesPlugin(env: Env): Plugin {
             const page = d.divisions[dv] ?? null;
             const c = DIVISION_CONTENT[dv];
             const divReports = reports.filter((r) => r.division === dv).slice(0, 9);
-            const flagship = (page?.flagship_ids ?? []).map((id) => reports.find((r) => r.id === id)).filter((r): r is PublicReport => !!r && r.division === dv);
             emit(`divisions/${dv}/index.html`, pageHtml(base, {
               path: `/divisions/${dv}`,
               title: DIVISION_META[dv]?.title ?? c.title,
@@ -380,10 +379,9 @@ export function staticPagesPlugin(env: Env): Plugin {
               dataKey: `division:${dv}`,
               data: {
                 reports: asRows(divReports),
-                page: page ? { division: dv, standards: page.standards, review: page.review, tools: page.tools, flagship_ids: page.flagship_ids } : null,
-                flagship: asRows(flagship),
+                page: page ? { division: dv, standards: page.standards, review: page.review, tools: page.tools } : null,
               },
-              body: divisionBody(dv, page, flagship, divReports),
+              body: divisionBody(dv, page, divReports),
             }));
             lastmod.set(`/divisions/${dv}`, latest(page?.updated_at, ...divReports.map((r) => r.updated_at)));
           }

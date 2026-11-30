@@ -264,7 +264,8 @@ test('the phone: a purple top, the page under the browser bar, a glass dock, a n
   // Step 113 replaced the tall fixed frame with a page that scrolls as the
   // document (scripts/step113.test.mjs holds the rest).
   assert.match(shell, /className="flex min-h-\[100dvh\] flex-col bg-background"\s+data-mobile-shell/);
-  assert.match(shell, /width: 'min\(18\.5rem, calc\(100% - 3rem\)\)'/);
+  // Step 114: on the left, narrower, beside the help button (scripts/step114.test.mjs).
+  assert.match(shell, /width: 'min\(17rem, calc\(100% - 6rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\)\)\)'/);
   const css = read('src/index.css');
   assert.doesNotMatch(css, /\.ws-shell-tall/, 'the Step 112 tall frame is gone');
   assert.match(css, /\.ws-help-fab[\s\S]{0,400}0 4px 14px hsl\(0 0% 0% \/ 0\.28\)/);

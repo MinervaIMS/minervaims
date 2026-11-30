@@ -48,21 +48,24 @@ test('both are reached the same ways, and Contacts gives them equal weight', () 
   assert.match(llms, /- \[Partnerships\]\(https:\/\/minervaims\.org\/partnerships\):/);
   const contacts = read('src/pages/Contacts.tsx');
   for (const [title, href] of [['Company relations', '/company-relations'], ['Partnerships', '/partnerships']]) {
-    // Step 107: the paragraph, then three key figures beside the link, the
-    // same in both sections.
-    const re = new RegExp(`<div className="mt-section-sm md:mt-section">\\s*<h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">\\s*${title}\\s*</h2>\\s*<p className="font-body text-body-lg text-muted-foreground max-w-3xl">[^<]+</p>\\s*<div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">\\s*<div className="max-w-2xl flex-1">\\s*<ContactFigures slugs=\\{CONTACTS_FIGURES\\.[a-z]+\\} label="${title} in figures" />\\s*</div>\\s*<Link to="${href}" className="cta-link whitespace-nowrap shrink-0">\\s*Visit ${title}`);
+    // Step 107: the same section for both. Step 114: the paragraph beside
+    // its link, and the figures at the end of the page (NumbersSection).
+    const re = new RegExp(`<div className="mt-section-sm md:mt-section">\\s*<h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">\\s*${title}\\s*</h2>\\s*<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">\\s*<p className="font-body text-body-lg text-muted-foreground max-w-3xl">[^<]+</p>\\s*<Link to="${href}" className="cta-link whitespace-nowrap shrink-0">\\s*Visit ${title}`);
     assert.match(contacts, re, `${title}: the same section as the other`);
   }
+  assert.match(contacts, /<NumbersSection pageKey="contacts" \/>\s*<\/>\s*\);\s*\};\s*export default Contacts;/, 'the figures close the page');
   assert.doesNotMatch(contacts, /Partnerships &amp; Collaborations/);
 });
 
-test('one list of student associations, no service providers (the President asked to keep it simple)', () => {
+test('two kinds of partner since Step 114 (the President\'s request), no service providers by that name', () => {
+  // Step 105 had one list of student associations; Step 114 brought back
+  // the companies, as Partner companies, apart from the associations.
   const page = read('src/pages/Partnerships.tsx');
+  assert.match(page, />Partner companies<\/h2>/);
   assert.match(page, />Student associations<\/h2>/);
   for (const p of ['src/pages/Partnerships.tsx', 'src/components/admin/PartnershipsManagement.tsx', 'src/lib/partnerships-api.ts', 'supabase/functions/admin-partnerships/index.ts', 'src/pages/Contacts.tsx', 'src/pages/CompanyRelations.tsx', 'src/lib/seo/routes.ts', 'public/llms.txt', 'src/lib/workspace-guide.ts', 'src/lib/workspace-manual.ts']) {
     assert.doesNotMatch(read(p), /service provider|service_provider/i, p);
   }
-  assert.doesNotMatch(read('src/components/admin/PartnershipsManagement.tsx'), /\bkind\b/i, 'no kind to choose in the editor');
   assert.match(read('src/components/admin/PartnershipsManagement.tsx'), /prior request to the CASA Committee \(Statute, Art\. 26\)/);
 });
 

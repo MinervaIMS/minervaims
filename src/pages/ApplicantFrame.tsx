@@ -119,14 +119,15 @@ export default function ApplicantFrame() {
 
   const go = useCallback((p: string) => { if (pages.includes(p)) setPage(p); }, [pages]);
 
-  // THE PAGE FILLS ITS DEVICE'S SCREEN, IN EVERY BROWSER (Step 110). The
-  // preview lays this frame out at the device's width and scales it to
-  // the screen, and tells this page that width. Most browsers then give
-  // the page exactly that width; one that carries the zoom around the
-  // frame into it gives a different one, and the page was drawn in a
-  // corner of the screen. So the page compares the width it was told with
-  // the width it has and, if they differ, zooms itself by the difference:
-  // it is laid out at the device's width and fills the screen again.
+  // THE PAGE FILLS ITS DEVICE'S SCREEN, IN EVERY BROWSER (Step 114). The
+  // preview lays this frame out at the device's width and draws it smaller
+  // with a transform, with no zoom anywhere around it (DeviceShowcase), so
+  // the width this page is given IS the device's width in every browser,
+  // and the page fills the screen as it is. Step 110 had this page zoom
+  // itself when the width it had differed from the one it was told: in
+  // Safari, which also drew the frame inside the workspace's zoom, that
+  // shrank the page a second time into the top left of the screen. The
+  // width it is told now only decides the layout (phone or computer).
   const [target, setTarget] = useState<number | null>(() => Number(query.get('w')) || null);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -137,33 +138,17 @@ export default function ApplicantFrame() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const [fit, setFit] = useState(1);
-  useEffect(() => {
-    const root = document.documentElement;
-    const measure = () => {
-      root.style.removeProperty('zoom');
-      // The window's width, scroll bar included: what the frame was given.
-      const given = window.innerWidth;
-      const z = target && given > 0 && Math.abs(given - target) > 4 ? given / target : 1;
-      if (z !== 1) { root.style.setProperty('zoom', String(z)); root.setAttribute('data-ap-fit', ''); }
-      else root.removeAttribute('data-ap-fit');
-      setFit(z);
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => { window.removeEventListener('resize', measure); root.style.removeProperty('zoom'); root.removeAttribute('data-ap-fit'); };
-  }, [target]);
 
   // A phone or a tablet held upright gets the phone layout, as the
   // applicant's own device would: decided on the width the page is laid
   // out at.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && (Number(query.get('w')) || window.innerWidth) < 1024);
   useEffect(() => {
-    const on = () => setNarrow((target ?? window.innerWidth / fit) < 1024);
+    const on = () => setNarrow((target ?? window.innerWidth) < 1024);
     on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-  }, [target, fit]);
+  }, [target]);
 
   if (isLoading || (user && !rolesLoaded)) return <WorkspaceLoader />;
   if (!allowed) {

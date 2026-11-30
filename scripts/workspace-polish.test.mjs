@@ -76,12 +76,15 @@ test('the phone: a floating dock that takes less room, and the globe alone', () 
   // Step 112: narrower than the browser's own bar, centred. Step 113: fixed
   // to the screen, as the page now scrolls as the document
   // (scripts/step113.test.mjs holds the rest).
-  assert.match(shell, /className="ws-dock fixed left-1\/2 z-40 flex -translate-x-1\/2 items-stretch"\s+style=\{\{ height: '3\.5rem', width: 'min\(18\.5rem, calc\(100% - 3rem\)\)', bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.5rem\)' \}\}/);
+  // Step 114: on the left, 3.25rem high, 0.75rem up, beside the help button.
+  assert.match(shell, /className="ws-dock fixed z-40 flex items-stretch"/);
+  assert.match(shell, /height: '3\.25rem',\s+left: 'calc\(1rem \+ env\(safe-area-inset-left\)\)',\s+width: 'min\(17rem, calc\(100% - 6rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\)\)\)',\s+bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.75rem\)',/);
   assert.match(shell, /\['--ws-dock-space' as string\]: bar\.length \? 'calc\(4rem \+ env\(safe-area-inset-bottom\)\)' : '0px'/);
   assert.match(shell, /\['--ws-bar-h' as string\]: bar\.length \? '4rem' : '0rem'/, 'the help button stays above it');
   const css = read('src/index.css');
   assert.match(css, /\.ws-dock \{[^}]*background-color: hsl\(0 0% 100% \/ 0\.88\);\s*border: none;/, 'glass, with no grey border (Step 112), nearly opaque (Step 113)');
-  assert.match(css, /html\[data-ws-dock\] #mobile-ws-content\.ws-fab-clear \{ padding-bottom: calc\(5\.5rem \+ var\(--ws-dock-space, 0px\)\) !important; \}/, 'the end of a page scrolls clear of it');
+  // Step 114: the help button is on the dock's row, so the page clears the row alone.
+  assert.match(css, /html\[data-ws-dock\] #mobile-ws-content\.ws-fab-clear \{ padding-bottom: calc\(1\.5rem \+ var\(--ws-dock-space, 0px\)\) !important; \}/, 'the end of a page scrolls clear of it');
   assert.match(read('src/components/admin/forms/InternalForms.tsx'), /style=\{\{ bottom: 'var\(--ws-dock-space, 0px\)' \}\} role="region" aria-label="Unsaved changes"/, 'a bar fixed to the foot of a page stays above it');
   // Back to website: the globe, no frame, no word, still named for a screen reader.
   const leave = shell.slice(shell.indexOf('data-tour="leave"'), shell.indexOf('</button>', shell.indexOf('data-tour="leave"')));

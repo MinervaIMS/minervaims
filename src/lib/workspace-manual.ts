@@ -90,7 +90,7 @@ export const HOW_IT_WORKS: ManualConcept[] = [
       'A candidacy only ever moves forward. The status dropdown offers stages later than the current one and nothing earlier, and the server refuses a backward move even if the request is constructed by hand. Some statuses email the candidate the moment they are set, and those are marked as such; a confirmation dialog always appears first, and the email cannot be recalled.',
       'The division a candidate is EVALUATED FOR is a separate fact from the divisions they asked for. It starts as their first choice, and for most candidates it stays that and nothing about the process differs. It can be changed to any of the five research divisions or to Media or Operations, which is deliberately wider than the form allows an applicant to ask for. Changing it restarts the selection: the candidate returns to "To be invited", any interview slot they were holding is released, and their own workspace tells them which division is now considering them. A candidacy runs in at most two divisions, so after one change the only move left is back.',
       'After the interview, the President or the Vice President may hold a short phone call with the candidate, in Recruiting, Phone calls: about knowing the Society as a whole (why Minerva specifically, how it is organised, its events and what membership involves), never a technical conversation about markets. The invitation, the booking and the outcome move the candidate on by themselves (Phone call invitation sent, Phone call booked, On hold after phone call); Pass selects the candidate for an offer, Hold keeps them waiting, Decline rejects them with the post-interview email. Article 5 of the Statute gives the decision on an application to the Head of Division, so a Decline is best agreed with the Head of the division that interviewed the candidate.',
-      'While "Before accepting an offer" is switched on (Recruiting, Application Setup, Dates and divisions), accepting an offer also means signing the one-association declaration, as a separate signature with the typed name, recorded with the time. The signer receives a short email confirming it; there is no PDF and no countersignature.',
+      'While "Before accepting an offer" is switched on (Recruiting, Application Setup), accepting an offer also means signing the one-association declaration, as a separate signature with the typed name, recorded with the time. The signer receives a short email confirming it; there is no PDF and no countersignature.',
       'Applicants have a workspace of their own, with their status, their interview page, their phone call page and their offer, and it is deliberately narrow: an applicant can reach nothing else, and this is enforced in the navigation, in the route guard and again in the database.',
       'To see that workspace as an applicant does, open Recruiting, Applicant Preview: a sample applicant, Michael Burry, at the stage you choose, with the applicant\'s own pages (and a sample CV and written answer) and every email an applicant receives, as it is sent. You can book a slot or answer the offer there as they would; nothing is saved or sent.',
       'Their workspace is shown live on a computer, a tablet or a phone, each at its real size (Full size opens the device as large as the window allows), and the stages are a journey: Play the journey walks through them and the device says each time their menu gains a page, which is how a Head of Division sees what an applicant meets, and when.',
@@ -552,8 +552,31 @@ export const COMMON_TASKS: ManualTask[] = [
     steps: [
       'Open Reports, Division pages, and choose the division if you can edit more than one.',
       'Write Standards, Review and Tools and data in plain sentences. Leave a part empty to hide it.',
-      'Tick up to three published reports for Flagship work, in the order they should appear.',
       'Save. Inside the site the division page shows the blocks at once; the copy that opens from a link or a search result follows at the next Publish of the website.',
+    ],
+  },
+  {
+    id: 'partner-company',
+    title: 'Add a partner company and its code for members',
+    requires: 'website-partnerships',
+    level: 'manage',
+    steps: [
+      'Open Website, Partnerships, and press Add partner.',
+      'Choose Partner company, then write the name, what the agreement covers and the link, and upload the logo.',
+      'Under For members only, write the discount code and how to use it. They are never on the website.',
+      'Add partner. The company appears under Partner companies on the Partnerships page, and current members find the code in My Profile, Membership, under Member exclusive benefits.',
+    ],
+  },
+  {
+    id: 'partner-association',
+    title: 'Link a student association to the reports and events made together',
+    requires: 'website-partnerships',
+    level: 'manage',
+    steps: [
+      'Open Website, Partnerships, and press Add partner, or Edit on the association.',
+      'Choose Student association. A partnership with another student association needs the prior request to the CASA Committee (Statute, Art. 26).',
+      'Under Produced together, search and tick the joint reports (published reports of the archive) and the joint events (events the website shows).',
+      'Save. The Partnerships page lists them under the association, each report opening its page in the archive and each event the Events page.',
     ],
   },
   {
@@ -616,7 +639,7 @@ export const COMMON_TASKS: ManualTask[] = [
     requires: 'applications-website',
     level: 'manage',
     steps: [
-      'Open Recruiting, Application Setup, on the Dates and divisions tab. Under One-association declaration there are three switches, all off to begin with.',
+      'Open Recruiting, Application Setup. Under One-association declaration, part 3 of the page, there are three switches, all off to begin with.',
       'Before accepting an offer: switch it on to make the declaration part of accepting an offer. Confirm in the dialog. From then on Recruiting, Offers shows each new joiner as Signed, or Missing if they joined without it.',
       'With the semester commitment: switch it on to have members sign it when they confirm their commitment. Confirm in the dialog; the commitment emails then mention it.',
       'Explained on the Join page: switch it on to add the section One association at a time to /join. The preview under the switches shows exactly what it will say.',
@@ -631,7 +654,7 @@ export const COMMON_TASKS: ManualTask[] = [
     level: 'manage',
     steps: [
       'In Settings, Declarations, check "Launch with the application window from" (the first semester the commitment runs in) and the days before "The one reminder". Press Save if you change them.',
-      'Decide whether members sign the one-association declaration with the commitment: the switch With the semester commitment is on Recruiting, Application Setup, Dates and divisions. While it is on, confirming the commitment signs the declaration too, as a separate signature.',
+      'Decide whether members sign the one-association declaration with the commitment: the switch With the semester commitment is on Recruiting, Application Setup. While it is on, confirming the commitment signs the declaration too, as a separate signature.',
       'Press Send me a test of the emails to read the four emails in your own inbox.',
       'Open the application window in Recruiting, Application page. Within the hour every active member except Advisors receives the request. To start earlier, press Launch the commitment now.',
       'Follow the answers in People, Members: the Commitment column and the completion by division. The one reminder goes by itself to those who have not answered.',
@@ -1263,7 +1286,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "Candidates who passed the selection, and the offers made to them.",
       "An offer names a role and a division. The candidate has three days to accept from their own workspace, with a reminder sent after two; accepting turns their account into a member automatically.",
       "Sending, resending and editing an offer is reserved for the President and the association account, on the server as well as in the interface.",
-      "While the one-association declaration is asked before accepting an offer (Recruiting, Application Setup, Dates and divisions), the Declaration column shows whether each joiner signed it (Signed) or joined without it while it was asked (Missing). Who has signed is listed in Settings, Declarations.",
+      "While the one-association declaration is asked before accepting an offer (Recruiting, Application Setup), the Declaration column shows whether each joiner signed it (Signed) or joined without it while it was asked (Missing). Who has signed is listed in Settings, Declarations.",
     ],
     related: ['applications-calls', 'applications-screening', 'people-members', 'settings-declarations'],
   },
@@ -1278,7 +1301,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'settings-declarations': {
     detail: [
-      "The one-association declaration and the semester commitment. Where the declaration is asked for is shown here and switched in Recruiting, Application Setup, Dates and divisions: before accepting an offer, with the semester commitment, and its explanation on the Join page.",
+      "The one-association declaration and the semester commitment. Where the declaration is asked for is shown here and switched in Recruiting, Application Setup: before accepting an offer, with the semester commitment, and its explanation on the Join page.",
       "Signed declarations lists who has signed, when, where and which version of the text. The signature in the Workspace is the record: there is no PDF and nobody countersigns. Signatures are kept while the person is a member and twelve months after, then deleted automatically.",
       "The commitment is launched by itself when the application window opens, from the semester set here onwards, with one reminder after the days set here. It can also be launched by hand, once per semester, and the four emails can be sent to your own address as a test.",
       "Only the President, the Vice President and the association account open this page. The declaration is a condition of membership approved by the Board of Directors; it is not in the Statute.",
@@ -1458,8 +1481,8 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'reports-divisions': {
     detail: [
-      "What each division's public page says under How we work (the standards its reports meet, how they are reviewed, the tools and data they draw on) and the three reports it shows as Flagship work.",
-      "A Head edits their own division's page; the President, the Vice President and the Head of Asset Management can edit any. A part left empty is hidden on the website, and Flagship work stays hidden until a report is chosen.",
+      "What each division's public page says under How we work (the standards its reports meet, how they are reviewed, the tools and data they draw on). The page lists the division's latest published reports after it by itself.",
+      "A Head edits their own division's page; the President, the Vice President and the Head of Asset Management can edit any. A part left empty is hidden on the website. Flagship work, three reports chosen by hand, was removed in Step 114, on the website and here.",
     ],
     related: ['reports-archive', 'reports-upload'],
   },
@@ -1503,8 +1526,8 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'applications-setup': {
     detail: [
-      "Everything applicants meet before they apply, in two tabs (Step 110; until then Application Page and Form & Questions). Dates and divisions: when applications open and close, the semester's label, which divisions take part or have closed early, and where the one-association declaration is asked. Division questions: the written question each division asks, locked while the round is open.",
-      "Each tab keeps its own permission, so nobody gains or loses anything: the page opens for whoever may open either tab. Preview the form, at the top right, opens the form as applicants see it.",
+      "Everything applicants meet before they apply, on one page in four numbered parts (Step 114; two tabs since Step 110, and before that Application Page and Form & Questions): 1 The round, when applications open and close and the semester's label; 2 Divisions and their questions, each division's switch with the written question it asks under it, locked while the round is open; 3 the One-association declaration; 4 What applicants see, with Preview the form and what the homepage and the Join page show open and closed.",
+      "Each part keeps its own permission, so nobody gains or loses anything: the page opens for whoever may open either part, and a Head who edits only the question sees the questions alone, with Preview the form.",
     ],
     related: ['applications-screening', 'applications-preview', 'settings-declarations'],
   },
@@ -1533,9 +1556,9 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'website-partnerships': {
     detail: [
-      "The partners on the website's Partnerships page: the other student associations the Society has an agreement or a joint initiative with. Each needs the prior request to the CASA Committee (Statute, Art. 26). Companies are on Company relations, a page of its own.",
-      "Each partner has a name, a sentence on what the agreement covers, a link and a logo. Hide one to take it off the website without removing it; move it up or down to change its place on the page.",
-      "The page starts empty and says that agreements will be listed there until the first partner is published.",
+      "The partners on the website's Partnerships page, in two groups set clearly apart (Step 114): Partner companies, whose services support the members, and Student associations, which the Society collaborates with on reports written together and events organised together. A partnership with another student association needs the prior request to the CASA Committee (Statute, Art. 26). Companies met through visits, talks and webinars are on Company relations, a page of its own.",
+      "Each partner has a kind, a name, a sentence on what the agreement covers, a link and a logo. A partner company may carry a discount code and how to use it, for members only: never on the website, read by current members in My Profile, Membership, under Member exclusive benefits. A student association carries its joint reports (published reports of the archive) and joint events (events the website shows), linked from the page.",
+      "Hide a partner to take it off the website without removing it; move it up or down within its group to change its place on the page. The page starts empty and says that agreements will be listed there until the first partner is published.",
     ],
     related: ['website-pages', 'ops-external'],
   },
@@ -1602,6 +1625,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "Your path through the Society: the semester you joined, the semesters served and your published reports, then your career semester by semester, grouped by academic year, with the current one marked Now.",
       "The semesters come from the Time Machine (the current one from the register); the President or the Vice President corrects a wrong one in People, Time Machine. Your projects are the reports whose authors include you, matched as the report pages match them, each opening on its page in the research archive.",
+      "Members on the register also find Member exclusive benefits, under the fee: the discount codes the partner companies give members, with how to use each one and a Copy button. They are never on the website and applicants and alumni do not see them; the Board keeps them in Website, Partnerships.",
       "Active members also find their certificate of membership here: a PDF of the current role and semester, signed by the President and the Vice President on behalf of the Board, with a number anybody can check at minervaims.org/verify. Former members listed among the alumni find one for the last semester they served.",
     ],
     related: ['my-role', 'people-rosters', 'reports-archive'],

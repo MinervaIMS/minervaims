@@ -109,7 +109,8 @@ test('what scrolls a page is asked of workspace-scroll, and the bars inside a pa
 
 test('the dock reads: nearly opaque glass, dark icons, the page being read in the accent', () => {
   const shell = read('src/components/admin/MobileWorkspaceShell.tsx');
-  assert.match(shell, /className="ws-dock fixed left-1\/2 z-40 flex -translate-x-1\/2 items-stretch"/);
+  // Step 114: on the left, with no transform (scripts/step114.test.mjs).
+  assert.match(shell, /className="ws-dock fixed z-40 flex items-stretch"/);
   assert.equal((shell.match(/className=\{`\$\{barButton\} ws-dock-item`\}/g) || []).length, 3, 'every button of the dock');
   const css = read('src/index.css');
   assert.match(css, /\.ws-dock \{[^}]*background-color: hsl\(0 0% 100% \/ 0\.88\);/);

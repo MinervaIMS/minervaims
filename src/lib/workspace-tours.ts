@@ -331,7 +331,7 @@ export const TOURS: Tour[] = [
       onPage('reports', 'reports-divisions', {
         id: 'divisions',
         title: 'Division Pages',
-        body: 'What each division\'s public page says under How we work, and which three reports it shows as Flagship work.',
+        body: 'What each division\'s public page says under How we work: the standards, the review, and the tools and data.',
       }),
     ],
   },
@@ -372,7 +372,7 @@ export const TOURS: Tour[] = [
         id: 'setup',
         title: 'Application Setup',
         needs: 'edit',
-        body: 'Everything applicants meet before they apply, in two tabs: Dates and divisions (when applications open and close, and which divisions take part) and Division questions (the written question your division asks, answered with a PDF). Preview the form shows it as applicants see it.',
+        body: 'Everything applicants meet before they apply, on one page: the round\'s dates, each division with the written question it asks under its switch, the one-association declaration, and What applicants see, where Preview the form shows the form as applicants see it.',
       }),
       {
         id: 'candidate-side',
@@ -528,7 +528,7 @@ export const TOURS: Tour[] = [
       onPage('website', 'website-partnerships', {
         id: 'partnerships',
         title: 'Partnerships',
-        body: 'The student associations the Society has an agreement or a joint initiative with, as the website\'s Partnerships page lists them.',
+        body: 'The partner companies whose services support the members, with their codes for members only, and the student associations the Society collaborates with, with their joint reports and events, as the website\'s Partnerships page lists them.',
       }),
       onPage('website', 'website-history', {
         id: 'history',

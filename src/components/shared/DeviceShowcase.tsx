@@ -5,7 +5,6 @@ import tabletLandscapeFrame from '@/assets/devices/tablet-landscape.webp';
 import tabletPortraitFrame from '@/assets/devices/tablet-portrait.webp';
 import phoneFrame from '@/assets/devices/phone.webp';
 import { DEVICES, type DeviceFamily, type DeviceKey } from '@/lib/device-frames';
-import { zoomMeasuresAsDrawn } from '@/lib/workspace-scale';
 
 // =====================================================================
 // A LIVE PAGE IN A DEVICE: THE DESIGN SYSTEM'S LAYOUT (Step 110).
@@ -28,13 +27,17 @@ import { zoomMeasuresAsDrawn } from '@/lib/workspace-scale';
 // its menu. When the device changes, the page stays loaded and is laid
 // out again at the new size while the frame fades across.
 //
-// THE PAGE INSIDE FILLS THE SCREEN IN EVERY BROWSER. The frame is sized
-// at the device's width and scaled to the screen (with zoom where the
-// browser measures zoom the standard way, otherwise a transform); the
-// page inside is also told that width, and checks it against what it is
-// given, correcting itself where a browser carries the zoom around the
-// frame into it (ApplicantFrame), which drew the page in a corner of the
-// screen.
+// THE PAGE INSIDE FILLS THE SCREEN IN EVERY BROWSER (Step 114). The frame
+// is laid out at the device's own width and height and scaled to the
+// screen with a transform, which changes how it is drawn and never how it
+// is laid out, so the page inside always has exactly the device's size.
+// No CSS zoom is ever around the frame: the workspace's 90% (Step 103) is
+// given back on the showcase itself (index.css, Step 103 block,
+// [data-device-showcase]), because Safari, once it measured zoom the
+// standard way (late 2025), drew a frame inside a zoom smaller than its
+// box, and the page filled only the top left of the screen. Its sizes are
+// the 90% ones all the same (`var(--ws-scale)` below), so the device is
+// drawn exactly as large as before.
 // =====================================================================
 
 const FRAMES: Record<DeviceKey, string> = {
@@ -52,8 +55,8 @@ const MAX_WIDTH: Record<DeviceKey, number> = {
   phone: 360,
 };
 
-/** At full size: as large as the window allows, height included. */
-const fullSize = (w: number, h: number) => `min(100%, calc((100dvh / var(--ws-scale, 1) - 9rem) * ${w} / ${h}))`;
+/** At full size: as large as the window allows, height included (the showcase is never zoomed). */
+const fullSize = (w: number, h: number) => `min(100%, calc((100dvh - 9rem) * ${w} / ${h}))`;
 
 function Clock() {
   return <span className="tabular-nums">9:41</span>;
@@ -78,7 +81,6 @@ export function DeviceShowcase({ device, src: initialSrc, title, address, frameR
   const [src] = useState(initialSrc);
   const screenRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
-  const [useZoom] = useState(() => zoomMeasuresAsDrawn());
 
   // The page's scale: the screen's drawn width over the device's page width.
   // Measured again whenever the screen, the window or the device changes,
@@ -119,7 +121,7 @@ export function DeviceShowcase({ device, src: initialSrc, title, address, frameR
     <div className={`ds-showcase relative flex justify-center ${large ? 'px-3 pb-8 pt-4' : 'px-1 pb-8 pt-2 sm:px-4'}`} data-device-showcase>
       <figure
         className={`ds-device relative w-full transition-[opacity,transform] duration-200 ease-out ${fading ? 'scale-[0.97] opacity-0' : 'scale-100 opacity-100'}`}
-        style={large ? { width: fullSize(spec.image.width, spec.image.height) } : { maxWidth: MAX_WIDTH[device] }}
+        style={large ? { width: fullSize(spec.image.width, spec.image.height) } : { maxWidth: `calc(${MAX_WIDTH[device]}px * var(--ws-scale, 1))` }}
         data-device={shown}
       >
         {/* The shadow on the page, under the device. */}
@@ -135,15 +137,14 @@ export function DeviceShowcase({ device, src: initialSrc, title, address, frameR
               borderRadius: `${(s.radius / spec.image.width) * 100}% / ${(s.radius / spec.image.height) * 100}%`,
             }}
           >
-            {/* SCALED WITH ZOOM, NOT A TRANSFORM, where the browser measures
-                zoom the standard way: inside the workspace's own 90% zoom a
-                transformed frame is painted unscaled once the page has been
-                scrolled, which drew the page far too large and cut it off. */}
+            {/* SCALED WITH A TRANSFORM, never with zoom (Step 114): the frame
+                keeps the device's size in every browser and is only drawn
+                smaller. The workspace's zoom is given back on the showcase,
+                so no zoom is anywhere around the frame. */}
             <div
-              className={useZoom ? undefined : 'origin-top-left'}
-              style={useZoom
-                ? { width: spec.viewport.width, height: spec.viewport.height, zoom: scale }
-                : { width: spec.viewport.width, height: spec.viewport.height, transform: `scale(${scale})` }}
+              className="origin-top-left"
+              style={{ width: spec.viewport.width, height: spec.viewport.height, transform: `scale(${scale})` }}
+              data-device-screen
             >
               {/* Above the page: the phone's status bar, or the browser's address bar. */}
               {phone ? (

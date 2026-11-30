@@ -16,11 +16,14 @@ import { WORK_PARTS } from '@/components/divisions/DivisionWork';
 // Reports > Division Pages (Step 93).
 // ---------------------------------------------------------------------
 // What each division page says under "How we work" (the standards a
-// report meets, how it is reviewed, the tools and data it draws on) and
-// which three published reports it shows as "Flagship work". The Head of
-// a division edits their own; the President, the Vice President and the
-// Head of Asset Management can edit any. A block left empty is hidden on
-// the website, so nothing half-written is ever shown.
+// report meets, how it is reviewed, the tools and data it draws on). The
+// Head of a division edits their own; the President, the Vice President
+// and the Head of Asset Management can edit any. A block left empty is
+// hidden on the website, so nothing half-written is ever shown.
+//
+// "Flagship work" was removed in Step 114, here and on the website. The
+// picks already stored are sent back as they are (those still published
+// in the division), so saving never touches them and never fails on them.
 // =====================================================================
 
 const DIVISIONS: ReportDivision[] = ['equity', 'investment', 'macro', 'portfolio', 'quant'];
@@ -73,28 +76,20 @@ export default function DivisionPagesEditor() {
     if (!division || !page) return;
     setSaving(true);
     try {
-      await saveDivisionPage({ division, ...page }, session);
+      // The stored picks, unused since Step 114: kept where still valid.
+      const published = new Set(reports.map((r) => r.id));
+      await saveDivisionPage({ division, ...page, flagship_ids: page.flagship_ids.filter((id) => published.has(id)) }, session);
       toast({ title: 'Division page saved', description: `${REPORT_DIVISION_LABELS[division]}: the website shows it from the next page load.` });
     } catch (e) {
       toast({ title: 'Could not save', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally { setSaving(false); }
   };
 
-  const toggleFlagship = (id: string) => {
-    if (!page) return;
-    const has = page.flagship_ids.includes(id);
-    if (!has && page.flagship_ids.length >= 3) {
-      toast({ title: 'Three at most', description: 'Remove one before choosing another.' });
-      return;
-    }
-    setPage({ ...page, flagship_ids: has ? page.flagship_ids.filter((x) => x !== id) : [...page.flagship_ids, id] });
-  };
-
   return (
     <div className="font-body ws-form-touch">
       <WorkspacePageHeader
         title="Division Pages"
-        description={'"How we work" and "Flagship work" on each division\'s public page.'}
+        description={'"How we work" on each division\'s public page.'}
       />
       {editable.length === 0 ? (
         <p className="text-muted-foreground">Only a division&apos;s Head, the President, the Vice President and the Head of Asset Management edit these pages.</p>
@@ -121,27 +116,6 @@ export default function DivisionPagesEditor() {
                     <p className={`text-xs ${page[p.key].length > MAX - 100 ? 'text-destructive' : 'text-muted-foreground'}`}>{page[p.key].length} of {MAX} characters</p>
                   </div>
                 ))}
-              </section>
-              <section className="space-y-3">
-                <h2 className="font-serif text-xl text-accent">Flagship work</h2>
-                <p className="text-sm text-muted-foreground">
-                  Up to three published reports of the division, in the order chosen. Hidden on the website until at least one is chosen. {page.flagship_ids.length} of 3 chosen.
-                </p>
-                <ul className="border border-separator divide-y divide-separator max-h-80 overflow-y-auto">
-                  {reports.map((r) => {
-                    const pos = page.flagship_ids.indexOf(r.id);
-                    return (
-                      <li key={r.id}>
-                        <label className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-muted max-lg:min-h-12">
-                          <input type="checkbox" checked={pos >= 0} onChange={() => toggleFlagship(r.id)} />
-                          <span className="flex-1 min-w-0 truncate">{r.title}</span>
-                          <span className="text-xs text-muted-foreground shrink-0">{r.date.slice(0, 4)}{pos >= 0 ? ` · #${pos + 1}` : ''}</span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                  {reports.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">No published reports in this division yet.</li>}
-                </ul>
               </section>
               {/* On a phone the button stays at the foot of the screen while
                   the page scrolls (Step 98); on a computer it sits here. */}

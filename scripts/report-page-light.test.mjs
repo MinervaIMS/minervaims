@@ -53,9 +53,12 @@ test('the light field is built like the dark one, and the dark one is untouched'
 
 test('Portfolio Management says how it works before it shows its funds', () => {
   const src = read('src/pages/DivisionDetail.tsx');
-  const how = src.indexOf('{isPortfolio && <DivisionWork page={work} flagship={[]} />}');
+  // Step 114: Flagship work is gone; the other divisions' How we work
+  // still follows the funds' place, before the latest reports.
+  const how = src.indexOf('{isPortfolio && <DivisionWork page={work} />}');
   const chart = src.indexOf('<FundPerformanceChart');
   const funds = src.indexOf('MIMS Virtual Funds');
-  const rest = src.indexOf('<DivisionWork page={isPortfolio ? null : work} flagship={flagship} />');
-  assert.ok(how > 0 && how < chart && chart < funds && funds < rest, 'How we work, the chart, the funds, then Flagship work');
+  const rest = src.indexOf('<DivisionWork page={isPortfolio ? null : work} />');
+  assert.ok(how > 0 && how < chart && chart < funds && funds < rest, 'How we work, the chart, the funds, then the other divisions\' How we work');
+  assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), /flagship/i, 'no Flagship work');
 });

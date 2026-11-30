@@ -89,7 +89,7 @@ export const SEARCH_PAGES: { path: string; name: string; words: string; boost: n
   { path: '/join/division-fit', name: 'Division Fit', words: 'division fit quiz test which division guide', boost: 0.3 },
   { path: '/apply', name: 'Apply', words: 'apply application form candidate', boost: 0.3 },
   { path: '/company-relations', name: 'Company relations', words: 'companies company relations sponsors sponsorship collaboration corporate recruiters firms formats', boost: 0.4 },
-  { path: '/partnerships', name: 'Partnerships', words: 'partners partnerships associations student associations agreements collaboration', boost: 0.4 },
+  { path: '/partnerships', name: 'Partnerships', words: 'partners partnerships partner companies companies services associations student associations agreements collaboration joint reports joint events', boost: 0.4 },
   { path: '/track-record', name: "Minerva's Track Record", words: 'numbers figures statistics stats track record data in numbers', boost: 0.4 },
   { path: '/contacts', name: 'Contacts', words: 'contact contacts email mail reach get in touch', boost: 0.5 },
   { path: '/statute', name: 'Society Statute', words: 'statute constitution bylaws rules governance', boost: 0.2 },

@@ -178,9 +178,10 @@ ${reports.length ? section(`${h2(c.sectionTitle)}${lightList(reports.map((r) => 
 
 // ── A division ───────────────────────────────────────────────────────
 
-export interface StaticDivisionPage { standards: string; review: string; tools: string; flagship_ids: string[] }
+// Flagship work was removed in Step 114, on the page and here alike.
+export interface StaticDivisionPage { standards: string; review: string; tools: string }
 
-export function divisionBody(division: ContentDivision, page: StaticDivisionPage | null, flagship: PublicReport[], reports: PublicReport[]): string {
+export function divisionBody(division: ContentDivision, page: StaticDivisionPage | null, reports: PublicReport[]): string {
   const c = DIVISION_CONTENT[division];
   const parts = ([['standards', 'Standards'], ['review', 'Review'], ['tools', 'Tools and data']] as const)
     .filter(([k]) => (page?.[k] ?? '').trim());
@@ -191,7 +192,6 @@ export function divisionBody(division: ContentDivision, page: StaticDivisionPage
 ${section(`${h2(c.subtitle)}<p class="font-body text-body-lg text-muted-foreground max-w-3xl">${esc(c.description)}</p><p class="mt-6">${link(`/people/members?division=${division}`, 'Meet the Team', 'cta-link')}</p>`)}
 ${funds}
 ${parts.length ? section(`${h2('How we work')}<div class="grid grid-cols-1 md:grid-cols-3 gap-8">${parts.map(([k, t]) => `<div><h3 class="font-serif text-subheading text-foreground mb-3">${esc(t)}</h3><p class="font-body text-body text-muted-foreground">${esc(page![k])}</p></div>`).join('')}</div>`) : ''}
-${flagship.length ? section(`${h2('Flagship work')}<ul class="grid grid-cols-1 md:grid-cols-3 gap-6">${flagship.map((f) => `<li class="bg-muted p-6"><p class="font-body text-xs uppercase tracking-wider text-muted-foreground">${esc(reportDate(f.date))}</p><h3 class="font-serif text-subheading text-foreground mt-2 mb-3">${link(reportPath(f.slug), f.title, '')}</h3>${f.description ? `<p class="font-body text-small text-muted-foreground">${esc(clip(f.description, 220))}</p>` : ''}</li>`).join('')}</ul>`) : ''}
 ${reports.length ? section(`${h2(c.sectionTitle)}${lightList(reports.map((r) => ({ href: reportPath(r.slug), title: r.title, date: r.date })))}<p class="mt-6">${link(`/archive?division=${division}`, 'Browse the full archive', 'cta-link')}</p>`) : ''}`;
 }
 

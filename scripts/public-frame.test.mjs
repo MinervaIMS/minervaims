@@ -38,15 +38,21 @@ test('every page that opens on a picture has the clear bar over it', () => {
   assert.match(header, /document\.querySelector\("main header\.lp-hero"\)/, 'solid again once the opening block has scrolled past');
 });
 
-test('the Contacts page shows three key figures beside each way in, from the registry', () => {
+test('the Contacts page ends with its key figures, from the registry, as the other pages do (Step 114)', () => {
+  // Step 107 put three figures beside each way in; Step 114 moved all six
+  // to the page's last section, the layout every content page ends with.
   const page = read('src/pages/Contacts.tsx');
   const kn = read('src/lib/key-numbers.ts');
   assert.match(kn, /export const CONTACTS_FIGURES = \{\s*company: \['speakers', 'company_visits', 'alumni_firms'\],\s*partnerships: \['events_held', 'registrations_12m', 'active_members'\],\s*\} as const;/);
-  assert.match(page, /<ContactFigures slugs=\{CONTACTS_FIGURES\.company\} label="Company relations in figures" \/>\s*<\/div>\s*<Link to="\/company-relations"/, 'beside Visit Company relations');
-  assert.match(page, /<ContactFigures slugs=\{CONTACTS_FIGURES\.partnerships\} label="Partnerships in figures" \/>\s*<\/div>\s*<Link to="\/partnerships"/, 'beside Visit Partnerships');
+  assert.match(kn, /contacts: 'Working with Minerva in numbers',/);
+  assert.match(page, /<NumbersSection pageKey="contacts" \/>/);
+  assert.doesNotMatch(page, /ContactFigures/);
   // The number rule: the final text from the first frame, exact, never counted up.
-  assert.match(page, /<KeyFigureValue figure=\{f\} \/>/);
   assert.doesNotMatch(page, /rounded|useCountUp|setInterval|requestAnimationFrame/);
+  const sql = read('supabase/migrations/20261210090100_step114_contacts_numbers.sql');
+  for (const [slug, pos] of [['speakers', 1], ['company_visits', 2], ['alumni_firms', 3], ['events_held', 4], ['registrations_12m', 5], ['active_members', 6]]) {
+    assert.ok(sql.includes(`('${slug}', ${pos})`), `${slug} in position ${pos}`);
+  }
   // Every slug is a figure the registry defines.
   const seeded = read('supabase/migrations/20261022130000_key_numbers.sql');
   for (const slug of ['speakers', 'company_visits', 'alumni_firms', 'events_held', 'registrations_12m', 'active_members']) {

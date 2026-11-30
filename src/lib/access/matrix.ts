@@ -184,7 +184,10 @@ export type SpecialRule =
   | 'fee_exemption'
   // Step 113: in People > Alumni, the President (and the admin account)
   // imports a file of alumni; admin-alumni refuses it to every other role.
-  | 'alumni_import';
+  | 'alumni_import'
+  // Step 114: the partner companies' codes, in My Profile > Membership,
+  // for the members on the register (member_benefits() answers nobody else).
+  | 'member_benefits';
 
 export interface SpecialEntry {
   rule: SpecialRule;
@@ -200,6 +203,12 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     resource: 'ops-fee',
     roles: ['president'],
     label: 'Exempts somebody from the open fee collection, or lifts the exemption, with the admin account: the person owes nothing, gets no reminder or fee deadline, and is not written into that semester\'s member register when the collection closes. The server refuses it to every other role, the Vice President and Operations included.',
+  },
+  {
+    rule: 'member_benefits',
+    resource: 'my-role',
+    roles: ['vice_president', 'head_of_asset_management', 'head_of_division', 'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media', 'media_analyst', 'head_of_operations', 'operations_analyst', 'advisor'],
+    label: 'Sees Member exclusive benefits in My Profile, Membership (with the President and the association account): the discount codes the partner companies give members, and how to use them, while on the register for the semester. Applicants and alumni never see them, and the codes are never on the website.',
   },
   {
     rule: 'alumni_import',

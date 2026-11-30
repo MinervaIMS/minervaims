@@ -8,7 +8,8 @@ import WorkspaceSearch, { type SearchTarget } from '@/components/admin/Workspace
 import logoWhite from '@/assets/logo-white.svg';
 import { applicantBar, isBarItemActive, isProtectedPage, memberBar, type BarItem } from '@/lib/mobile-bar';
 import TourHost from '@/components/admin/help/TourHost';
-import { WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
+import { MarqueeName, WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
+import { SOCIETY } from '@/lib/report-meta';
 
 // =====================================================================
 // Mobile workspace shell. Rendered below the desktop breakpoint INSTEAD
@@ -186,6 +187,10 @@ export default function MobileWorkspaceShell({
         // The floating dock (Step 107): 3.5rem high, 0.5rem above the home
         // bar. --ws-bar-h lifts the help button over it; --ws-dock-space is
         // the room a page leaves at its foot so its end scrolls clear of it.
+        // Step 114: the dock is 3.25rem high and 0.75rem above the home
+        // bar, on the left, with the help button beside it on the same row
+        // (index.css, html[data-ws-dock] .ws-help-fab), so nothing needs
+        // lifting over it: --ws-bar-h stays for the pages that read it.
         ['--ws-bar-h' as string]: bar.length ? '4rem' : '0rem',
         ['--ws-dock-space' as string]: bar.length ? 'calc(4rem + env(safe-area-inset-bottom))' : '0px',
       }}
@@ -211,7 +216,16 @@ export default function MobileWorkspaceShell({
           </button>
         )}
         <div data-tour="place" className="min-w-0 flex-1">
-          <div className="font-serif text-lg leading-tight truncate">{title}</div>
+          {/* THE SOCIETY'S NAME ON THE DASHBOARD (Step 114): where a phone
+              opens the workspace, its full name instead of the plain word
+              Dashboard. Where it does not fit it slides across like a news
+              ticker, fading in at the right and out at the left; under
+              reduced motion it stands still on two lines. */}
+          {activeSectionKey === 'dashboard' && !activeSub ? (
+            <MarqueeName text={SOCIETY} fade={28} className="font-serif text-lg leading-tight" />
+          ) : (
+            <div className="font-serif text-lg leading-tight truncate">{title}</div>
+          )}
           {activeSection && activeSub && (
             <div className="text-xs text-accent-foreground/70 leading-tight truncate">{activeSection.label}</div>
           )}
@@ -299,17 +313,24 @@ export default function MobileWorkspaceShell({
       </main>
 
       {/* Bottom bar: the places used most, within thumb reach. A FLOATING
-          DOCK (Step 107), since Step 112 narrower than the browser's own bar
-          and centred, its icons close together, with no rule around it but
-          glass and a shadow (.ws-dock), as the "+" on the homepage's covers,
-          so it reads as a dock on a white page and on a dark one alike. The
-          page being read is in the accent. */}
+          DOCK (Step 107), with no rule around it but glass and a shadow
+          (.ws-dock), so it reads as a dock on a white page and on a dark one
+          alike, the page being read in the accent. Since Step 114 on the
+          left, with the round help button on the right of the same row. */}
       {bar.length > 0 && (
         <nav
           aria-label="Main places"
           data-tour="bar"
-          className="ws-dock fixed left-1/2 z-40 flex -translate-x-1/2 items-stretch"
-          style={{ height: '3.5rem', width: 'min(18.5rem, calc(100% - 3rem))', bottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}
+          className="ws-dock fixed z-40 flex items-stretch"
+          style={{
+            // Step 114: on the left, a little smaller, and a little higher,
+            // so its shadow ends before the browser's own bar begins; the
+            // help button takes the right of the same row, at the same height.
+            height: '3.25rem',
+            left: 'calc(1rem + env(safe-area-inset-left))',
+            width: 'min(17rem, calc(100% - 6rem - env(safe-area-inset-left) - env(safe-area-inset-right)))',
+            bottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)',
+          }}
         >
           {bar.map((item) => {
             if (item.kind === 'search') {

@@ -31,13 +31,17 @@ function Kicker({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** `embedded`: drawn as a tab of Application Setup (Step 110), which carries the heading and the form's preview. */
-export default function FormSettings({ embedded = false }: { embedded?: boolean } = {}) {
+/**
+ * The division questions, their lock and who may edit which (Step 114):
+ * one source for this page and for Application Setup, which shows each
+ * division's question beside its switch. `enabled` false reads nothing.
+ */
+export function useDivisionQuestions(enabled = true) {
   const { session } = useAuth();
   const access = useAccess();
   const { toast } = useToast();
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [questions, setQuestions] = useState<Record<string, string>>({});
   const [savingQ, setSavingQ] = useState<string | null>(null);
 
@@ -52,6 +56,7 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
   const canEditQuestions = access.canManage('applications-form') && !questionsLocked;
 
   useEffect(() => {
+    if (!enabled) return;
     (async () => {
       try {
         const qs = await listQuestions();
@@ -60,7 +65,7 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
         toast({ title: 'Failed to load questions', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
       } finally { setLoading(false); }
     })();
-  }, [toast]);
+  }, [enabled, toast]);
 
   const saveQuestion = async (division: OrgDivision) => {
     setSavingQ(division);
@@ -71,6 +76,24 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
       toast({ title: 'Could not save', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally { setSavingQ(null); }
   };
+
+  return {
+    loading, questions, savingQ, questionsLocked, canEditQuestions, isFullAccess: access.isFullAccess,
+    setQuestion: (d: OrgDivision, text: string) => setQuestions((q) => ({ ...q, [d]: text })),
+    saveQuestion,
+    /** Whether this reader edits this division's question now. */
+    editable: (d: OrgDivision) => canEditQuestions && editableDivisions.includes(d),
+    /** The divisions that set a written question. */
+    divisions: CORE,
+  };
+}
+export type DivisionQuestions = ReturnType<typeof useDivisionQuestions>;
+
+/** `embedded`: drawn inside Application Setup (Step 110), which carries the heading and the form's preview. */
+export default function FormSettings({ embedded = false }: { embedded?: boolean } = {}) {
+  const {
+    loading, questions, savingQ, questionsLocked, canEditQuestions, isFullAccess, setQuestion, saveQuestion, editable,
+  } = useDivisionQuestions();
 
   // The page waits for its questions like every other page: the pulsing
   // logo in the middle of the pane, rather than a small one in a column.
@@ -108,8 +131,7 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
           {(
             <div className="space-y-3">
               {CORE.map((d) => {
-                const editable = canEditQuestions && editableDivisions.includes(d);
-                if (!editable) {
+                if (!editable(d)) {
                   return (
                     <div key={d} className="border border-separator p-4">
                       <div className="text-sm text-accent font-medium">{divisionLabels[d]}</div>
@@ -120,7 +142,7 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
                 return (
                   <div key={d} className="border border-separator p-4 space-y-2">
                     <Label className="text-base text-accent">{divisionLabels[d]}</Label>
-                    <Textarea rows={4} value={questions[d] ?? ''} onChange={(e) => setQuestions({ ...questions, [d]: e.target.value })} />
+                    <Textarea rows={4} value={questions[d] ?? ''} onChange={(e) => setQuestion(d, e.target.value)} />
                     <div className="flex justify-end">
                       <Button size="sm" variant="outline" className="h-11 lg:h-9" onClick={() => saveQuestion(d)} disabled={savingQ === d}>
                         {savingQ === d ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}Save question
@@ -132,7 +154,7 @@ export default function FormSettings({ embedded = false }: { embedded?: boolean 
             </div>
           )}
 
-          {canEditQuestions && !access.isFullAccess && (
+          {canEditQuestions && !isFullAccess && (
             <p className="text-xs text-muted-foreground">Only your division&rsquo;s question is editable here.</p>
           )}
         </section>

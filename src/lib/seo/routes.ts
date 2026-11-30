@@ -131,7 +131,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/partnerships': {
     title: 'Partnerships',
     description:
-      'The agreements and joint initiatives of Minerva IMS with other student associations at Bocconi and beyond.',
+      'The partner companies whose services support Minerva IMS members, and the student associations it collaborates with on joint research and events.',
     priority: 0.5,
     changefreq: 'monthly',
   },

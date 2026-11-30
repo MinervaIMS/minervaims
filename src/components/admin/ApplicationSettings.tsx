@@ -6,7 +6,9 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { callFunction, friendlyError } from '@/lib/errors';
 import { useAuth } from '@/contexts/AuthContext';
-import { Save, Loader2, Lock, Unlock } from 'lucide-react';
+import { Save, Loader2, Lock, Unlock, Eye, ExternalLink } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import type { DivisionQuestions } from '@/components/admin/FormSettings';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { Switch } from '@/components/ui/switch';
@@ -71,8 +73,61 @@ function windowState(startLocal: string, endLocal: string): { label: string; ton
   return { label: 'Open now - applications are accepting submissions.', tone: 'text-green-700' };
 }
 
-/** `embedded`: drawn as a tab of Application Setup (Step 110), which carries the page's heading. */
-const ApplicationSettings = ({ embedded = false }: { embedded?: boolean } = {}) => {
+// ═══════════════════════════════════════════════════════════════════════
+// ONE PAGE FOR THE WHOLE SETUP (Step 114). Application Setup used to show
+// the dates and divisions and the division questions as two tabs, two
+// different pages of the same job. It is now one page in the order the
+// job is done, each part a numbered section drawn the same way:
+//
+//   1 The round                        status, semester, open and close
+//   2 Divisions and their questions    each division's switch, and under
+//                                      it the written question it asks
+//   3 One-association declaration      its three switches
+//   4 What applicants see              Preview the form, and what the
+//                                      homepage and /join show open and
+//                                      closed (beside the rest on a wide
+//                                      screen, below it on a narrow one)
+// ═══════════════════════════════════════════════════════════════════════
+function SetupSection({ n, id, title, description, children, aside }: {
+  n: number; id: string; title: string; description?: React.ReactNode; children: React.ReactNode; aside?: React.ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-4 rounded-lg border border-separator bg-background p-4 sm:p-5" data-setup-section={n}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm text-accent-foreground">{n}</span>
+          <div className="min-w-0">
+            <h3 id={`${id}-title`} className="font-serif text-xl leading-tight text-accent">{title}</h3>
+            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          </div>
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Opens the application form as applicants see it (Step 114: inside the page, not in its header). */
+export function FormPreviewButton() {
+  return (
+    <div className="space-y-2" data-form-preview>
+      <Button data-ro variant="outline" className="h-11 w-full font-body lg:h-10" onClick={() => window.open('/apply?preview=1', '_blank', 'noopener')}>
+        <Eye className="mr-2 h-4 w-4" aria-hidden="true" />Preview the form<ExternalLink className="ml-2 h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        The application form in a new tab, as applicants see it, with the divisions and the questions set here. While applications are closed it cannot be submitted.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * `embedded`: drawn inside Application Setup, which carries the page's
+ * heading. `questions`: the division questions, shown under each division
+ * (Step 114), for a reader who may open them.
+ */
+const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?: boolean; questions?: DivisionQuestions | null } = {}) => {
   const { session } = useAuth();
   const { toast } = useToast();
 
@@ -216,8 +271,10 @@ const ApplicationSettings = ({ embedded = false }: { embedded?: boolean } = {}) 
   const e = form.end_local ? new Date(form.end_local).getTime() : NaN;
   const isOpenNow = !Number.isNaN(s) && !Number.isNaN(e) && e > s && now >= s && now <= e;
 
+  const coreQuestion = (d: OrgDivision) => !!questions && (questions.divisions as string[]).includes(d);
+
   return (
-    <div>
+    <div data-application-setup>
       {!embedded && (
         <WorkspacePageHeader
           title="Application Page"
@@ -225,81 +282,116 @@ const ApplicationSettings = ({ embedded = false }: { embedded?: boolean } = {}) 
         />
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-12 gap-y-10 items-start">
-      <div className="space-y-6 font-body">
-        <div className={`p-4 border border-separator rounded-lg ${state.tone}`}>
-          <p className="font-medium">Recruitment status</p>
-          <p className="text-sm">{state.label}</p>
-        </div>
-
-        <div className="space-y-1">
-          <Label>Semester label</Label>
-          <Input className="h-11 lg:h-10" value={form.semester_label} onChange={(e) => setForm({ ...form, semester_label: e.target.value })} placeholder="e.g. Fall 2026" />
-          <p className="text-xs text-muted-foreground">Shown on the Join page and the application form.</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <Label>Applications open at *</Label>
-            <Input type="datetime-local" className="h-11 lg:h-10" value={form.start_local} onChange={(e) => setForm({ ...form, start_local: e.target.value })} />
+      <div className="grid grid-cols-1 items-start gap-6 font-body xl:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]">
+      <div className="min-w-0 space-y-6">
+        {/* 1. THE ROUND ═════════════════════════════════════════════ */}
+        <SetupSection n={1} id="setup-round" title="The round" description="When applications open and close. The website opens and closes them at these times by itself.">
+          <div className={`mb-4 flex items-start gap-2 rounded-md bg-muted/40 px-3 py-2 text-sm ${state.tone}`} data-round-status>
+            <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-current" />
+            <span>{state.label}</span>
           </div>
-          <div className="space-y-1">
-            <Label>Applications close at *</Label>
-            <Input type="datetime-local" className="h-11 lg:h-10" value={form.end_local} onChange={(e) => setForm({ ...form, end_local: e.target.value })} />
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <Label htmlFor="setup-semester">Semester label</Label>
+              <Input id="setup-semester" className="h-11 lg:h-10" value={form.semester_label} onChange={(e) => setForm({ ...form, semester_label: e.target.value })} placeholder="e.g. Fall 2026" />
+              <p className="text-xs text-muted-foreground">Shown on the Join page and the application form.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="setup-open">Applications open at *</Label>
+                <Input id="setup-open" type="datetime-local" className="h-11 lg:h-10" value={form.start_local} onChange={(e) => setForm({ ...form, start_local: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="setup-close">Applications close at *</Label>
+                <Input id="setup-close" type="datetime-local" className="h-11 lg:h-10" value={form.end_local} onChange={(e) => setForm({ ...form, end_local: e.target.value })} />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button className="h-11 lg:h-10" onClick={save} disabled={saving}>
+                {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</> : <><Save className="h-4 w-4 mr-2" />Save schedule</>}
+              </Button>
+            </div>
           </div>
-        </div>
+        </SetupSection>
 
-        <div className="flex justify-end">
-          <Button className="h-11 lg:h-10" onClick={save} disabled={saving}>
-            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</> : <><Save className="h-4 w-4 mr-2" />Save schedule</>}
-          </Button>
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════════
-            CLOSING ONE DIVISION BEFORE THE ROUND ENDS.
-            -----------------------------------------------------------
-            The dates above decide when the round runs. These decide who
-            is taking part in it. A division that has filled its places
-            three days into a fortnight has nothing left to offer, and
-            every application it receives afterwards is a candidate who
-            will be turned away and a CV somebody has to read.
-            ═══════════════════════════════════════════════════════════ */}
-        <div className="pt-2 border-t border-separator">
-          <h3 className="font-serif text-lg text-accent">Divisions taking applications</h3>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">
-            Switch a division off once its places are filled. It disappears from the application form immediately,
-            and the Join page congratulates the students who got in. Nothing else about the round changes, and it
-            can be switched back on at any time.
-          </p>
-
-          <div className="border border-separator divide-y divide-separator">
+        {/* 2. DIVISIONS AND THEIR QUESTIONS ══════════════════════════
+            The dates decide when the round runs; these decide who takes
+            part in it, and what each division asks. A division that has
+            filled its places three days into a fortnight has nothing left
+            to offer, and every application it receives afterwards is a
+            candidate who will be turned away. */}
+        <SetupSection
+          n={2}
+          id="setup-divisions"
+          title={questions ? 'Divisions and their questions' : 'Divisions taking applications'}
+          description={<>
+            Switch a division off once its places are filled: it leaves the application form at once, and the Join page congratulates the students who got in. It can be switched back on at any time.
+            {questions && ' Each research division asks one written question, answered with a PDF.'}
+          </>}
+        >
+          {questions && (
+            <p className="mb-3 flex items-start gap-2 rounded-md border border-separator bg-muted/40 px-3 py-2 text-sm text-muted-foreground" data-questions-lock>
+              <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                The questions are locked while applications are open, so every applicant answers the same one.
+                {questions.questionsLocked
+                  ? <span className="text-foreground"> Applications are open now, so they cannot be edited.</span>
+                  : questions.canEditQuestions && !questions.isFullAccess ? ' You edit your own division\'s question; the others are shown for reference.' : ''}
+              </span>
+            </p>
+          )}
+          <ul className="divide-y divide-separator border border-separator">
             {APPLY_DIVISIONS.map((d) => {
               const isClosed = closed.includes(d);
               const busy = savingDivision === d;
+              const q = questions?.questions[d] ?? '';
               return (
-                <div key={d} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="text-foreground">{applyDivisionLabel(d)}</div>
-                    <div className={`text-xs ${isClosed ? 'text-amber-700' : 'text-green-700'}`}>
-                      {isClosed ? 'Places filled, not on the form' : 'Taking applications'}
+                <li key={d} className="px-4 py-3" data-setup-division={d}>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-foreground">{applyDivisionLabel(d)}</div>
+                      <div className={`text-xs ${isClosed ? 'text-amber-700' : 'text-green-700'}`}>
+                        {isClosed ? 'Places filled, not on the form' : 'Taking applications'}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                      {isClosed
+                        ? <Lock className="h-4 w-4 text-amber-700" aria-hidden />
+                        : <Unlock className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                      <Switch
+                        checked={!isClosed}
+                        disabled={busy}
+                        onCheckedChange={(v) => toggleDivision(d, v === true)}
+                        aria-label={`${applyDivisionLabel(d)} is taking applications`}
+                      />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                    {isClosed
-                      ? <Lock className="h-4 w-4 text-amber-700" aria-hidden />
-                      : <Unlock className="h-4 w-4 text-muted-foreground" aria-hidden />}
-                    <Switch
-                      checked={!isClosed}
-                      disabled={busy}
-                      onCheckedChange={(v) => toggleDivision(d, v === true)}
-                      aria-label={`${applyDivisionLabel(d)} is taking applications`}
-                    />
-                  </div>
-                </div>
+                  {coreQuestion(d) && questions && (
+                    questions.editable(d) ? (
+                      <div className="mt-3 space-y-2" data-question-edit>
+                        <Label htmlFor={`setup-q-${d}`} className="text-xs uppercase tracking-wider text-muted-foreground">Written question</Label>
+                        <Textarea id={`setup-q-${d}`} rows={3} value={q} onChange={(e) => questions.setQuestion(d, e.target.value)} placeholder="The question applicants to this division answer" />
+                        <div className="flex justify-end">
+                          <Button size="sm" variant="outline" className="h-11 lg:h-9" onClick={() => questions.saveQuestion(d)} disabled={questions.savingQ === d}>
+                            {questions.savingQ === d ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save question
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2 border-l-2 border-separator pl-3" data-question-read>
+                        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Written question</div>
+                        <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/85">{questions.loading ? 'Reading the question' : (q || 'No question set yet.')}</p>
+                      </div>
+                    )
+                  )}
+                  {questions && !coreQuestion(d) && (
+                    <p className="mt-2 text-xs text-muted-foreground">No written question: applicants to this division attach their CV only.</p>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
 
           {/* What the public will read, built by the same function /join
               calls, so this is the sentence and not a description of it. */}
@@ -324,20 +416,21 @@ const ApplicationSettings = ({ embedded = false }: { embedded?: boolean } = {}) 
             move an applicant into a closed division from <span className="text-foreground">Candidates Screening</span>:
             this controls the public form, not the association's own assessment.
           </p>
-        </div>
+        </SetupSection>
 
-        {/* ═══════════════════════════════════════════════════════════
-            THE ONE-ASSOCIATION DECLARATION (Step 97).
-            ═══════════════════════════════════════════════════════════ */}
-        <div className="pt-2 border-t border-separator">
-          <h3 className="font-serif text-lg text-accent">One-association declaration</h3>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">
+        {/* 3. THE ONE-ASSOCIATION DECLARATION (Step 97) ═════════════ */}
+        <SetupSection
+          n={3}
+          id="setup-declaration"
+          title="One-association declaration"
+          description={<>
             Members do not belong, at the same time, to another Bocconi student association that the University lists
             under Management, Finance or Economics and Social Sciences, as{' '}
             <a href={BOCCONI_ASSOCIATIONS_URL} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">its list of student associations</a>{' '}
             stands at the time. Where it is switched on, people sign it in the Workspace with their typed name, as a
             separate signature, and receive a short email confirming it. Each switch takes effect at once.
-          </p>
+          </>}
+        >
           <div className="border border-separator divide-y divide-separator">
             {DECLARATION_ROWS.map((r) => {
               const on = decl[r.key];
@@ -380,109 +473,91 @@ const ApplicationSettings = ({ embedded = false }: { embedded?: boolean } = {}) 
             Who has signed is listed in <span className="text-foreground">Settings, Declarations</span>, and new joiners in
             <span className="text-foreground"> Offers</span> (Signed or Missing).
           </p>
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          Division-specific written questions are managed in the <span className="text-foreground">Form &amp; Questions</span> subsection.
-        </p>
+        </SetupSection>
       </div>
 
-      {/* Preview of the public-facing changes when applications open */}
-      <div className="space-y-4 font-body xl:border-l xl:border-separator xl:pl-12 border-t xl:border-t-0 border-separator pt-8 xl:pt-0">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <h3 className="font-serif text-lg text-accent">What changes on the website</h3>
-            <p className="text-sm text-muted-foreground">
-              While the window is open, two public pages change automatically.{' '}
-              {isOpenNow ? 'The open state is live to visitors right now.' : 'Visitors currently see the closed state.'}
-            </p>
-          </div>
-          {/* `data-ro`: these two only choose WHICH PREVIEW IS SHOWN below.
-              They write nothing, so a reader keeps them: the preview is the
-              part of this page a reader came for. */}
-          <div className="inline-flex rounded-md border border-separator overflow-hidden text-sm shrink-0">
-            <button data-ro type="button" onClick={() => setPreviewOpen(true)} aria-pressed={previewOpen} className={`px-3 h-11 lg:h-auto lg:py-1.5 ${previewOpen ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}>Open</button>
-            <button data-ro type="button" onClick={() => setPreviewOpen(false)} aria-pressed={!previewOpen} className={`px-3 h-11 lg:h-auto lg:py-1.5 ${!previewOpen ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}>Closed</button>
-          </div>
-        </div>
+      {/* 4. WHAT APPLICANTS SEE ════════════════════════════════════════
+          Beside the rest on a wide screen, where it stays in view while the
+          sections on the left are worked through. */}
+      <div className="min-w-0 xl:sticky xl:top-0">
+        <SetupSection n={4} id="setup-preview" title="What applicants see" description="The form they fill in, and what the website shows them while the round is open or closed.">
+          <FormPreviewButton />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Homepage hero mock */}
-          <div className="border border-separator rounded-lg overflow-hidden">
-            <div className="px-3 py-2 bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">Homepage hero</div>
-            <div className="p-6 text-center" style={{ backgroundColor: '#0b0720' }}>
-              <img src={logoWhite} alt="" className="h-9 mx-auto opacity-95" />
-              {/* THE SAME COMPONENT THE HOMEPAGE RENDERS, at the mock's size.
-                  The label used to be typed out here as a second copy, which
-                  is how a preview quietly stops matching the page it claims
-                  to preview. See components/shared/ApplicationsOpenLabel.tsx. */}
-              {previewOpen ? (
-                <span className="inline-block mt-5 px-6 py-2 bg-background text-foreground font-serif text-sm">
-                  <ApplicationsOpenLabel />
-                </span>
-              ) : (
-                <div className="mt-5 h-[36px]" aria-hidden />
-              )}
-            </div>
-            <p className="px-3 py-2 text-xs text-muted-foreground">
-              {previewOpen
-                ? <>An <span className="text-foreground font-medium"><ApplicationsOpenLabel /></span> button appears under the logo, linking to the Join page.</>
-                : <>No button; the hero shows the logo only.</>}
-            </p>
-          </div>
-
-          {/* Join page mock.
-              MIRRORS WHAT /join ACTUALLY DOES NOW. The band this used to draw
-              belonged to the old landing page: a dark stage holding the
-              application state, with copy that no longer exists anywhere. The
-              page has since been rebuilt, and the application state moved OUT
-              of the dark introduction and onto the first white section, in the
-              accent rectangle the closing block already used. The mock is that
-              rectangle: the same serif heading, the same sentence from
-              JOIN_STATUS_COPY, the same white button, on white. If the real
-              component changes again, the strings below are the ones to check
-              against src/components/join/ApplicationCta.tsx. */}
-          <div className="border border-separator rounded-lg overflow-hidden">
-            <div className="px-3 py-2 bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">Join page (/join), first white section</div>
-            <div className="p-4 bg-background">
-              <div className="bg-accent text-background p-4">
-                <div className="font-serif text-lg leading-tight">
-                  {previewOpen ? JOIN_STATUS_COPY.openHeading : JOIN_STATUS_COPY.closedHeading}
-                </div>
-                {/* THE SENTENCE THE PAGE WILL ACTUALLY PRINT. This was a
-                    paraphrase - "open until the closing time above" - while
-                    /join builds the sentence from the closing date through
-                    formatDeadlineSentence. An administrator setting a window
-                    should see the date they are about to publish, so the
-                    mock now calls the same builder with the same inputs. */}
-                <div className="font-body text-background/85 text-xs mt-2">
-                  {previewOpen
-                    ? formatDeadlineSentence(
-                        form.semester_label || 'the coming semester',
-                        form.end_local ? new Date(form.end_local) : null,
-                      )
-                    : JOIN_STATUS_COPY.closedBodyTop}
-                </div>
-                <span className="inline-block mt-3 border border-background bg-background px-4 py-2 font-serif text-xs text-accent">
-                  {previewOpen ? JOIN_STATUS_COPY.applyLabel : JOIN_STATUS_COPY.archiveLabel}
-                </span>
+          <div className="mt-5 border-t border-separator pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h4 className="font-serif text-lg text-accent">On the website</h4>
+                <p className="text-xs text-muted-foreground">
+                  {isOpenNow ? 'The open state is live to visitors right now.' : 'Visitors currently see the closed state.'}
+                </p>
+              </div>
+              {/* `data-ro`: these two only choose WHICH PREVIEW IS SHOWN below.
+                  They write nothing, so a reader keeps them. */}
+              <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-separator text-sm">
+                <button data-ro type="button" onClick={() => setPreviewOpen(true)} aria-pressed={previewOpen} className={`px-3 h-11 lg:h-auto lg:py-1.5 ${previewOpen ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}>Open</button>
+                <button data-ro type="button" onClick={() => setPreviewOpen(false)} aria-pressed={!previewOpen} className={`px-3 h-11 lg:h-auto lg:py-1.5 ${!previewOpen ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`}>Closed</button>
               </div>
             </div>
-            <p className="px-3 py-2 text-xs text-muted-foreground">
-              {previewOpen
-                ? <>The rectangle sits directly under the dark introduction and its button leads to the <span className="text-foreground font-medium">/apply</span> form. The deadline sentence is built from the closing time.</>
-                : <>The same rectangle explains that admissions open each semester, and its button sends the reader to the research archive instead.</>}
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1">
+              {/* Homepage hero mock */}
+              <div className="border border-separator rounded-lg overflow-hidden">
+                <div className="px-3 py-2 bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">Homepage hero</div>
+                <div className="p-6 text-center" style={{ backgroundColor: '#0b0720' }}>
+                  <img src={logoWhite} alt="" className="h-9 mx-auto opacity-95" />
+                  {/* THE SAME COMPONENT THE HOMEPAGE RENDERS, at the mock's size.
+                      See components/shared/ApplicationsOpenLabel.tsx. */}
+                  {previewOpen ? (
+                    <span className="inline-block mt-5 px-6 py-2 bg-background text-foreground font-serif text-sm">
+                      <ApplicationsOpenLabel />
+                    </span>
+                  ) : (
+                    <div className="mt-5 h-[36px]" aria-hidden />
+                  )}
+                </div>
+                <p className="px-3 py-2 text-xs text-muted-foreground">
+                  {previewOpen
+                    ? <>An <span className="text-foreground font-medium"><ApplicationsOpenLabel /></span> button appears under the logo, linking to the Join page.</>
+                    : <>No button; the hero shows the logo only.</>}
+                </p>
+              </div>
+
+              {/* Join page mock: the accent rectangle of the first white
+                  section of /join, with the sentence the page will print
+                  (src/components/join/ApplicationCta.tsx). */}
+              <div className="border border-separator rounded-lg overflow-hidden">
+                <div className="px-3 py-2 bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">Join page (/join), first white section</div>
+                <div className="p-4 bg-background">
+                  <div className="bg-accent text-background p-4">
+                    <div className="font-serif text-lg leading-tight">
+                      {previewOpen ? JOIN_STATUS_COPY.openHeading : JOIN_STATUS_COPY.closedHeading}
+                    </div>
+                    <div className="font-body text-background/85 text-xs mt-2">
+                      {previewOpen
+                        ? formatDeadlineSentence(
+                            form.semester_label || 'the coming semester',
+                            form.end_local ? new Date(form.end_local) : null,
+                          )
+                        : JOIN_STATUS_COPY.closedBodyTop}
+                    </div>
+                    <span className="inline-block mt-3 border border-background bg-background px-4 py-2 font-serif text-xs text-accent">
+                      {previewOpen ? JOIN_STATUS_COPY.applyLabel : JOIN_STATUS_COPY.archiveLabel}
+                    </span>
+                  </div>
+                </div>
+                <p className="px-3 py-2 text-xs text-muted-foreground">
+                  {previewOpen
+                    ? <>The rectangle sits directly under the dark introduction and its button leads to the <span className="text-foreground font-medium">/apply</span> form. The deadline sentence is built from the closing time.</>
+                    : <>The same rectangle explains that admissions open each semester, and its button sends the reader to the research archive instead.</>}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-muted-foreground">
+              These states switch by themselves at the opening and closing times, and the same rectangle also closes /join, so both states appear twice there. The dark introduction at the top of /join does not change with the round.
             </p>
           </div>
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          The dark introduction at the top of <span className="text-foreground">/join</span> - the title, the payoff and the live key figures - does not change with the application window. The same rectangle also closes the page, so both states appear twice.
-        </p>
-
-        <p className="text-xs text-muted-foreground">
-          These states switch automatically at the scheduled open and close times, with no manual publishing needed. The <span className="text-foreground">/apply</span> form itself only accepts submissions while the window is open.
-        </p>
+        </SetupSection>
       </div>
       </div>
 
