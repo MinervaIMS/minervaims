@@ -59,6 +59,9 @@ export const TAG_LENGTH_MAX = 40;
 export const AUTHORS_MAX = 40;
 export const AUTHOR_NAME_MAX = 120;
 export const AUTHOR_ROLE_MAX = 120;
+/** Step 115: an outside author's society, and the society a report was written with. */
+export const AUTHOR_AFFILIATION_MAX = 120;
+export const COLLABORATION_MAX = 120;
 
 export interface ReportAuthor {
   name: string;
@@ -67,6 +70,14 @@ export interface ReportAuthor {
   member_id?: string | null;
   /** An Alumni entry (alumni.id), when picked from the list. */
   alumni_id?: string | null;
+  /**
+   * Step 115: an author from another society, never one of Minerva's
+   * people: never linked to a Members or Alumni entry, never matched to
+   * a person by name (public_reports, report_authorships).
+   */
+  external?: boolean | null;
+  /** Step 115: an outside author's own society, as printed on the cover. */
+  affiliation?: string | null;
 }
 
 /**
@@ -89,7 +100,18 @@ export function normaliseTags(tags: readonly string[] | null | undefined): strin
   return out;
 }
 
-/** Authors as stored: names and roles trimmed, empty names dropped, a name listed once. */
+const oneLine = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+
+/** The society a report was written with (Step 115): one line, or null for a report of the Society alone. */
+export function normaliseCollaboration(v: string | null | undefined): string | null {
+  return oneLine(v, COLLABORATION_MAX) || null;
+}
+
+/**
+ * Authors as stored: names and roles trimmed, empty names dropped, a name
+ * listed once. An outside author (Step 115) keeps `external` and their
+ * society and never a Members or Alumni entry.
+ */
 export function normaliseAuthors(authors: readonly ReportAuthor[] | null | undefined): ReportAuthor[] {
   const out: ReportAuthor[] = [];
   const seen = new Set<string>();
@@ -102,7 +124,11 @@ export function normaliseAuthors(authors: readonly ReportAuthor[] | null | undef
     const role = String(a?.role ?? '').replace(/\s+/g, ' ').trim().slice(0, AUTHOR_ROLE_MAX).trim();
     const entry: ReportAuthor = { name };
     if (role) entry.role = role;
-    if (a?.member_id) entry.member_id = a.member_id;
+    if (a?.external === true) {
+      entry.external = true;
+      const affiliation = oneLine(a.affiliation, AUTHOR_AFFILIATION_MAX);
+      if (affiliation) entry.affiliation = affiliation;
+    } else if (a?.member_id) entry.member_id = a.member_id;
     else if (a?.alumni_id) entry.alumni_id = a.alumni_id;
     out.push(entry);
     if (out.length === AUTHORS_MAX) break;
@@ -120,6 +146,8 @@ export interface ReportFacts {
   tags?: readonly string[] | null;
   authors?: readonly ReportAuthor[] | null;
   slug?: string | null;
+  /** Step 115: the society the report was written with. */
+  collaboration?: string | null;
 }
 
 const label = <K extends string>(map: Record<K, string>, key: string | null | undefined): string =>
@@ -142,13 +170,16 @@ export function reportUrl(slug: string, origin: string): string {
 
 /**
  * "Minerva Investment Management Society (2026). Title. Equity Research. URL"
- * The title keeps its own final punctuation when it has one.
+ * The title keeps its own final punctuation when it has one. A report
+ * written with another society (Step 115) names both:
+ * "Minerva Investment Management Society and <society> (2026). ..."
  */
 export function reportCitation(r: ReportFacts, origin: string): string {
   const year = reportYear(r.date);
   const title = String(r.title ?? '').trim();
+  const withSociety = normaliseCollaboration(r.collaboration);
   const parts = [
-    `${SOCIETY}${year ? ` (${year})` : ''}.`,
+    `${SOCIETY}${withSociety ? ` and ${withSociety}` : ''}${year ? ` (${year})` : ''}.`,
     /[.!?]$/.test(title) ? title : `${title}.`,
   ];
   const division = reportDivisionLabel(r.division);

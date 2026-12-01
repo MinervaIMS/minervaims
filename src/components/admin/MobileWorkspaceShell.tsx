@@ -326,10 +326,16 @@ export default function MobileWorkspaceShell({
             // Step 114: on the left, a little smaller, and a little higher,
             // so its shadow ends before the browser's own bar begins; the
             // help button takes the right of the same row, at the same height.
+            // Step 115: centred in the room left of the help button (from
+            // the screen's edge to the button, 1.25rem + 3.25rem from the
+            // right), so the space before it equals the space after it, and
+            // at least 1.25rem from the edge, as the button is.
+            ['--ws-dock-w' as string]: 'min(17rem, calc(100% - 7rem - env(safe-area-inset-left) - env(safe-area-inset-right)))',
             height: '3.25rem',
-            left: 'calc(1rem + env(safe-area-inset-left))',
-            width: 'min(17rem, calc(100% - 6rem - env(safe-area-inset-left) - env(safe-area-inset-right)))',
+            left: 'calc(env(safe-area-inset-left) + (100% - 4.5rem - env(safe-area-inset-left) - env(safe-area-inset-right) - var(--ws-dock-w)) / 2)',
+            width: 'var(--ws-dock-w)',
             bottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)',
+            padding: '0 0.5rem',
           }}
         >
           {bar.map((item) => {
@@ -359,7 +365,7 @@ export default function MobileWorkspaceShell({
                 key={item.id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
-                onClick={() => onNavigate(item.sectionKey, item.subKey)}
+                onClick={() => onNavigate(item.sectionKey, item.opens ?? item.subKey)}
                 className={`${barButton} ws-dock-item`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />

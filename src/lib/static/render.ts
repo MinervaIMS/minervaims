@@ -18,7 +18,7 @@ import {
   SOCIETY, clip, reportCitation, reportDivisionLabel, reportFundLabel, reportTypeLabel, type ReportDivision,
 } from '../report-meta';
 import {
-  reportDate, reportKicker, reportPath, type PublicReport, type ReportListItem,
+  authorDetail, reportCollaborationLine, reportDate, reportKicker, reportPath, type PublicReport, type ReportListItem,
 } from '../reports-public';
 import {
   MONTH_SHORT, VIRTUAL_PORTFOLIO_STATEMENT, fmtMonth, fmtPct, fmtRatio, fmtSignedPct, fundNotes, fundRecordShown,
@@ -102,13 +102,14 @@ export function reportBody(r: PublicReport, related: ReportListItem[], supabaseU
     ...(fund && r.fund ? [link(`/funds/${r.fund}`, fund)] : []),
   ].join(' · ');
   const authors = r.authors.length
-    ? section(`${h2('Authors')}<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">${r.authors.map((a) => `<li class="font-body">${a.link ? link(a.link, a.name, 'text-foreground underline underline-offset-4') : `<span class="text-foreground">${esc(a.name)}</span>`}${a.role ? `<span class="block text-small text-muted-foreground">${esc(a.role)}</span>` : ''}</li>`).join('')}</ul>`)
+    ? section(`${h2('Authors')}<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">${r.authors.map((a) => `<li class="font-body">${a.link ? link(a.link, a.name, 'text-foreground underline underline-offset-4') : `<span class="text-foreground">${esc(a.name)}</span>`}${authorDetail(a) ? `<span class="block text-small text-muted-foreground">${esc(authorDetail(a))}</span>` : ''}</li>`).join('')}</ul>`)
     : '';
   const tags = r.tags.length
     ? section(`${h2('Tags')}<ul class="flex flex-wrap gap-2">${r.tags.map((t) => `<li class="font-body text-small border border-separator px-3 py-1">${esc(t)}</li>`).join('')}</ul>`)
     : '';
   const facts: [string, string][] = [
     ['Published', reportDate(r.date)], ['Division', division], ...(fund ? [['Fund', fund] as [string, string]] : []),
+    ...(r.collaboration ? [['With', r.collaboration] as [string, string]] : []),
     ['Type', reportTypeLabel(r.report_type)], ...(r.page_count != null ? [['Pages', String(r.page_count)] as [string, string]] : []),
     ...(r.authors.length ? [['Authors', String(r.authors.length)] as [string, string]] : []),
   ];
@@ -119,7 +120,7 @@ export function reportBody(r: PublicReport, related: ReportListItem[], supabaseU
 <p class="font-body text-xs uppercase tracking-wider text-primary">${esc(reportKicker(r))}</p>
 <h1 class="font-serif text-[2.5rem] md:text-[3.5rem] leading-tight text-accent mt-2">${esc(r.title)}</h1>
 <p class="font-body text-small text-muted-foreground mt-3">${meta}</p>
-<p class="mt-6 flex flex-wrap gap-3">${link(files.view, 'Open the PDF', 'cta-link-invert')} ${link(files.download, 'Download', 'cta-link')}</p>
+${reportCollaborationLine(r) ? `<p class="font-body text-small text-foreground mt-1">${esc(reportCollaborationLine(r))}</p>\n` : ''}<p class="mt-6 flex flex-wrap gap-3">${link(files.view, 'Open the PDF', 'cta-link-invert')} ${link(files.download, 'Download', 'cta-link')}</p>
 ${r.description ? section(`${h2('Summary')}${paras(r.description)}`) : ''}
 ${authors}${tags}
 ${section(`${h2('Details')}<dl class="font-body text-small grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 max-w-md">${facts.map(([k, v]) => `<dt class="text-muted-foreground">${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`)}
@@ -276,7 +277,8 @@ Citation form: ${SOCIETY} (year). Title. Division. URL
       `- Division: ${reportDivisionLabel(r.division)}`,
       ...(r.fund ? [`- Fund: ${reportFundLabel(r.fund)}`] : []),
       `- Type: ${reportTypeLabel(r.report_type)}`,
-      ...(r.authors.length ? [`- Authors: ${r.authors.map((a) => (a.role ? `${a.name} (${a.role})` : a.name)).join('; ')}`] : []),
+      ...(r.collaboration ? [`- In collaboration with: ${r.collaboration}`] : []),
+      ...(r.authors.length ? [`- Authors: ${r.authors.map((a) => (authorDetail(a) ? `${a.name} (${authorDetail(a)})` : a.name)).join('; ')}`] : []),
       ...(r.tags.length ? [`- Tags: ${r.tags.join(', ')}`] : []),
       ...(r.page_count != null ? [`- Pages: ${r.page_count}`] : []),
       `- PDF: ${r.file_url}`,

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import logoWhite from '@/assets/logo-white.svg';
 import { Link } from 'react-router-dom';
 import { Award, Download, ExternalLink, FileText, History, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { workspacePath } from '@/lib/workspace-nav';
 import { rosterDivisionLabel, rosterTeamLabel } from '@/lib/rosters';
 import { reportTypeLabel } from '@/lib/report-meta';
 import { verifyPath, type CertificateStatus } from '@/lib/certificate-api';
+import { journeyLine } from '@/lib/membership-welcome';
 import {
   academicYearOf, semesterOrdinal, type CareerEntry, type CareerHistory, type MyProjects, type ProjectReport,
 } from '@/lib/profile-api';
@@ -38,6 +40,14 @@ import { MemberBenefits } from '@/components/admin/profile/MemberBenefits';
 // It reads the rosters (People, Time Machine) for the signed-in member only,
 // through my_roster_history; the reports through my_report_projects, by
 // the rule the report pages use to link an author to a person.
+//
+// Step 115: the first page of My Profile, and it greets the member. It
+// opens with a card in the Society's colour, as a membership card: the
+// member's first name, where they are in their path ("Your fourth semester
+// with Minerva, as ..."), and the three numbers that used to sit in their
+// own row (member since, semesters, published reports). The fee follows,
+// written as a statement to the member, then the partner companies'
+// benefits as logo tiles, then the path, the certificate and the reports.
 // =====================================================================
 
 const STANDING_NOTE: Record<string, string> = {
@@ -73,10 +83,44 @@ function roleKey(g: SemesterGroup) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-separator bg-background px-3 py-2.5 sm:px-4 sm:py-3">
-      <div className="font-serif text-lg leading-tight text-accent tabular-nums sm:text-2xl">{value}</div>
-      <div className="mt-0.5 text-[11px] uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">{label}</div>
+    <div className="min-w-0 rounded-xl bg-accent-foreground/10 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="font-serif text-lg leading-tight tabular-nums sm:text-2xl">{value}</div>
+      <div className="mt-0.5 text-[11px] uppercase leading-snug tracking-wider text-accent-foreground/75 sm:text-xs">{label}</div>
     </div>
+  );
+}
+
+/** The welcome: a card in the Society's colour, as a membership card. */
+function WelcomeCard({ firstName, groups, published, loading }: {
+  firstName: string | null; groups: SemesterGroup[]; published: number; loading: boolean;
+}) {
+  const firstSemester = groups[groups.length - 1]?.label ?? null;
+  const semestersServed = groups.length;
+  return (
+    <section aria-labelledby="ms-welcome" className="relative overflow-hidden rounded-2xl bg-accent text-accent-foreground" data-membership-welcome>
+      <img
+        src={logoWhite}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute -right-12 -top-10 h-56 w-56 select-none opacity-[0.09] sm:-right-8 sm:h-72 sm:w-72"
+      />
+      <div className="relative p-5 sm:p-7">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-accent-foreground/70">Minerva Investment Management Society</p>
+        <h2 id="ms-welcome" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
+          {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
+        </h2>
+        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-accent-foreground/85" aria-live="polite">
+          {loading ? 'Reading your path through the Society.' : journeyLine(groups)}
+        </p>
+        {/* One row at every width: three numbers read together, the label under each. */}
+        <div className="mt-5 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
+          <Stat value={loading ? '-' : firstSemester ?? 'Not yet'} label="Member since" />
+          <Stat value={String(semestersServed)} label={semestersServed === 1 ? 'Semester' : 'Semesters'} />
+          <Stat value={String(published)} label={published === 1 ? 'Published report' : 'Published reports'} />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -167,8 +211,10 @@ function ProjectRow({ r }: { r: ProjectReport }) {
 }
 
 export function MembershipPage({
-  history, historyError, projects, projectsError, certificate, onCertificate, issuing, canUpload, canSeeRosters,
+  history, historyError, projects, projectsError, certificate, onCertificate, issuing, canUpload, canSeeRosters, firstName = null,
 }: {
+  /** Step 115: the member's first name, for the welcome. */
+  firstName?: string | null;
   history: CareerHistory | null;
   historyError: boolean;
   projects: MyProjects | null;
@@ -184,7 +230,6 @@ export function MembershipPage({
   const groups = useMemo(() => careerSemesters(history), [history]);
   const reports = projects?.reports ?? [];
   const published = reports.filter((r) => r.status === 'published').length;
-  const firstSemester = groups[groups.length - 1]?.label ?? null;
   const loadingHistory = !history && !historyError;
   const loadingProjects = !projects && !projectsError;
 
@@ -305,15 +350,10 @@ export function MembershipPage({
     </ProfileCard>
   ) : null;
 
-  const semestersServed = groups.length;
   return (
     <div className="space-y-4">
-      {/* One row at every width: three numbers read together. */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Stat value={firstSemester ?? 'Not yet'} label="Member since" />
-        <Stat value={String(semestersServed)} label={semestersServed === 1 ? 'Semester served' : 'Semesters served'} />
-        <Stat value={String(published)} label={published === 1 ? 'Published report' : 'Published reports'} />
-      </div>
+      {/* Step 115: the welcome, with the three numbers. */}
+      <WelcomeCard firstName={firstName} groups={groups} published={published} loading={loadingHistory} />
       {/* Step 106: where your membership fee stands. The fee emails and the
           Dashboard open the page here (?show=fee). */}
       <MyFeeSection />

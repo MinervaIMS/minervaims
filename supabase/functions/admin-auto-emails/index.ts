@@ -249,29 +249,52 @@ Deno.serve(audited('admin-auto-emails', async (req, audit) => {
     }
 
     // =====================================================================
-    // THE AUTOMATIC EMAILS EACH MEMBER HAS RECEIVED (Step 110).
+    // THE AUTOMATIC EMAILS EACH MEMBER HAS RECEIVED (Step 110; Step 115).
     // ---------------------------------------------------------------------
     // People > Members shows, beside Events, how many automatic emails a
     // member has received this semester, and which. Read here, by the roles
-    // that read the Sent Emails register, for the addresses the page holds
-    // and from the semester's first day. A message is one entry however many
-    // rows its sending wrote (queued, then sent or failed): it counts as
-    // received once one of them says sent.
+    // that read the Sent Emails register, from the day asked for. A message
+    // is one entry however many rows its sending wrote (queued, then sent
+    // or failed): it counts as received once one of them says sent.
+    //
+    // Step 115: asked by member (`member_ids`), the database answers in one
+    // call, member_email_register(), with every address the member is known
+    // by (the register, the account, event registrations, the fee
+    // registers...), compared in lower case, and with no row limit. The
+    // lookup by address of Step 110 (`emails`) read at most 1,000 rows per
+    // 150 addresses, oldest first, so the newest emails (fees, the latest
+    // events) went missing; it is kept, unchanged, for a page loaded before
+    // this version.
     // =====================================================================
     if (action === 'member-emails') {
       const since = typeof body.since === 'string' && !Number.isNaN(Date.parse(body.since)) ? body.since : null;
-      const wanted: string[] = Array.isArray(body.emails)
-        ? [...new Set((body.emails as unknown[]).filter((e): e is string => typeof e === 'string')
-          .map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@') && e.length <= 254))].slice(0, 3000)
-        : [];
-      if (!since || !wanted.length) return json({ emails: {} });
       const { data: stored } = await supabase.from('auto_email_templates').select('key, name');
       const label = new Map<string, string>([
         ...TRANSACTIONAL_TEMPLATES.map((t) => [t.key, t.name] as [string, string]),
         ...((stored || []) as { key: string; name: string }[]).map((t) => [t.key, t.name] as [string, string]),
       ]);
+      type Msg = { key: string; template: string; label: string; status: string; at: string; to?: string };
+      const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const memberIds: string[] = Array.isArray(body.member_ids)
+        ? [...new Set((body.member_ids as unknown[]).filter((v): v is string => typeof v === 'string' && UUID.test(v)))].slice(0, 3000)
+        : [];
+      if (Array.isArray(body.member_ids)) {
+        if (!since || !memberIds.length) return json({ members: {} });
+        const { data, error } = await supabase.rpc('member_email_register', { p_member_ids: memberIds, p_since: since });
+        if (error) throw error;
+        const out: Record<string, { received: number; items: Msg[] }> = {};
+        for (const [id, v] of Object.entries((data || {}) as Record<string, { received?: number; items?: Omit<Msg, 'label'>[] }>)) {
+          const items = (v.items || []).map((m) => ({ ...m, label: label.get(m.template) || m.template }));
+          out[id] = { received: Number(v.received) || 0, items };
+        }
+        return json({ members: out });
+      }
+      const wanted: string[] = Array.isArray(body.emails)
+        ? [...new Set((body.emails as unknown[]).filter((e): e is string => typeof e === 'string')
+          .map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@') && e.length <= 254))].slice(0, 3000)
+        : [];
+      if (!since || !wanted.length) return json({ emails: {} });
       const RANK: Record<string, number> = { sent: 5, bounced: 4, complained: 4, failed: 3, dlq: 3, suppressed: 2, rate_limited: 1, pending: 0 };
-      type Msg = { key: string; template: string; label: string; status: string; at: string };
       const byEmail = new Map<string, Map<string, Msg>>();
       for (let i = 0; i < wanted.length; i += 150) {
         const chunk = wanted.slice(i, i + 150);

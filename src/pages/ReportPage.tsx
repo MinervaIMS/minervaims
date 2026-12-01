@@ -16,7 +16,8 @@ import {
   reportCitation, reportDivisionLabel, reportFundLabel, reportTypeLabel,
 } from '@/lib/report-meta';
 import {
-  reportDate, reportKicker, reportMetaDescription, reportPath, reportShareDescription, type ReportPageData,
+  authorDetail, reportCollaborationLine, reportDate, reportKicker, reportMetaDescription, reportPath,
+  reportShareDescription, type ReportPageData,
 } from '@/lib/reports-public';
 import { reportShareCard } from '@/lib/seo/share-cards';
 import { LightDotBackground } from '@/components/shared/LightDotBackground';
@@ -161,6 +162,10 @@ const ReportPage = () => {
                   </>
                 )}
               </p>
+              {/* Step 115: a report written with another society says so. */}
+              {reportCollaborationLine(r) && (
+                <p className="font-body text-small text-foreground mt-1" data-report-collaboration>{reportCollaborationLine(r)}</p>
+              )}
 
               {paragraphs.length > 0 && (
                 <div className="mt-8">
@@ -182,7 +187,7 @@ const ReportPage = () => {
                         ) : (
                           <span className="text-foreground">{a.name}</span>
                         )}
-                        {a.role && <span className="block text-small text-muted-foreground">{a.role}</span>}
+                        {authorDetail(a) && <span className="block text-small text-muted-foreground">{authorDetail(a)}</span>}
                       </li>
                     ))}
                   </ul>
@@ -241,6 +246,7 @@ const ReportPage = () => {
                 <dt className="text-muted-foreground">Published</dt><dd className="text-foreground">{reportDate(r.date)}</dd>
                 <dt className="text-muted-foreground">Division</dt><dd className="text-foreground">{division}</dd>
                 {fund && (<><dt className="text-muted-foreground">Fund</dt><dd className="text-foreground">{fund}</dd></>)}
+                {r.collaboration && (<><dt className="text-muted-foreground">With</dt><dd className="text-foreground">{r.collaboration}</dd></>)}
                 <dt className="text-muted-foreground">Type</dt><dd className="text-foreground">{reportTypeLabel(r.report_type)}</dd>
                 {r.page_count != null && (<><dt className="text-muted-foreground">Pages</dt><dd className="text-foreground">{r.page_count}</dd></>)}
                 {r.authors.length > 0 && (<><dt className="text-muted-foreground">Authors</dt><dd className="text-foreground">{r.authors.length}</dd></>)}

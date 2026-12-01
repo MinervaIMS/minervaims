@@ -179,3 +179,10 @@
 - [x] Verify Network views, phone layouts, exclusion/restore, alumni/member/signed-out access and the public Privacy Policy.
 - [ ] Publish Step 111: blocked by an existing critical security finding (applications can be submitted against another account).
 - [ ] Network Activity Log entries: recalculation, exclusion and restoration succeeded but no entry was recorded.
+
+## Step 115
+- [x] Copy all 40 supplied files byte-for-byte from the verified Step 114 base.
+- [x] Apply the report-collaboration and member-email-register migrations in order.
+- [x] Redeploy admin-files and admin-auto-emails.
+- [ ] Complete the three supplied checks: the first stopped because the SQL reader denied public_reports execution; workspace checks were not started.
+- [ ] Publish Step 115: stopped by the failed first supplied check.

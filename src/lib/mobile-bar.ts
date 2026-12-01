@@ -32,15 +32,21 @@ export interface BarNavSection {
 export type BarItem =
   | { kind: 'menu'; id: 'menu'; label: string }
   | { kind: 'search'; id: 'search'; label: string }
-  | { kind: 'page'; id: string; label: string; sectionKey: string; subKey: string | null };
+  | {
+    kind: 'page'; id: string; label: string; sectionKey: string; subKey: string | null;
+    /** Step 115: the page the button opens when it stands for a whole section (its first, as the menu opens). */
+    opens?: string | null;
+  };
 
-const page = (id: string, label: string, sectionKey: string, subKey: string | null): BarItem =>
-  ({ kind: 'page', id, label, sectionKey, subKey });
+const page = (id: string, label: string, sectionKey: string, subKey: string | null, opens?: string | null): BarItem =>
+  ({ kind: 'page', id, label, sectionKey, subKey, ...(opens ? { opens } : {}) });
 
 /** The bar for a member, an advisor or an alumnus: only what their navigation offers. */
 export function memberBar(nav: BarNavSection[]): BarItem[] {
   const items: BarItem[] = [{ kind: 'menu', id: 'menu', label: 'Menu' }];
-  if (nav.some((s) => s.key === 'my-role')) items.push(page('my-role', 'My Profile', 'my-role', null));
+  // Step 115: My Profile opens its first page, Membership, as the menu does.
+  const profile = nav.find((s) => s.key === 'my-role');
+  if (profile) items.push(page('my-role', 'My Profile', 'my-role', null, profile.subItems[0]?.key ?? null));
   const events = nav.find((s) => s.key === 'events');
   if (events?.subItems.some((si) => si.key === 'events-mine')) items.push(page('events-mine', 'My Events', 'events', 'events-mine'));
   items.push({ kind: 'search', id: 'search', label: 'Search' });

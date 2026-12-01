@@ -25,7 +25,7 @@ import { memberEventAttendance, type HeldEvent } from '@/lib/events-api';
 import { attendanceCells, attendanceHeaders, type RegisterAttendance } from '@/lib/members-register-attendance';
 import { MemberEventsDialog, type MemberEventsTarget } from '@/components/admin/events/MemberEventsDialog';
 import { MemberEmailsDialog, type MemberEmailsTarget } from '@/components/admin/people/MemberEmailsDialog';
-import { memberEmails, type MemberEmail } from '@/lib/ops-api';
+import { memberEmailRegister, type MemberEmail } from '@/lib/ops-api';
 import { currentSemester } from '@/lib/semester';
 import { MEMBER_ORDERS, keepMemberOrder, orderMembers, readMemberOrder, type MemberOrder } from '@/lib/members-order';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
@@ -157,21 +157,23 @@ export default function MembersManagement() {
   // STEP 110: THE AUTOMATIC EMAILS EACH MEMBER HAS RECEIVED this semester,
   // beside Events, for the roles that read the Sent Emails register (and
   // that see the members' addresses). The number opens the list.
+  // Step 115: asked by member, so every address a member is known by
+  // counts (event registrations, the account), with no row limit.
   const seesEmails = !limitedToOwnDivision && access.canView('ops-auto-emails');
   const [emailsOf, setEmailsOf] = useState<Record<string, { received: number; items: MemberEmail[] }> | null>(null);
   const [emailListOf, setEmailListOf] = useState<MemberEmailsTarget | null>(null);
   useEffect(() => {
     if (!seesEmails || !members.length) return;
     let live = true;
-    const addresses = [...new Set(members.map((m) => (m.email || '').trim().toLowerCase()).filter(Boolean))];
-    memberEmails(session, addresses, new Date(`${currentSemester().start}T00:00:00`).toISOString())
+    memberEmailRegister(session, members.map((m) => m.id), new Date(`${currentSemester().start}T00:00:00`).toISOString())
       .then((r) => { if (live) setEmailsOf(r); })
       .catch(() => { if (live) setEmailsOf(null); });
     return () => { live = false; };
   }, [seesEmails, members, session]);
-  const emailsFor = (m: MemberRow) => emailsOf?.[(m.email || '').trim().toLowerCase()] ?? { received: 0, items: [] };
+  const emailsFor = (m: MemberRow) => emailsOf?.[m.id] ?? { received: 0, items: [] };
   const openEmails = (m: MemberRow) => setEmailListOf({
-    name: `${m.first_name} ${m.surname}`.trim(), semester: currentSemester().label, items: emailsFor(m).items,
+    memberId: m.id, name: `${m.first_name} ${m.surname}`.trim(), semester: currentSemester().label,
+    registerEmail: m.email, items: emailsFor(m).items,
   });
   const [search, setSearch] = useState('');
   const [divFilter, setDivFilter] = useState<string[]>([]);

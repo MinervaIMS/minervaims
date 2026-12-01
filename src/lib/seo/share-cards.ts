@@ -255,7 +255,7 @@ export interface WorkspaceShareSection {
 
 export const WORKSPACE_SHARE_SECTIONS: WorkspaceShareSection[] = [
   { slug: 'dashboard', label: 'Dashboard', card: 'ws-dashboard', subs: [] },
-  { slug: 'my-profile', label: 'My Profile', card: 'ws-my-profile', subs: [['personal-information', 'Personal Information'], ['membership', 'Membership'], ['commitment', 'Commitment']] },
+  { slug: 'my-profile', label: 'My Profile', card: 'ws-my-profile', subs: [['membership', 'Membership'], ['personal-information', 'Personal Information'], ['commitment', 'Commitment']] },
   { slug: 'career', label: 'Career', card: 'ws-career', subs: [['cv-and-cover-letter', 'CV & Cover Letter'], ['linkedin', 'LinkedIn'], ['ib-questions', 'IB Questions'], ['brainteasers', 'Brainteasers'], ['gpa-converter', 'GPA Converter'], ['gmat-resources', 'GMAT Resources'], ['smart-tracker', 'Smart Tracker']] },
   { slug: 'calendar', label: 'Calendar', card: 'ws-calendar', subs: [] },
   { slug: 'reports', label: 'Reports', card: 'ws-reports', subs: [['upload', 'Upload Report'], ['archive', 'Report Archive'], ['templates', 'Templates & Repositories'], ['fund-performances', 'Fund Performances'], ['division-pages', 'Division Pages']] },

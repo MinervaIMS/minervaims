@@ -1,5 +1,5 @@
 // =====================================================================
-// ops-api — Operations: membership fees, treasury, auto emails.
+// ops-api: Operations, membership fees, treasury, auto emails.
 // =====================================================================
 
 import { supabase } from '@/integrations/supabase/client';
@@ -118,8 +118,13 @@ export async function getAutoEmails(
     log_offset: query.offset,
   });
 }
-/** One automatic email a member received (Step 110), as the Sent Emails register has it. */
-export interface MemberEmail { key: string; template: string; label: string; status: string; at: string }
+/**
+ * One automatic email a member received (Step 110), as the Sent Emails
+ * register has it. Step 115: `to`, the address it went to (a member can be
+ * written to at more than one: the register, their account, an event
+ * registration).
+ */
+export interface MemberEmail { key: string; template: string; label: string; status: string; at: string; to?: string }
 /**
  * The automatic emails each of these addresses has been sent since a day:
  * how many reached them (`received`), and every one with its outcome.
@@ -128,6 +133,15 @@ export interface MemberEmail { key: string; template: string; label: string; sta
 export async function memberEmails(session: Session | null, emails: string[], since: string): Promise<Record<string, { received: number; items: MemberEmail[] }>> {
   const res = await invoke('admin-auto-emails', session, { action: 'member-emails', emails, since });
   return (res?.emails ?? {}) as Record<string, { received: number; items: MemberEmail[] }>;
+}
+/**
+ * Step 115: the same, asked by member and answered by the database in one
+ * call (member_email_register), with every address each member is known
+ * by and no row limit. Keyed by the member's id.
+ */
+export async function memberEmailRegister(session: Session | null, memberIds: string[], since: string): Promise<Record<string, { received: number; items: MemberEmail[] }>> {
+  const res = await invoke('admin-auto-emails', session, { action: 'member-emails', member_ids: memberIds, since });
+  return (res?.members ?? {}) as Record<string, { received: number; items: MemberEmail[] }>;
 }
 export function saveAutoTemplate(session: Session | null, template: Partial<AutoTemplate> & { id: string }) {
   return invoke('admin-auto-emails', session, { action: 'save-template', template });

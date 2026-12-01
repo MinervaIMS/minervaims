@@ -258,7 +258,9 @@ const shadowExtentBelow = (value) => {
 test('the phone: the dock on the left, the help button on its row, shadows that end before Safari\'s bar', () => {
   const shell = read('src/components/admin/MobileWorkspaceShell.tsx');
   assert.match(shell, /className="ws-dock fixed z-40 flex items-stretch"/);
-  assert.match(shell, /height: '3\.25rem',\s+left: 'calc\(1rem \+ env\(safe-area-inset-left\)\)',/);
+  // Step 115: centred in the room left of the help button rather than at
+  // 1rem from the edge (scripts/step115.test.mjs holds the arithmetic).
+  assert.match(shell, /height: '3\.25rem',\s+left: 'calc\(env\(safe-area-inset-left\) \+ \(100% - 4\.5rem/);
   assert.match(shell, /bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.75rem\)',/);
   const css = read('src/index.css');
   const help = css.match(/html\[data-ws-dock\] \.ws-help-fab \{([^}]*)\}/)[1];

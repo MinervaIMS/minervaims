@@ -4,8 +4,8 @@ import { audited } from '../_shared/activity.ts'
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 import { readFileField } from '../_shared/form-file.ts';
 import {
-  REPORT_TYPES, AUTHORS_MAX, AUTHOR_NAME_MAX, AUTHOR_ROLE_MAX, TAGS_MAX, TAG_LENGTH_MAX,
-  normaliseAuthors, normaliseTags, reportPdfMetadata, sameMetadata, type ReportAuthor,
+  REPORT_TYPES, AUTHORS_MAX, AUTHOR_NAME_MAX, AUTHOR_ROLE_MAX, AUTHOR_AFFILIATION_MAX, COLLABORATION_MAX, TAGS_MAX, TAG_LENGTH_MAX,
+  normaliseAuthors, normaliseCollaboration, normaliseTags, reportPdfMetadata, sameMetadata, type ReportAuthor,
 } from '../_shared/report-meta.ts';
 import { stampPdfMetadata } from '../_shared/pdf-metadata.ts';
 
@@ -39,12 +39,16 @@ const REPORT_DESCRIPTION_MAX = 8000
 
 // One author: a name and a role as printed on the cover, and, when picked
 // from the list, the Members or Alumni entry the report page links to.
+// Step 115: or an author from another society, marked `external` with
+// their society, never linked to one of Minerva's people.
 // Never an email or a phone number: nothing else is stored.
 const AuthorSchema = z.object({
   name: z.string().trim().min(1).max(AUTHOR_NAME_MAX),
   role: z.string().trim().max(AUTHOR_ROLE_MAX).nullable().optional(),
   member_id: z.string().uuid().nullable().optional(),
   alumni_id: z.string().uuid().nullable().optional(),
+  external: z.boolean().nullable().optional(),
+  affiliation: z.string().trim().max(AUTHOR_AFFILIATION_MAX).nullable().optional(),
 })
 
 // Input validation schemas
@@ -93,6 +97,9 @@ const FileMetadataSchema = z.object({
   report_type: z.enum(REPORT_TYPES as [string, ...string[]]).nullable().optional(),
   tags: z.array(z.string().max(TAG_LENGTH_MAX * 2)).max(TAGS_MAX * 2).optional(),
   authors: z.array(AuthorSchema).max(AUTHORS_MAX).optional(),
+  // Step 115: the other society the report was written with, by name.
+  // Left out of a request, the stored value stays.
+  collaboration: z.string().trim().max(COLLABORATION_MAX).nullable().optional(),
 })
 
 const ActionSchema = z.enum([
@@ -552,6 +559,7 @@ Deno.serve(audited('admin-files', async (req, audit) => {
             report_type: validatedFile.report_type ?? null,
             tags: normaliseTags(validatedFile.tags),
             authors: normaliseAuthors(validatedFile.authors as ReportAuthor[] | undefined),
+            collaboration: normaliseCollaboration(validatedFile.collaboration),
             created_by: user.id,
           })
           .select()
@@ -645,6 +653,8 @@ Deno.serve(audited('admin-files', async (req, audit) => {
             ...(validatedFile.tags !== undefined ? { tags: normaliseTags(validatedFile.tags) } : {}),
             ...(validatedFile.authors !== undefined
               ? { authors: normaliseAuthors(validatedFile.authors as ReportAuthor[]) } : {}),
+            ...(validatedFile.collaboration !== undefined
+              ? { collaboration: normaliseCollaboration(validatedFile.collaboration) } : {}),
           })
           .eq('id', validatedFile.id)
           .select()

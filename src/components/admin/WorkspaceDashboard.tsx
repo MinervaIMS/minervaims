@@ -205,7 +205,7 @@ export default function WorkspaceDashboard({ onNavigate }: {
   if (!data.greetingReady || !onboarding.settled || !openForms.settled || !commitment.settled) return <div className="h-full"><WorkspaceLoader /></div>;
 
   return (
-    <div className={`flex flex-col gap-3 font-body lg:h-full lg:min-h-0 pb-16 lg:pb-0${painted ? '' : ' dash-paused'}`}>
+    <div className={`flex flex-col gap-3 font-body lg:h-full lg:min-h-0${painted ? '' : ' dash-paused'}`}>
       <DashboardMotionStyles />
 
       <DashboardGreeting userId={data.userId} vars={data.greetingVars} />

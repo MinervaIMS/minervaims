@@ -178,15 +178,16 @@ export const TOURS: Tour[] = [
     kind: 'start',
     audience: 'members',
     steps: [
-      onPage('my-role', 'my-role', {
-        id: 'profile',
-        title: 'My Profile: who you are',
-        body: 'Your details and picture, and the role you hold with what it covers. The band at the top, on all three pages of My Profile, shows your standing, how long you have been a member, how complete your profile is and the state of your semester commitment.',
-      }),
+      // Step 115: Membership first, as My Profile now lists it.
       onPage('my-role', 'my-membership', {
         id: 'membership',
-        title: 'Membership: your fee and your path',
-        body: 'Where your membership fee stands (paid, or what to pay, by when and how), then the role you held in every semester, the reports that name you among their authors, and your certificate of membership as a PDF.',
+        title: 'Membership: welcome back',
+        body: 'The first page of My Profile. A welcome card with your semester with Minerva and your role, then where your membership fee stands (all set, or what to pay, by when and how, with Copy buttons), the codes our partner companies give members, the role you held in every semester, the reports that name you among their authors, and your certificate of membership as a PDF.',
+      }),
+      onPage('my-role', 'my-role', {
+        id: 'profile',
+        title: 'Personal Information: who you are',
+        body: 'Your details and picture, and the role you hold with what it covers and where it leads. Your picture, name and role are also at the top of every page.',
       }),
       onPage('my-role', 'my-commitment', {
         id: 'commitment',
@@ -314,7 +315,7 @@ export const TOURS: Tour[] = [
         id: 'upload',
         title: 'Upload Report',
         needs: 'edit',
-        body: 'Publish a new report: its file, title, division, authors and date. Once published it is in the archive and on the public website, at an address that never changes.',
+        body: 'Publish a new report in four numbered parts: the PDF (press Choose a file or drop it on the box), what the report is, its authors (from Minerva, or from another society for a joint report) and Publish. Once published it is in the archive and on the public website, at an address that never changes.',
       }),
       onPage('reports', 'reports-templates', {
         id: 'templates',

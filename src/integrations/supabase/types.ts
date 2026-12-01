@@ -893,6 +893,7 @@ export type Database = {
       archive_files: {
         Row: {
           authors: Json
+          collaboration: string | null
           created_at: string
           created_by: string | null
           date: string
@@ -918,6 +919,7 @@ export type Database = {
         }
         Insert: {
           authors?: Json
+          collaboration?: string | null
           created_at?: string
           created_by?: string | null
           date: string
@@ -943,6 +945,7 @@ export type Database = {
         }
         Update: {
           authors?: Json
+          collaboration?: string | null
           created_at?: string
           created_by?: string | null
           date?: string
@@ -5156,6 +5159,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      member_email_addresses: {
+        Args: { p_member_ids: string[] }
+        Returns: {
+          email: string
+          member_id: string
+        }[]
+      }
+      member_email_register: {
+        Args: { p_member_ids: string[]; p_since: string }
+        Returns: Json
       }
       member_rank: {
         Args: {

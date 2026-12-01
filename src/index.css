@@ -1099,7 +1099,8 @@ button.mdot, button.rdot, button.dstack-dot {
    halo and shadow are kept within the 0.75rem under it, so nothing is cut
    where Safari's own bar begins; its first glow too. */
 html[data-ws-dock] .ws-help-fab {
-  right: calc(1rem + env(safe-area-inset-right));
+  /* Step 115: 1.25rem from the edge (was 1rem), the dock's own margin. */
+  right: calc(1.25rem + env(safe-area-inset-right));
   bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
   width: 3.25rem;
   height: 3.25rem;
@@ -1997,7 +1998,8 @@ input[type='search']::-webkit-search-cancel-button {
      grey icons sank into it. The blur stays, lighter on colour. */
   background-color: hsl(0 0% 100% / 0.88);
   border: none;
-  border-radius: 1.25rem;
+  /* Step 115: round ends, as the help button beside it. */
+  border-radius: 9999px;
   overflow: hidden;
   /* Step 114: the shadow stays close, ending within the 0.75rem under the
      dock, where Safari's own bar begins and would cut it. */

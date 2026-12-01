@@ -265,13 +265,19 @@ export function reportListSchema(reports: ReportInput[], listName: string): Json
  */
 export function reportSchema(r: PublicReport, url: string): JsonLd {
   const type = r.report_type === 'quant_paper' ? 'ScholarlyArticle' : 'Report';
-  const authors = (r.authors || []).map((a) => ({
-    '@type': 'Person',
-    name: a.name,
-    ...(a.role ? { jobTitle: a.role } : {}),
-    ...(a.link ? { url: absoluteUrl(a.link) } : {}),
-    affiliation: { '@id': ORGANIZATION_ID },
-  }));
+  const authors = (r.authors || []).map((a) => {
+    // Step 115: an author from another society belongs to it, not to us.
+    const affiliation = a.external
+      ? (a.affiliation ? { '@type': 'Organization', name: a.affiliation } : null)
+      : { '@id': ORGANIZATION_ID };
+    return {
+      '@type': 'Person',
+      name: a.name,
+      ...(a.role ? { jobTitle: a.role } : {}),
+      ...(a.link ? { url: absoluteUrl(a.link) } : {}),
+      ...(affiliation ? { affiliation } : {}),
+    };
+  });
   const keywords = [...(r.tags || []), reportDivisionLabel(r.division), reportFundLabel(r.fund)].filter(Boolean);
   return {
     '@type': type,
@@ -288,6 +294,7 @@ export function reportSchema(r: PublicReport, url: string): JsonLd {
     inLanguage: 'en',
     image: absoluteUrl(DEFAULT_OG_IMAGE),
     author: authors.length ? authors : { '@id': ORGANIZATION_ID },
+    ...(r.collaboration ? { contributor: { '@type': 'Organization', name: r.collaboration } } : {}),
     publisher: { '@id': ORGANIZATION_ID },
     sourceOrganization: {
       '@type': 'Organization',

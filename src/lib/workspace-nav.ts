@@ -59,6 +59,13 @@ export type NavSection = {
   label: string;
   Icon: ComponentType<{ className?: string }>;
   subItems: SubItem[];
+  /**
+   * Step 115: the page the section's bare address opens, when it is not the
+   * first one. My Profile lists Membership first, while its bare address
+   * (/workspace/my-profile, in every "Complete your profile" email and the
+   * getting-started list) still opens Personal Information.
+   */
+  landing?: string;
 };
 
 // Workspace navigation. Internal `key`s are intentionally unchanged (they drive
@@ -79,10 +86,15 @@ export const NAV: NavSection[] = [
     // permission (SHARED_RESOURCES in the access matrix), because all three
     // are the member's own record. Applicants keep their single page
     // (CANDIDATE_NAV below).
+    // Step 115: Membership first, the page that welcomes a member back; the
+    // menu and the phone's dock open it. The bare address still opens
+    // Personal Information (`landing`), where the emails and the
+    // getting-started list send a member to complete their details.
     key: 'my-role', slug: 'my-profile', label: 'My Profile', Icon: UserIcon,
+    landing: 'my-role',
     subItems: [
-      { key: 'my-role', slug: 'personal-information', label: 'Personal Information' },
       { key: 'my-membership', slug: 'membership', label: 'Membership' },
+      { key: 'my-role', slug: 'personal-information', label: 'Personal Information' },
       { key: 'my-commitment', slug: 'commitment', label: 'Commitment' },
     ],
   },
@@ -510,7 +522,10 @@ export function resolveWorkspaceTarget(
 
   const section = visibleNav.find((s) => s.slug === sectionSlug);
   if (section) {
-    if (!subSlug) return { status: 'ok', sectionKey: section.key, subKey: section.subItems[0]?.key ?? null };
+    if (!subSlug) {
+      const landing = section.landing ? section.subItems.find((si) => si.key === section.landing) : undefined;
+      return { status: 'ok', sectionKey: section.key, subKey: (landing ?? section.subItems[0])?.key ?? null };
+    }
     const sub = section.subItems.find((si) => si.slug === subSlug);
     if (sub) return { status: 'ok', sectionKey: section.key, subKey: sub.key };
     // A page's address from before it was renamed.

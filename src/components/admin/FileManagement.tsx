@@ -24,6 +24,7 @@ import { logActivity } from '@/lib/activity-log';
 import { Checkbox } from '@/components/ui/checkbox';
 import { REPORT_TYPES, REPORT_TYPE_LABELS, DEFAULT_REPORT_TYPE, type ReportAuthor, type ReportType } from '@/lib/report-meta';
 import { AuthorsEditor } from '@/components/admin/archive/AuthorsEditor';
+import { CollaborationField } from '@/components/admin/archive/CollaborationField';
 import { TagsInput } from '@/components/admin/archive/TagsInput';
 import { ArchiveDetailsPanel, isMissing, type MissingKind } from '@/components/admin/archive/ArchiveDetailsPanel';
 import { BulkEditDialog } from '@/components/admin/archive/BulkEditDialog';
@@ -50,6 +51,8 @@ interface ArchiveFile {
   report_type?: string | null;
   tags?: string[];
   authors?: ReportAuthor[];
+  /** Step 115: the other society a joint report was written with. */
+  collaboration?: string | null;
 }
 
 // =====================================================================
@@ -131,6 +134,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
     report_type: '' as ReportType | '',
     tags: [] as string[],
     authors: [] as ReportAuthor[],
+    collaboration: null as string | null,
   });
   const { toast } = useToast();
   const { session } = useAuth();
@@ -378,6 +382,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
       report_type: '',
       tags: [],
       authors: [],
+      collaboration: null,
     });
     setEditingFile(null);
     setUploadProgress(0);
@@ -395,6 +400,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
       report_type: (file.report_type as ReportType) || '',
       tags: file.tags || [],
       authors: file.authors || [],
+      collaboration: file.collaboration ?? null,
     });
     setIsDialogOpen(true);
   };
@@ -585,6 +591,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
       report_type: formData.report_type || null,
       tags: formData.tags,
       authors: formData.authors,
+      collaboration: formData.collaboration?.trim() || null,
       ...(editingFile && { id: editingFile.id }),
     };
 
@@ -906,7 +913,8 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
 
               <div className="space-y-2">
                 <Label className="font-body">Authors</Label>
-                <AuthorsEditor value={formData.authors} onChange={(authors) => setFormData({ ...formData, authors })} />
+                <CollaborationField value={formData.collaboration} onChange={(collaboration) => setFormData((f) => ({ ...f, collaboration }))} />
+                <AuthorsEditor value={formData.authors} onChange={(authors) => setFormData({ ...formData, authors })} collaboration={formData.collaboration} />
               </div>
 
               <div className="space-y-2">

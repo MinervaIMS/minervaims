@@ -17,6 +17,10 @@ export interface PublicAuthor {
   role: string | null;
   /** "/people/members?person=<id>" or "/people/alumni?person=<id>", when the person is listed. */
   link: string | null;
+  /** Step 115: an author from another society (never one of Minerva's people). */
+  external?: boolean;
+  /** Step 115: that author's own society. */
+  affiliation?: string | null;
 }
 
 export interface PublicReport {
@@ -32,7 +36,24 @@ export interface PublicReport {
   page_count: number | null;
   file_url: string;
   updated_at: string | null;
+  /** Step 115: the other society the report was written with, or null. */
+  collaboration?: string | null;
   authors: PublicAuthor[];
+}
+
+/**
+ * The line under an author's name (Step 115): the role on the cover, and
+ * for an author from another society their society, so the page, its
+ * static copy and llms-full.txt print the same words.
+ */
+export function authorDetail(a: Pick<PublicAuthor, 'role' | 'external' | 'affiliation'>): string {
+  return [a.role, a.external ? a.affiliation : null].map((x) => String(x ?? '').trim()).filter(Boolean).join(', ');
+}
+
+/** "In collaboration with <society>" (Step 115), or '' for a report of the Society alone. */
+export function reportCollaborationLine(r: Pick<PublicReport, 'collaboration'>): string {
+  const c = String(r.collaboration ?? '').replace(/\s+/g, ' ').trim();
+  return c ? `In collaboration with ${c}` : '';
 }
 
 export const isPublicReport = (v: unknown): v is PublicReport =>

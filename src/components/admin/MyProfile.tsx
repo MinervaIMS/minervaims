@@ -215,6 +215,7 @@ export default function MyProfile({ page }: { page?: string | null }) {
           issuing={issuing}
           canUpload={canView('reports-upload')}
           canSeeRosters={canView('people-rosters')}
+          firstName={member?.first_name?.trim() || null}
         />
       )}
       {current === 'my-commitment' && (

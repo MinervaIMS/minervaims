@@ -51,9 +51,11 @@ const mobile = await load('src/lib/mobile-policy.ts');
 test('a member has three My Profile pages; an applicant keeps one', () => {
   const mine = nav.NAV.find((s) => s.key === 'my-role');
   assert.equal(mine.slug, 'my-profile');
+  // Step 115: Membership first; the bare address still opens Personal
+  // Information (scripts/step115.test.mjs).
   assert.deepEqual(mine.subItems.map((s) => [s.key, s.slug, s.label]), [
-    ['my-role', 'personal-information', 'Personal Information'],
     ['my-membership', 'membership', 'Membership'],
+    ['my-role', 'personal-information', 'Personal Information'],
     ['my-commitment', 'commitment', 'Commitment'],
   ]);
   assert.ok(mine.subItems.every((s) => !s.allowed), 'no extra permission predicate: the section decides');
