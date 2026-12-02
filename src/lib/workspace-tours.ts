@@ -263,10 +263,10 @@ export const TOURS: Tour[] = [
   {
     id: 'people',
     title: 'People',
-    summary: 'The members register, every past semester, the network of the Society, the alumni and the invitations.',
+    summary: 'The members register, every past semester, the network of the Society and the alumni.',
     kind: 'role',
     audience: 'members',
-    pages: ['people-members', 'people-rosters', 'people-network', 'people-alumni', 'people-invites'],
+    pages: ['people-members', 'people-rosters', 'people-network', 'people-alumni'],
     steps: [
       onPage('people', 'people-members', {
         id: 'members',
@@ -289,12 +289,6 @@ export const TOURS: Tour[] = [
         title: 'Alumni',
         body: 'The alumni directory: who they are, where they work and how to reach them.',
       }),
-      onPage('people', 'people-invites', {
-        id: 'invites',
-        title: 'Invites',
-        body: 'Accounts for advisors and alumni, who no longer hold a university address and so cannot register themselves. Invite one, send an invitation again, or revoke one that has not been accepted.',
-        readBody: 'Accounts for advisors and alumni, who cannot register themselves: who has been invited, as what, by whom, and whether they have accepted.',
-      }),
     ],
   },
   {
@@ -303,7 +297,7 @@ export const TOURS: Tour[] = [
     summary: 'Finding a report, the templates your division works from and, for the roles that publish, the uploads and the fund figures.',
     kind: 'role',
     audience: 'members',
-    pages: ['reports-archive', 'reports-upload', 'reports-templates', 'reports-funds', 'reports-divisions'],
+    pages: ['reports-archive', 'reports-upload', 'reports-templates', 'reports-funds'],
     steps: [
       onPage('reports', 'reports-archive', {
         id: 'archive',
@@ -311,12 +305,16 @@ export const TOURS: Tour[] = [
         body: 'Every report the association has produced, filtered by division, fund, year and status. Publish, edit, block or delete a report from its row; Delete is under More, last and in red, and a deleted report can be restored for 30 days.',
         readBody: 'Every report the association has produced, filtered by division, fund, year and status. Search, preview and download the reports of your division.',
       }),
-      onPage('reports', 'reports-upload', {
+      // Step 116: Upload Report is opened from the archive, with its button;
+      // the step opens the page itself, as the button does.
+      {
         id: 'upload',
-        title: 'Upload Report',
+        title: 'Upload report',
         needs: 'edit',
-        body: 'Publish a new report in four numbered parts: the PDF (press Choose a file or drop it on the box), what the report is, its authors (from Minerva, or from another society for a joint report) and Publish. Once published it is in the archive and on the public website, at an address that never changes.',
-      }),
+        page: 'reports-upload',
+        go: { section: 'reports', sub: 'reports-upload' },
+        body: 'Opened with Upload report at the top of the Report Archive. A report goes in four numbered parts: the PDF (press Choose a file or drop it on the box), what the report is, its authors (from Minerva, or from another society for a joint report) and Publish. Once published it is in the archive and on the public website, at an address that never changes.',
+      },
       onPage('reports', 'reports-templates', {
         id: 'templates',
         title: 'Templates & Repositories',
@@ -328,11 +326,6 @@ export const TOURS: Tour[] = [
         title: 'Fund Performances',
         body: 'The four virtual funds\' monthly returns are typed here, once. Every figure on the fund pages, Track Record, the data files and the Dashboard is computed from them, so a return is corrected here and nowhere else.',
         readBody: 'The four virtual funds\' monthly returns, and every figure computed from them: the same numbers the fund pages, Track Record and the Dashboard show.',
-      }),
-      onPage('reports', 'reports-divisions', {
-        id: 'divisions',
-        title: 'Division Pages',
-        body: 'What each division\'s public page says under How we work: the standards, the review, and the tools and data.',
       }),
     ],
   },
@@ -352,13 +345,13 @@ export const TOURS: Tour[] = [
       }),
       onPage('applications', 'applications-interview-calendar', {
         id: 'interviews',
-        title: 'Interview Calendar',
+        title: 'Technical Interviews',
         body: 'Open interview slots for your division. Invited candidates book one themselves and are sent the confirmation and a reminder by email; a booked slot shows who is coming.',
         readBody: 'The interview slots of each division and who has booked them. Opening and changing slots is for the roles that run the intake.',
       }),
       onPage('applications', 'applications-calls', {
         id: 'calls',
-        title: 'Phone Calls',
+        title: 'Phone Interviews',
         body: 'After the interview, the short call with the President or the Vice President, about the Society as a whole rather than markets. Candidates choose a time from the ones offered here.',
         readBody: 'After the interview, the short call with the President or the Vice President, about the Society as a whole rather than markets, and the times offered for it.',
       }),
@@ -395,12 +388,16 @@ export const TOURS: Tour[] = [
     audience: 'members',
     pages: ['events-create', 'events-forms', 'events-attendance', 'events-archive'],
     steps: [
-      onPage('events', 'events-create', {
+      // Step 116: Create Event is opened from the Event Archive, with New event;
+      // the step opens the page itself, as the button does.
+      {
         id: 'create',
-        title: 'Create Event',
+        title: 'New event',
         needs: 'edit',
-        body: 'A new event of any type, from a meeting to an alumni call, with its schedule, place and poster. Whether it appears on the public website is chosen on the event.',
-      }),
+        page: 'events-create',
+        go: { section: 'events', sub: 'events-create' },
+        body: 'Opened with New event at the top of the Event Archive: a new event of any type, from a meeting to an alumni call, with its schedule, place and poster. Whether it appears on the public website is chosen on the event.',
+      },
       onPage('events', 'events-forms', {
         id: 'forms',
         title: 'Registration Forms',
@@ -503,10 +500,10 @@ export const TOURS: Tour[] = [
   {
     id: 'website',
     title: 'The public website',
-    summary: 'What the public site shows: its pages, readings, testimonials, partners, history, FAQs and the newsletter.',
+    summary: 'What the public site shows: its pages, the divisions\' pages, readings, testimonials, partners, history and FAQs.',
     kind: 'role',
     audience: 'members',
-    pages: ['website-pages', 'website-readings', 'website-testimonials', 'website-partnerships', 'website-history', 'website-faqs', 'ops-newsletter'],
+    pages: ['website-pages', 'reports-divisions', 'website-readings', 'website-testimonials', 'website-partnerships', 'website-history', 'website-faqs'],
     offerTo: 'editors',
     steps: [
       onPage('website', 'website-pages', {
@@ -514,6 +511,12 @@ export const TOURS: Tour[] = [
         title: 'Pages',
         body: 'Show or hide individual pages of the public website.',
         readBody: 'Which pages of the public website are shown at the moment, and which are hidden.',
+      }),
+      // Step 116: Division Pages moved from Reports to Website.
+      onPage('website', 'reports-divisions', {
+        id: 'divisions',
+        title: 'Division Pages',
+        body: 'What each division\'s public page says under How we work: the standards, the review, and the tools and data.',
       }),
       onPage('website', 'website-readings', {
         id: 'readings',
@@ -524,7 +527,7 @@ export const TOURS: Tour[] = [
       onPage('website', 'website-testimonials', {
         id: 'testimonials',
         title: 'Testimonials',
-        body: 'The members\' words on the homepage, and which of them are shown.',
+        body: 'The members\' words on the homepage, and which of them are shown. Pick the alumnus and their last role in the Society fills in the role label.',
       }),
       onPage('website', 'website-partnerships', {
         id: 'partnerships',
@@ -541,26 +544,22 @@ export const TOURS: Tour[] = [
         title: 'FAQs',
         body: 'The admissions questions, in four categories, shown on the Join page and on the applicants\' own FAQs page.',
       }),
-      onPage('website', 'ops-newsletter', {
-        id: 'newsletter',
-        title: 'Newsletter',
-        body: 'Who subscribes to the newsletter, and the sends.',
-      }),
     ],
   },
   {
     id: 'emails',
     title: 'How emails are sent',
-    summary: 'Where the automatic emails come from, when they go out and how to check one arrived.',
+    summary: 'Where the automatic emails come from, when they go out, how to check one arrived, and who subscribes to the newsletter.',
     kind: 'role',
     audience: 'members',
-    pages: ['ops-auto-emails', 'settings-sent-emails'],
+    pages: ['ops-auto-emails', 'settings-sent-emails', 'ops-newsletter'],
     steps: [
       {
         id: 'intro',
         title: 'Nobody writes these by hand',
-        body: 'Confirmations, invitations, reminders and receipts are sent by the workspace itself, when something happens: somebody registers, applies, is invited or pays. Settings, Automatic Emails holds every one of them.',
+        body: 'Confirmations, invitations, reminders and receipts are sent by the workspace itself, when something happens: somebody registers, applies, is invited or pays. Settings, Emails holds every one of them, in its Automatic Emails tab.',
         page: 'ops-auto-emails',
+        target: '[data-tour="page-settings-emails"]',
         go: { section: 'settings', sub: 'ops-auto-emails' },
       },
       {
@@ -574,11 +573,11 @@ export const TOURS: Tour[] = [
         title: 'You are asked before a button sends',
         body: 'When pressing a button would send an email (inviting to an interview, sending an offer, opening a fee collection), a window says so first and names who will receive it. Nothing goes out until you confirm there.',
       },
-      // Step 110: the register is a page of its own, Settings, Sent Emails.
+      // Step 110: the register is a page of its own; Step 116: a tab of Settings, Emails.
       onPage('settings', 'settings-sent-emails', {
         id: 'register',
         title: 'What was sent, and what happened to it',
-        body: 'Settings, Sent Emails lists every email sent, with its recipient and outcome. Sent means delivered to the mail server; Bounced, Failed and Suppressed are shown in red with the reason. Search by address to answer "did they get it?". In People, Members, the Emails column counts what each member received this semester.',
+        body: 'The Sent Emails tab lists every email sent, with its recipient and outcome. Sent means delivered to the mail server; Bounced, Failed and Suppressed are shown in red with the reason. Search by address to answer "did they get it?". In People, Members, the Emails column counts what each member received this semester.',
         target: '[data-tour="emails-register"]',
       }),
       {
@@ -586,6 +585,13 @@ export const TOURS: Tour[] = [
         title: 'Who does not receive one',
         body: 'An address that bounced is not written to again. Somebody who unsubscribed stops receiving the optional emails only (event reminders and thank-you notes); confirmations, entry codes, interviews, offers and the fee still reach them. The same email to the same address within five minutes is sent once.',
       },
+      // Step 116: the newsletter's subscribers, the third tab (it was Website, Newsletter).
+      onPage('settings', 'ops-newsletter', {
+        id: 'newsletter',
+        title: 'Newsletter Subscribers',
+        target: '[data-tab="subscribers"]',
+        body: 'The third tab lists who subscribed to the newsletter on the website: search them, download them as a CSV, or remove one.',
+      }),
     ],
   },
   {
@@ -594,12 +600,24 @@ export const TOURS: Tour[] = [
     summary: 'Accounts and roles, the permissions table, what works on a phone, the activity log, certificates and declarations.',
     kind: 'role',
     audience: 'members',
+    // Invites (Step 116) is a step of this tour, not a reason to offer it:
+    // advisors read Invites, as they did in People, and Settings stays a
+    // tour for the roles that run it.
     pages: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'settings-declarations'],
     steps: [
       onPage('settings', 'settings-users', {
         id: 'users',
         title: 'Users',
         body: 'Who has an account, and the role and division each person holds. The role decides what each person sees and can do everywhere in the workspace.',
+      }),
+      // Step 116: Invites moved from People to Settings.
+      // Shown to the roles that send invitations: a reader of Invites (an
+      // advisor) is not offered the Settings tour for it.
+      onPage('settings', 'people-invites', {
+        id: 'invites',
+        title: 'Invites',
+        needs: 'edit',
+        body: 'Accounts for advisors and alumni, who no longer hold a university address and so cannot register themselves. Invite one, send an invitation again, or revoke one that has not been accepted.',
       }),
       onPage('settings', 'settings-roles', {
         id: 'roles',

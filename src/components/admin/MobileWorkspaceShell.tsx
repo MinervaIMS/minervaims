@@ -7,6 +7,8 @@ import { HelpProvider, PageHelpButton } from '@/components/admin/help/HelpSystem
 import WorkspaceSearch, { type SearchTarget } from '@/components/admin/WorkspaceSearch';
 import logoWhite from '@/assets/logo-white.svg';
 import { applicantBar, isBarItemActive, isProtectedPage, memberBar, type BarItem } from '@/lib/mobile-bar';
+import { isMenuItemActive, menuItems } from '@/lib/workspace-nav';
+import { helpPageKey } from '@/lib/workspace-guide-keys';
 import TourHost from '@/components/admin/help/TourHost';
 import { MarqueeName, WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
 import { SOCIETY } from '@/lib/report-meta';
@@ -16,8 +18,9 @@ import { SOCIETY } from '@/lib/report-meta';
 // of the desktop layout, which stays exactly as it is. It recomposes the
 // structural pieces for a small screen:
 //   - top strip  -> compact accent bar: the current place, and Back to
-//                   website in the upper right (Step 106); an applicant,
-//                   whose bottom bar has no Menu, also has menu and search
+//                   website in the upper right (Step 106); an applicant
+//                   also has Search there (Step 116: their Menu is the
+//                   first button of their dock, as a member's is)
 //   - section nav -> left drawer with accordion sections (role + email live
 //                    in the drawer header; Sign out at its foot, where a
 //                    stray tap cannot sign anybody out)
@@ -41,7 +44,8 @@ import { SOCIETY } from '@/lib/report-meta';
 // still carried it, and they are read on a phone, not edited.)
 // =====================================================================
 
-export interface MobileNavSub { key: string; label: string }
+/** Step 116: `hidden` pages are opened from a button and mark their `parent` in the menus. */
+export interface MobileNavSub { key: string; label: string; hidden?: boolean; parent?: string }
 export interface MobileNavSection {
   key: string;
   label: string;
@@ -202,10 +206,12 @@ export default function MobileWorkspaceShell({
       <div aria-hidden className="fixed inset-x-0 top-0 z-[45] bg-accent" style={{ height: 'env(safe-area-inset-top)' }} data-ws-status-strip />
       {/* The header and the row of pages stay at the top of the screen. */}
       <div ref={topRef} className="sticky top-0 z-30 bg-accent" style={{ paddingTop: 'env(safe-area-inset-top)' }} data-ws-mobile-top>
-      {/* Top strip: the current place. A member's Menu and Search are in the
-          bottom bar; an applicant's bar has neither, so they stay up here. */}
-      <header className={`h-14 flex items-center gap-2 bg-accent text-accent-foreground ${applicant ? 'px-2' : 'px-4'}`}>
-        {applicant && (
+      {/* Top strip: the current place. Menu is the dock's first button for
+          everybody (Step 116, applicants too); a member's Search is in the
+          dock, an applicant's stays up here. A reader with no dock (none of
+          its pages open) keeps the menu up here, so the menu is never lost. */}
+      <header className={`h-14 flex items-center gap-2 bg-accent text-accent-foreground ${bar.length ? 'px-4' : 'px-2'}`}>
+        {!bar.length && (
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -250,11 +256,12 @@ export default function MobileWorkspaceShell({
       </header>
 
       {/* Subsection bar: horizontally scrollable chips for the open section. */}
-      {activeSection && activeSection.subItems.length > 0 && (
+      {activeSection && menuItems(activeSection).length > 0 && (
         <nav data-tour="subnav" className="ws-subnav border-b border-separator overflow-x-auto" aria-label={`${activeSection.label} pages`}>
           <div className="flex gap-2 px-3 py-1.5 w-max">
-            {activeSection.subItems.map((si) => {
-              const isActive = si.key === activeSubKey;
+            {menuItems(activeSection).map((si) => {
+              // Step 116: a page opened from a button marks its parent's chip.
+              const isActive = isMenuItemActive(activeSection, si, activeSubKey);
               return (
                 <button
                   key={si.key}
@@ -308,7 +315,9 @@ export default function MobileWorkspaceShell({
       >
         <HelpProvider>
           {children}
-          <PageHelpButton page={currentPageKey} />
+          {/* Step 116: an applicant's page opens the applicant's guide, as on a
+              computer (their My Profile is not a member's). */}
+          <PageHelpButton page={helpPageKey(currentPageKey, applicant)} />
         </HelpProvider>
       </main>
 
@@ -316,7 +325,8 @@ export default function MobileWorkspaceShell({
           DOCK (Step 107), with no rule around it but glass and a shadow
           (.ws-dock), so it reads as a dock on a white page and on a dark one
           alike, the page being read in the accent. Since Step 114 on the
-          left, with the round help button on the right of the same row. */}
+          left, with the round help button on the right of the same row;
+          since Step 116 spanning the row up to the button. */}
       {bar.length > 0 && (
         <nav
           aria-label="Main places"
@@ -326,14 +336,15 @@ export default function MobileWorkspaceShell({
             // Step 114: on the left, a little smaller, and a little higher,
             // so its shadow ends before the browser's own bar begins; the
             // help button takes the right of the same row, at the same height.
-            // Step 115: centred in the room left of the help button (from
-            // the screen's edge to the button, 1.25rem + 3.25rem from the
-            // right), so the space before it equals the space after it, and
-            // at least 1.25rem from the edge, as the button is.
-            ['--ws-dock-w' as string]: 'min(17rem, calc(100% - 7rem - env(safe-area-inset-left) - env(safe-area-inset-right)))',
+            // Step 116: AS WIDE AS THE SCREEN ALLOWS, on a phone and on a
+            // tablet alike, for a member and an applicant: from 1.25rem off
+            // the left edge (the help button's own distance from the right
+            // edge, so the row is framed evenly) to 0.75rem short of the
+            // help button, or to 1.25rem off the right edge on a page with
+            // no help button (index.css, .ws-dock and html[data-ws-help]).
+            // Its buttons share the width, so the space between them grows
+            // with the screen. (Step 115 had kept it to 17rem, centred.)
             height: '3.25rem',
-            left: 'calc(env(safe-area-inset-left) + (100% - 4.5rem - env(safe-area-inset-left) - env(safe-area-inset-right) - var(--ws-dock-w)) / 2)',
-            width: 'var(--ws-dock-w)',
             bottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)',
             padding: '0 0.5rem',
           }}
@@ -398,14 +409,15 @@ export default function MobileWorkspaceShell({
             </button>
           </div>
           <div className="mt-3">
-            <WorkspaceIdentity variant="drawer" name={name} roleLabel={roleLabel} email={email} photoUrl={photoUrl} />
+            {/* Step 116: the picture opens Personal Information (the plain address of My Profile). */}
+            <WorkspaceIdentity variant="drawer" name={name} roleLabel={roleLabel} email={email} photoUrl={photoUrl} onOpenProfile={() => { setDrawerOpen(false); onNavigate('my-role', null); }} />
           </div>
         </div>
 
         {/* Sections with accordion subsections. */}
         <nav className="flex-1 overflow-y-auto overscroll-contain py-2">
           {nav.map((section) => {
-            const hasSubs = section.subItems.length > 0;
+            const hasSubs = menuItems(section).length > 0;
             const isOpen = expanded === section.key;
             const isActive = section.key === activeSectionKey;
             return (
@@ -421,8 +433,8 @@ export default function MobileWorkspaceShell({
                 </button>
                 {hasSubs && isOpen && (
                   <div className="pb-1">
-                    {section.subItems.map((si) => {
-                      const isSubActive = si.key === activeSubKey && section.key === activeSectionKey;
+                    {menuItems(section).map((si) => {
+                      const isSubActive = section.key === activeSectionKey && isMenuItemActive(section, si, activeSubKey);
                       return (
                         <button
                           key={si.key}

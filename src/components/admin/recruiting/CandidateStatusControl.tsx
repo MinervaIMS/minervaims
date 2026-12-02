@@ -35,7 +35,7 @@ import { listSlots, isFutureSlot } from '@/lib/interviews-api';
 // Statuses whose selection sends an automatic email to the candidate: these
 // require an explicit confirmation before they are applied.
 const EMAIL_ON_STATUS: Record<string, string> = {
-  interview_invitation_sent: 'The candidate will be invited to interview, will gain access to the Interview Calendar, and will receive an interview-invitation email.',
+  interview_invitation_sent: 'The candidate will be invited to interview, will gain access to their Interview page, and will receive an interview-invitation email.',
   rejected: 'The candidate will be moved to “Rejected” and will receive a rejection email (before- or after-interview, chosen automatically).',
   offer_accepted: 'The candidate will receive a welcome email and be prompted to complete their member profile.',
 };
@@ -132,8 +132,8 @@ export function CandidateStatusControl({
           toast({
             title: 'No interview slot this candidate could book',
             description: stale > 0
-              ? `Every open slot for ${applyDivisionLabel(division)} is already in the past. Add a future slot in Recruiting, Interview Calendar before inviting this candidate.`
-              : `Open at least one slot for ${applyDivisionLabel(division)} in Recruiting, Interview Calendar before inviting this candidate.`,
+              ? `Every open slot for ${applyDivisionLabel(division)} is already in the past. Add a future slot in Recruiting, Technical Interviews before inviting this candidate.`
+              : `Open at least one slot for ${applyDivisionLabel(division)} in Recruiting, Technical Interviews before inviting this candidate.`,
             variant: 'destructive',
           });
           return;
@@ -222,7 +222,7 @@ export function CandidateStatusControl({
         {/* Step 97: the phone call moves itself, from its own page. */}
         {(app.status === 'call_invitation_sent' || app.status === 'call_confirmed' || app.status === 'call_on_hold') && (
           <p className="text-xs text-muted-foreground">
-            This candidate is at the phone call with the President or the Vice President. Its outcome (Pass, Hold or Decline) is recorded in <strong>Recruiting, Phone Calls</strong>, and the caller&rsquo;s notes appear below.
+            This candidate is at the phone call with the President or the Vice President. Its outcome (Pass, Hold or Decline) is recorded in <strong>Recruiting, Phone Interviews</strong>, and the caller&rsquo;s notes appear below.
           </p>
         )}
         {/* TRUE OF THIS CANDIDATE, so it stays on the page. */}

@@ -265,9 +265,10 @@ test('the phone: a purple top, the page under the browser bar, a glass dock, a n
   // document (scripts/step113.test.mjs holds the rest).
   assert.match(shell, /className="flex min-h-\[100dvh\] flex-col bg-background"\s+data-mobile-shell/);
   // Step 114: on the left, narrower, beside the help button (scripts/step114.test.mjs).
-  // Step 115: centred in the room left of the button (scripts/step115.test.mjs).
-  assert.match(shell, /\['--ws-dock-w' as string\]: 'min\(17rem, calc\(100% - 7rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\)\)\)'/);
+  // Step 115: centred in the room left of the button; Step 116: as wide as
+  // the screen allows (scripts/step116.test.mjs holds the geometry).
   const css = read('src/index.css');
+  assert.match(css, /html\[data-ws-help\] \.ws-dock \{/);
   assert.doesNotMatch(css, /\.ws-shell-tall/, 'the Step 112 tall frame is gone');
   assert.match(css, /\.ws-help-fab[\s\S]{0,400}0 4px 14px hsl\(0 0% 0% \/ 0\.28\)/);
   const ident = read('src/components/admin/WorkspaceIdentity.tsx');

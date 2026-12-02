@@ -258,15 +258,30 @@ export const WORKSPACE_SHARE_SECTIONS: WorkspaceShareSection[] = [
   { slug: 'my-profile', label: 'My Profile', card: 'ws-my-profile', subs: [['membership', 'Membership'], ['personal-information', 'Personal Information'], ['commitment', 'Commitment']] },
   { slug: 'career', label: 'Career', card: 'ws-career', subs: [['cv-and-cover-letter', 'CV & Cover Letter'], ['linkedin', 'LinkedIn'], ['ib-questions', 'IB Questions'], ['brainteasers', 'Brainteasers'], ['gpa-converter', 'GPA Converter'], ['gmat-resources', 'GMAT Resources'], ['smart-tracker', 'Smart Tracker']] },
   { slug: 'calendar', label: 'Calendar', card: 'ws-calendar', subs: [] },
-  { slug: 'reports', label: 'Reports', card: 'ws-reports', subs: [['upload', 'Upload Report'], ['archive', 'Report Archive'], ['templates', 'Templates & Repositories'], ['fund-performances', 'Fund Performances'], ['division-pages', 'Division Pages']] },
-  { slug: 'applications', label: 'Recruiting', card: 'ws-recruiting', subs: [['screening', 'Candidates Screening'], ['interview-calendar', 'Interview Calendar'], ['phone-calls', 'Phone Calls'], ['offers', 'Offers'], ['application-setup', 'Application Setup'], ['applicant-preview', 'Applicant Preview']] },
-  { slug: 'events', label: 'Events', card: 'ws-events', subs: [['my-events', 'My Events'], ['create', 'Create Event'], ['registration-forms', 'Registration Forms'], ['attendance', 'Attendance'], ['archive', 'Event Archive'], ['association-on-display', 'Association On Display']] },
-  { slug: 'people', label: 'People', card: 'ws-people', subs: [['members', 'Members'], ['time-machine', 'Time Machine'], ['network', 'Network'], ['alumni', 'Alumni'], ['invites', 'Invites']] },
+  { slug: 'reports', label: 'Reports', card: 'ws-reports', subs: [['archive', 'Report Archive'], ['templates', 'Templates & Repositories'], ['fund-performances', 'Fund Performances'], ['upload', 'Upload Report']] },
+  { slug: 'applications', label: 'Recruiting', card: 'ws-recruiting', subs: [['screening', 'Candidates Screening'], ['technical-interviews', 'Technical Interviews'], ['phone-interviews', 'Phone Interviews'], ['offers', 'Offers'], ['application-setup', 'Application Setup'], ['applicant-preview', 'Applicant Preview']] },
+  { slug: 'events', label: 'Events', card: 'ws-events', subs: [['my-events', 'My Events'], ['registration-forms', 'Registration Forms'], ['attendance', 'Attendance'], ['archive', 'Event Archive'], ['association-on-display', 'Association On Display'], ['create', 'Create Event']] },
+  { slug: 'people', label: 'People', card: 'ws-people', subs: [['members', 'Members'], ['time-machine', 'Time Machine'], ['network', 'Network'], ['alumni', 'Alumni']] },
   { slug: 'social-media', label: 'Social Media', card: 'ws-social-media', subs: [['editorial-calendar', 'Editorial Calendar'], ['social-templates', 'Social Templates'], ['graphics', 'MIMS Graphics'], ['design-system', 'Design System'], ['ads-and-spending', 'Ads & Spending']] },
   { slug: 'operations', label: 'Operations', card: 'ws-operations', subs: [['membership-fees', 'Membership Fees'], ['treasury', 'Treasury'], ['forms', 'Forms'], ['external-relations', 'External Relations'], ['statute-and-documents', 'Statute & Documents']] },
-  { slug: 'website', label: 'Website', card: 'ws-website', subs: [['pages', 'Pages'], ['readings', 'Readings'], ['testimonials', 'Testimonials'], ['partnerships', 'Partnerships'], ['history', 'History'], ['faqs', 'FAQs'], ['newsletter', 'Newsletter']] },
-  { slug: 'settings', label: 'Settings', card: 'ws-settings', subs: [['users', 'Users'], ['role-permissions', 'Role Permissions'], ['activity-log', 'Activity Log'], ['automatic-emails', 'Automatic Emails'], ['sent-emails', 'Sent Emails'], ['certificates', 'Certificates'], ['declarations', 'Declarations']] },
+  { slug: 'website', label: 'Website', card: 'ws-website', subs: [['pages', 'Pages'], ['division-pages', 'Division Pages'], ['readings', 'Readings'], ['testimonials', 'Testimonials'], ['partnerships', 'Partnerships'], ['history', 'History'], ['faqs', 'FAQs']] },
+  { slug: 'settings', label: 'Settings', card: 'ws-settings', subs: [['users', 'Users'], ['invites', 'Invites'], ['role-permissions', 'Role Permissions'], ['activity-log', 'Activity Log'], ['emails', 'Emails'], ['certificates', 'Certificates'], ['declarations', 'Declarations']] },
   { slug: 'how-to-use', label: 'How To Use', card: 'ws-how-to-use', subs: [] },
+];
+
+/**
+ * Step 116: addresses of pages that moved or were renamed, as members have
+ * shared them; each keeps a card naming the page it now opens.
+ */
+export const WORKSPACE_SHARE_MOVED: { path: string; label: string; card: string; section: string }[] = [
+  { path: '/workspace/applications/interview-calendar', label: 'Technical Interviews', card: 'ws-recruiting', section: 'Recruiting' },
+  { path: '/workspace/applications/phone-calls', label: 'Phone Interviews', card: 'ws-recruiting', section: 'Recruiting' },
+  { path: '/workspace/settings/automatic-emails', label: 'Emails', card: 'ws-settings', section: 'Settings' },
+  { path: '/workspace/settings/sent-emails', label: 'Emails', card: 'ws-settings', section: 'Settings' },
+  { path: '/workspace/website/newsletter', label: 'Emails', card: 'ws-settings', section: 'Settings' },
+  { path: '/workspace/website/automatic-emails', label: 'Emails', card: 'ws-settings', section: 'Settings' },
+  { path: '/workspace/people/invites', label: 'Invites', card: 'ws-settings', section: 'Settings' },
+  { path: '/workspace/reports/division-pages', label: 'Division Pages', card: 'ws-website', section: 'Website' },
 ];
 
 /** The applicant's own pages: the same section address, other pages. */
@@ -314,6 +329,13 @@ export function workspaceSharePages(): WorkspaceSharePage[] {
         description: `${label}, in the ${s.label} section of the workspace of ${WS_NAME}. Sign in to open it.`,
       });
     }
+  }
+  for (const m of WORKSPACE_SHARE_MOVED) {
+    if (out.has(m.path)) continue;
+    out.set(m.path, {
+      path: m.path, documentTitle: `${m.label} | Workspace | MIMS`, title: `${m.label} | Workspace`, card: m.card,
+      description: `${m.label}, in the ${m.section} section of the workspace of ${WS_NAME}. Sign in to open it.`,
+    });
   }
   return [...out.values()];
 }

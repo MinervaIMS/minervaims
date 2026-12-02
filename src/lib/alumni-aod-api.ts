@@ -38,6 +38,32 @@ export async function alumniCallPrefill(ids: string[]): Promise<AlumniPrefill[]>
   }
 }
 
+/**
+ * Step 116: the LAST role each of these alumni held in the Society (their
+ * most recent semester), for a testimonial's role label. Answers the same
+ * people as alumniCallPrefill; empty for anybody else, and before the
+ * Step 116 migration.
+ */
+export interface AlumniLastRole { alumni_id: string; role_label: string | null; semester_key: string | null }
+export async function alumniLastRole(ids: string[]): Promise<AlumniLastRole[]> {
+  if (!ids.length) return [];
+  try {
+    const { data, error } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> })
+      .rpc('alumni_last_role', { p_alumni_ids: ids.slice(0, 10) });
+    if (error || !Array.isArray(data)) return [];
+    return data as AlumniLastRole[];
+  } catch {
+    return [];
+  }
+}
+
+/** "Former Head of Portfolio Management": a past role, as a testimonial names it. */
+export function formerRoleLabel(role: string | null | undefined): string {
+  const r = String(role ?? '').replace(/\s+/g, ' ').trim();
+  if (!r) return '';
+  return /^former\b/i.test(r) ? r : `Former ${r}`;
+}
+
 export async function listAlumniDirectory(): Promise<AlumniOption[]> {
   const { data, error } = await supabase.from('alumni')
     .select('id, name, surname, company, graduation_year')

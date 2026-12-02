@@ -169,9 +169,11 @@ test('My Profile, Membership: Member exclusive benefits, for members only, drawn
   assert.match(card, /<ProfileCard title="Member exclusive benefits" headingId="ms-benefits">/);
   assert.match(card, /if \(!benefits \|\| benefits\.length === 0\) return null;/);
   assert.match(card, /listMemberBenefits\(\)/);
-  assert.match(card, /navigator\.clipboard\.writeText\(b\.code\)/);
+  // Step 116: the code is copied from its scratch card, once revealed.
+  assert.match(read('src/components/admin/profile/ScratchCode.tsx'), /navigator\.clipboard\.writeText\(code\)/);
   const page = read('src/components/admin/profile/MembershipPage.tsx');
-  assert.match(page, /<MyFeeSection \/>\s*\{\/\*[^*]*\*\/\}\s*<MemberBenefits \/>/);
+  // Step 116: the certificate sits between the fee and the benefits.
+  assert.match(page, /<MyFeeSection \/>[\s\S]{0,700}<MemberBenefits \/>/);
   const matrix = read('src/lib/access/matrix.ts');
   assert.match(matrix, /rule: 'member_benefits',\s*resource: 'my-role',/);
 });
@@ -258,9 +260,9 @@ const shadowExtentBelow = (value) => {
 test('the phone: the dock on the left, the help button on its row, shadows that end before Safari\'s bar', () => {
   const shell = read('src/components/admin/MobileWorkspaceShell.tsx');
   assert.match(shell, /className="ws-dock fixed z-40 flex items-stretch"/);
-  // Step 115: centred in the room left of the help button rather than at
-  // 1rem from the edge (scripts/step115.test.mjs holds the arithmetic).
-  assert.match(shell, /height: '3\.25rem',\s+left: 'calc\(env\(safe-area-inset-left\) \+ \(100% - 4\.5rem/);
+  // Step 115: centred in the room left of the help button; Step 116: as
+  // wide as the screen allows, its edges in index.css (scripts/step116.test.mjs).
+  assert.match(shell, /height: '3\.25rem',\s+bottom:/);
   assert.match(shell, /bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.75rem\)',/);
   const css = read('src/index.css');
   const help = css.match(/html\[data-ws-dock\] \.ws-help-fab \{([^}]*)\}/)[1];

@@ -12,7 +12,9 @@ import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { supabase } from '@/integrations/supabase/client';
 import { callFunction, friendlyError } from '@/lib/errors';
 import { REPORT_DESCRIPTION_MAX, describeLength } from '@/lib/archive-limits';
-import { Edit, Trash2, FileText, Search, Download, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, MoreHorizontal, Loader2, FolderDown, RotateCcw } from 'lucide-react';
+import { Edit, Trash2, FileText, Search, Download, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, MoreHorizontal, Loader2, FolderDown, RotateCcw, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { workspacePath } from '@/lib/workspace-nav';
 import { divisionLabels, fundLabels, activeFunds, closedFunds, Division, Fund } from '@/lib/types';
 import { PdfThumbnail } from '@/components/shared/PdfThumbnail';
 import { downloadFilesSequentially, sanitizeFilename } from '@/lib/download-utils';
@@ -139,6 +141,8 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
   const { toast } = useToast();
   const { session } = useAuth();
   const access = useAccess();
+  // Step 116: the roles that may open Upload Report see its button here.
+  const canUpload = access.canView('reports-upload');
   // "Are you sure?" in the workspace's own window, with the words the
   // browser's box used to carry (Step 98).
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirm();
@@ -734,6 +738,14 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
         title="Report Archive"
         description="Every published report, searchable and downloadable."
         actions={<>
+          {/* Step 116: Upload Report is opened from here, no longer from the menu. */}
+          {canUpload && (
+            <Button asChild className="font-body h-11 lg:h-10" data-upload-report>
+              <Link to={workspacePath('reports', 'reports-upload')}>
+                <Upload className="h-4 w-4 mr-2" aria-hidden="true" />Upload report
+              </Link>
+            </Button>
+          )}
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -1094,7 +1106,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
       {files.length === 0 ? (
         <div className="py-12 text-center border border-separator">
           <p className="font-body text-muted-foreground">
-            No archive files yet. Click "Add File" to upload one.
+            {canUpload ? 'No reports yet. Upload report, at the top of the page, adds the first.' : 'No reports yet.'}
           </p>
         </div>
       ) : filteredFiles.length === 0 ? (

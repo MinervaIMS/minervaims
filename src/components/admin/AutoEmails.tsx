@@ -195,7 +195,7 @@ export default function AutoEmails({ view = 'catalogue' }: { view?: 'catalogue' 
       <div data-tour="emails-templates">
         <WorkspacePageHeader
           title="Automatic Emails"
-          description="Every automatic email the workspace can send: what sends it, to whom and when. What each one sent is in Settings, Sent Emails."
+          description="Every automatic email the workspace can send: what sends it, to whom and when. What each one sent is in the Sent Emails tab."
         />
 
         <div className="mb-4 max-w-sm">

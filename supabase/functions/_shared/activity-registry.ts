@@ -389,6 +389,9 @@ export const CLIENT_WRITE_TABLES: Record<string, Place & { label: string }> = {
 export const CLIENT_WRITE_RPCS: Record<string, string> = {
   claim_member_account: 'members',
   log_activity: '(writes the log itself)',
+  // Step 116: a member scratching a partner company's code (My Profile,
+  // Membership); recorded by the trigger on member_benefit_reveals.
+  reveal_member_benefit: 'member_benefit_reveals',
 };
 
 /** Database functions the workspace calls directly that only READ. */
@@ -405,6 +408,8 @@ export const CLIENT_READ_RPCS: string[] = [
   'my_roster_history', 'my_report_projects',
   // Step 105: an alumnus's company, role and division for an alumni call.
   'alumni_call_prefill',
+  // Step 116: an alumnus's last role in the Society, for a testimonial.
+  'alumni_last_role',
 ];
 
 /** Files the workspace uploads straight to storage, and what records them. */

@@ -23,6 +23,19 @@ import { loadPdfJs } from '@/lib/pdfjs';
 // A cover that fails to render is simply absent. The card draws with
 // whatever came back and never shows a placeholder standing in for a
 // document that does not exist.
+//
+// STEP 116: "SOMETIMES THE REPORTS DO NOT LOAD". Each cover is drawn from
+// the whole PDF, and the card used only what was ready when the 1.6 s
+// backstop fired, for the rest of the visit, with nothing kept between
+// visits: on a slow connection the columns showed two covers, or one
+// repeated, or none, and every visit started again from nothing. Now:
+//   * every drawn cover is kept on this device (a small WebP, about
+//     10 kB, in localStorage, the newest 24), so a later visit shows the
+//     covers at once, before anything is fetched;
+//   * a cover that is still on its way when the backstop fires is not
+//     dropped: the list is published again once it is complete, and the
+//     card takes the fuller list with its usual fade (ReportColumns);
+//   * a cover whose PDF fails to arrive is asked for once more.
 // =====================================================================
 
 /** Width in device pixels. Small: these are thumbnails behind a number. */
@@ -46,6 +59,36 @@ const CAP_MS = 1600;
 const CONCURRENCY = 3;
 
 const cache = new Map<string, string>();
+
+// Step 116: the covers kept on this device, between visits. A convenience
+// only: anything that fails here (private browsing, a full store) is
+// simply not kept, and the covers are drawn as before.
+const STORE_KEY = 'mims-report-covers:v1';
+const STORE_MAX = 24;
+type Stored = { url: string; data: string }[];
+function readStore(): Stored {
+  try {
+    const raw = window.localStorage.getItem(STORE_KEY);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list) ? (list as Stored).filter((x) => x && typeof x.url === 'string' && typeof x.data === 'string' && x.data.startsWith('data:image/')) : [];
+  } catch {
+    return [];
+  }
+}
+function keep(url: string, data: string) {
+  try {
+    const list = readStore().filter((x) => x.url !== url);
+    list.unshift({ url, data });
+    window.localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, STORE_MAX)));
+  } catch { /* not kept: drawn again next time */ }
+}
+let restored = false;
+/** The kept covers, put back in the session cache once. */
+function restore() {
+  if (restored || typeof window === 'undefined') return;
+  restored = true;
+  for (const { url, data } of readStore()) if (!cache.has(url)) cache.set(url, data);
+}
 
 const NONE: string[] = [];
 
@@ -77,6 +120,7 @@ const NONE: string[] = [];
 export function useReportCovers(urls: string[] | null): { covers: string[]; ready: boolean } {
   const key = (urls ?? []).join('|');
   const [done, setDone] = useState<{ key: string; covers: string[] } | null>(null);
+  restore();
 
   // A SECOND VISIT COSTS NOTHING, and costs no render either: everything
   // already drawn in this session is in the module cache, so the answer is
@@ -120,7 +164,7 @@ export function useReportCovers(urls: string[] | null): { covers: string[]; read
       // results still land in the archive's own order.
       const drawn: (string | null)[] = new Array(urls.length).fill(null);
       let next = 0;
-      const draw = async (url: string): Promise<string | null> => {
+      const draw = async (url: string, attempt = 1): Promise<string | null> => {
         const hit = cache.get(url);
         if (hit) return hit;
         try {
@@ -134,12 +178,21 @@ export function useReportCovers(urls: string[] | null): { covers: string[]; read
           canvas.height = Math.max(1, Math.floor(viewport.height));
           const ctx = canvas.getContext('2d');
           if (!ctx) return null;
+          // A white ground under the page, as on paper: WebP and JPEG
+          // have no transparency to fall back on.
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport }).promise;
-          const data = canvas.toDataURL('image/png');
+          // Small enough to keep on the device (Step 116).
+          let data = canvas.toDataURL('image/webp', 0.82);
+          if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', 0.82);
           cache.set(url, data);
+          keep(url, data);
           return data;
         } catch {
-          // A cover that cannot be drawn is left out, never faked.
+          // Asked for once more (a dropped connection), then left out,
+          // never faked.
+          if (attempt < 2 && active) return draw(url, attempt + 1);
           return null;
         }
       };

@@ -98,9 +98,25 @@ export function HelpDot({ page, topic, className = '' }: { page: string; topic?:
  * Uses the association's circular accent treatment with a distinctive ring
  * border, stays visible while the panel is open, and toggles it.
  */
+let helpButtons = 0;
+
 export function PageHelpButton({ page }: { page: string }) {
   const { openHelp, closeHelp, state } = useHelp();
-  if (!hasGuide(page)) return null;
+  const shown = hasGuide(page);
+  // Step 116: the page has a help button, so the phone's dock ends short
+  // of it (index.css, html[data-ws-help] .ws-dock); without one the dock
+  // runs to the right edge. Counted, in case two are ever mounted at once.
+  useEffect(() => {
+    if (!shown) return undefined;
+    const root = document.documentElement;
+    helpButtons += 1;
+    root.setAttribute('data-ws-help', '');
+    return () => {
+      helpButtons = Math.max(0, helpButtons - 1);
+      if (helpButtons === 0) root.removeAttribute('data-ws-help');
+    };
+  }, [shown]);
+  if (!shown) return null;
   const isOpen = !!state;
   return (
     <button

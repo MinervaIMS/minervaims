@@ -154,6 +154,9 @@ export const MOBILE_FULL_SUBSECTIONS = new Set<string>([
   'ops-newsletter', 'ops-auto-emails', 'welcome',
   // Step 110: Settings, Sent Emails (the register, from Automatic Emails).
   'settings-sent-emails',
+  // Step 116: Settings > Emails, the page that holds the three tabs above
+  // (Automatic Emails, Sent Emails, Newsletter Subscribers), each already full.
+  'settings-emails',
   // Website > Partnerships (Step 105), built with the kit and checked at
   // 360 and 390 pixels for the roles that manage it.
   'website-partnerships',

@@ -1232,6 +1232,15 @@ html.ws-active body::after { content: none !important; display: none !important;
    fixed full-screen shell that scrolls internally, so the document itself
    never needs a scrollbar: lock it away and neutralise the injected padding. */
 html.ws-active { overflow: hidden; }
+/* Step 116: and no room kept for that scrollbar either. The site keeps a
+   scrollbar's width free on every page (`scrollbar-gutter: stable` on
+   <html>, top of this file) so a page does not shift when a dialog opens;
+   on the computer workspace, whose document never scrolls, the room stayed
+   empty: a white column down the right of the screen, beside the pane's
+   own scrollbar, wherever scrollbars are always shown (Safari with a
+   mouse, Windows). The phone workspace scrolls as the document (Step 113)
+   and keeps the rule. */
+html.ws-active:not([data-ws-mobile]) { scrollbar-gutter: auto; }
 html.ws-active body {
   overflow: hidden !important;
   padding-right: 0 !important;
@@ -1253,8 +1262,13 @@ html.ws-active body {
 /* Workspace communicates reliability: non-interactive panels/cards are STATIC.
    Only buttons, links, table rows and form controls may react to hover — so we
    strip any hover transform/scale/translate from everything else (hover shadows
-   are already removed above). */
-.ws-flat *:not(button):not(a):not(tr):not([role='button']):not([role='menuitem']):not([role='option']):not([role='combobox']):not([role='tab']):not(input):not(select):not(textarea):not(label):not(summary):hover {
+   are already removed above).
+   Step 116: never an element whose transform is part of how it is drawn,
+   set inline (`style="transform: ..."`) or as an SVG attribute: the
+   Applicant Preview's screen is drawn smaller with an inline scale, and
+   hovering it took the scale away, so the page jumped to full size inside
+   the device. A decorative hover effect always comes from a class. */
+.ws-flat *:not(button):not(a):not(tr):not([role='button']):not([role='menuitem']):not([role='option']):not([role='combobox']):not([role='tab']):not(input):not(select):not(textarea):not(label):not(summary):not([style*='transform']):not([transform]):hover {
   transform: none !important;
 }
 /* Subtle, readable row highlight on long workspace tables. */
@@ -2010,6 +2024,15 @@ input[type='search']::-webkit-search-cancel-button {
     0 1px 3px hsl(0 0% 0% / 0.14);
   -webkit-backdrop-filter: saturate(1.1) blur(16px);
   backdrop-filter: saturate(1.1) blur(16px);
+  /* Step 116: as wide as the screen allows, 1.25rem from either edge... */
+  left: calc(1.25rem + env(safe-area-inset-left));
+  right: calc(1.25rem + env(safe-area-inset-right));
+}
+/* ...or, beside the help button (PageHelpButton marks the page), ending
+   0.75rem short of it: the help button's 3.25rem and its 1.25rem from the
+   edge. The dock's left margin equals the help button's right margin. */
+html[data-ws-help] .ws-dock {
+  right: calc(1.25rem + 3.25rem + 0.75rem + env(safe-area-inset-right));
 }
 /* The dock's buttons: dark on the light glass, the page being read in the
    accent and a little heavier (Step 113). */

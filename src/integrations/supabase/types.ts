@@ -3489,6 +3489,42 @@ export type Database = {
         }
         Relationships: []
       }
+      member_benefit_reveals: {
+        Row: {
+          code_hash: string
+          id: string
+          partner_id: string
+          partner_name: string | null
+          revealed_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          id?: string
+          partner_id: string
+          partner_name?: string | null
+          revealed_at?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          id?: string
+          partner_id?: string
+          partner_name?: string | null
+          revealed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_benefit_reveals_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partnerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           account_status: string
@@ -5041,6 +5077,14 @@ export type Database = {
       alumni_employer_sector: { Args: { p_company: string }; Returns: string }
       alumni_import: { Args: { p_by: string; p_rows: Json }; Returns: Json }
       alumni_join_history: { Args: { p_alumni: string }; Returns: boolean }
+      alumni_last_role: {
+        Args: { p_alumni_ids: string[] }
+        Returns: {
+          alumni_id: string
+          role_label: string
+          semester_key: string
+        }[]
+      }
       alumni_pending_list: { Args: Record<PropertyKey, never>; Returns: Json }
       archive_default_type: { Args: { p_division: string }; Returns: string }
       archive_slugify: {
@@ -5540,6 +5584,10 @@ export type Database = {
       resolve_report_authors: {
         Args: { p_authors: Json; p_people: Json }
         Returns: Json
+      }
+      reveal_member_benefit: {
+        Args: { p_partner_id: string }
+        Returns: boolean
       }
       role_to_team_position: {
         Args: {

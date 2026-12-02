@@ -108,13 +108,20 @@ const SECONDS_PER_COVER = [5.8, 7.6];
  * THE COVER LIST IS LATCHED at the first render that has one. The loader
  * waits for the covers, but it also gives up after a cap, so a slow PDF
  * could arrive after the page had opened and replace the stack under a
- * running animation. What arrives late is used on the next visit.
+ * running animation.
+ *
+ * Step 116: a FULLER list replaces it, once it is complete. Keeping the
+ * first one for the whole visit left the card with the two covers that
+ * happened to be ready (or one, repeated in both columns) whenever the
+ * PDFs were slow: "sometimes the reports do not load". The columns are
+ * built again from the fuller list and fade in with the same 420 ms fade,
+ * so the reader sees more covers arriving, never a jump.
  */
 export const ReportColumns = memo(function ReportColumns({ covers, paused }: {
   covers: string[]; paused: boolean;
 }) {
   const latched = useRef<string[] | null>(null);
-  if (latched.current === null && covers.length > 0) latched.current = covers;
+  if (covers.length > (latched.current?.length ?? 0)) latched.current = covers;
   const list = latched.current;
 
   const columns = useMemo(() => {
@@ -129,6 +136,8 @@ export const ReportColumns = memo(function ReportColumns({ covers, paused }: {
 
   return (
     <div
+      // A new key for a fuller list: the columns start again, faded in.
+      key={list?.length ?? 0}
       className={`absolute inset-y-0 -left-1 -right-5 flex items-stretch justify-center gap-2 ${paused ? 'dash-paused' : ''}`}
       // A SHORT FADE, ALWAYS. On the ordinary path the covers are ready
       // before the loader lifts and this is imperceptible; on the rare

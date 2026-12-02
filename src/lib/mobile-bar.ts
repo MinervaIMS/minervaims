@@ -15,7 +15,15 @@
 // and the three that stay are the ones a member opens to do something
 // (their own record, their events, finding a page). Four buttons are also
 // wider targets than five on a 360 pixel screen.
-//   Applicants  Status · Interview, Phone Call or Offer · Profile · FAQs
+//   Applicants  Menu · Profile · Status · FAQs, or, once a stage opens,
+//               Menu · Profile · Status · Interview, Phone Call or Offer
+//
+// Step 116: THE APPLICANT'S DOCK STARTS WITH MENU, as a member's does, and
+// always has four buttons. Its last is FAQs until the applicant is invited
+// to a stage; from then it is their latest stage page instead (the
+// Interview, then the Phone Call, then the Offer), and FAQs, like the
+// earlier stage pages, stays one tap away in the Menu and in the chips at
+// the top. Search stays at the top of the applicant's screen.
 //
 // An applicant's second button is the latest of their stage pages that
 // exists for them now: Offer once an offer is sent, else Phone Call once
@@ -58,14 +66,15 @@ const STAGE_PAGES = ['applications-offer', 'applications-call', 'applications-in
 
 /** The bar for an applicant: only the pages their stage has opened. */
 export function applicantBar(nav: BarNavSection[]): BarItem[] {
-  const items: BarItem[] = [];
+  const items: BarItem[] = [{ kind: 'menu', id: 'menu', label: 'Menu' }];
   const application = nav.find((s) => s.key === 'applications');
   const subs = application?.subItems ?? [];
+  if (nav.some((s) => s.key === 'my-role')) items.push(page('my-role', 'Profile', 'my-role', null));
   if (subs.some((si) => si.key === 'applications-status')) items.push(page('applications-status', 'Status', 'applications', 'applications-status'));
+  // The last button: the latest stage page once one is open, else FAQs.
   const stage = STAGE_PAGES.map((k) => subs.find((si) => si.key === k)).find(Boolean);
   if (stage) items.push(page(stage.key, stage.label, 'applications', stage.key));
-  if (nav.some((s) => s.key === 'my-role')) items.push(page('my-role', 'Profile', 'my-role', null));
-  if (nav.some((s) => s.key === 'applications-faqs')) items.push(page('applications-faqs', 'FAQs', 'applications-faqs', null));
+  else if (nav.some((s) => s.key === 'applications-faqs')) items.push(page('applications-faqs', 'FAQs', 'applications-faqs', null));
   return items;
 }
 

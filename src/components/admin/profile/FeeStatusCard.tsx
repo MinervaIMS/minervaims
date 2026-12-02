@@ -145,11 +145,11 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
   const showHowToPay = current && (state === 'due' || state === 'overdue');
 
   return (
-    <div ref={ref} id="fee" className="scroll-mt-4">
+    <div ref={ref} id="fee" className="h-full scroll-mt-4">
       <section
         aria-labelledby="ms-fee"
         data-fee-state={state ?? undefined}
-        className={`w-full rounded-xl border border-separator bg-background p-5 sm:p-6 ${focus ? 'ring-2 ring-accent/40' : ''}`}
+        className={`h-full w-full rounded-xl border border-separator bg-background p-5 sm:p-6 ${focus ? 'ring-2 ring-accent/40' : ''}`}
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="ms-fee" className="font-serif text-xl leading-tight text-accent">Your membership fee</h2>
@@ -172,7 +172,9 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
             <>
               {/* On a wide screen the bank details sit beside the status, so
                   the card reads as a statement with its panel, not a ledger. */}
-              <div className={showHowToPay ? 'grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start' : ''}>
+              {/* Step 116: beside the certificate from xl, so the two columns
+                  wait for the widest screens. */}
+              <div className={showHowToPay ? 'grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start' : ''}>
                 <div className="min-w-0">
                   <div className="flex items-start gap-4">
                     <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${ICON[state].ring}`}>{ICON[state].icon}</span>

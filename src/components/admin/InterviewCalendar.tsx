@@ -258,7 +258,7 @@ export default function InterviewCalendar() {
   if (!division) {
     return (
       <div>
-        <WorkspacePageHeader title="Interview Calendar" description="Open and manage interview slots for your division." />
+        <WorkspacePageHeader title="Technical Interviews" description="Open and manage interview slots for your division." />
         <Card><CardContent className="py-12 text-center"><p className="font-body text-muted-foreground">No division is associated with your role.</p></CardContent></Card>
       </div>
     );
@@ -267,7 +267,7 @@ export default function InterviewCalendar() {
   return (
     <div>
       <WorkspacePageHeader
-        title="Interview Calendar"
+        title="Technical Interviews"
         // A reader with a single calendar has no tab row to tell them whose
         // it is, so the line names it. For the joint intake that matters:
         // two Heads share it, and neither's own division is its name.

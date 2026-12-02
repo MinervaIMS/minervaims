@@ -320,6 +320,9 @@ const SENTENCES: Record<string, Sentence> = {
   'table:members:create': ['Added {n} to the members register', 'Added a member to the register'],
   'table:members:update': ['Edited the member {n}', 'Edited a member'],
   'table:members:delete': ['Removed {n} from the members register', 'Removed a member from the register'],
+  // Step 116: a member scratching a partner company's code (reveal_member_benefit).
+  'table:member_benefit_reveals:create': ['Revealed the member code of {n}', 'Revealed a member code'],
+  'table:member_benefit_reveals:update': ['Revealed the new member code of {n}', 'Revealed a new member code'],
 };
 
 /** Has this action (`fn:action`, or `table:<name>:<verb>`) a sentence of its own? */

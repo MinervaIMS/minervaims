@@ -87,6 +87,8 @@ export interface MemberBenefit {
   logo_url: string | null;
   code: string | null;
   details: string | null;
+  /** Step 116: the reader has scratched this code (and it has not changed since). */
+  revealed?: boolean;
 }
 
 
@@ -118,6 +120,22 @@ export async function listMemberBenefits(): Promise<MemberBenefit[]> {
     return asList<MemberBenefit>(data);
   } catch {
     return [];
+  }
+}
+
+/**
+ * Step 116: the member has scratched a code, remembered for them on every
+ * device. Written by reveal_member_benefit (the same people as
+ * member_benefits(), and only when something changes); false when it
+ * could not be saved, and the code stays revealed on this page anyway.
+ */
+export async function revealMemberBenefit(partnerId: string): Promise<boolean> {
+  try {
+    const { data, error } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> })
+      .rpc('reveal_member_benefit', { p_partner_id: partnerId });
+    return !error && data === true;
+  } catch {
+    return false;
   }
 }
 

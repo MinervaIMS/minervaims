@@ -176,7 +176,8 @@ export const MATRIX: Record<string, Grants> = {
   },
   // Exactly the Media & Communication Analyst's access, plus the whole of
   // Operations > Forms, which the Operations Analyst runs, and the whole of
-  // Operations > Membership Fees (Step 103).
+  // Operations > Membership Fees (Step 103); and People > Network, to read
+  // only (Step 116).
   operations_analyst: {
     'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view',
     'events-on-display': 'view', 'events-mine': 'view',
@@ -184,7 +185,7 @@ export const MATRIX: Record<string, Grants> = {
     'smm-other': 'manage', 'smm-brand': 'view', 'smm-ads': 'view',
     'events-attendance': 'manage',
     'people-members': 'view',
-    'people-alumni': 'view', 'people-rosters': 'view',
+    'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view',
     'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view',
     'ops-forms': 'manage', 'ops-fee': 'manage',
   },
@@ -243,6 +244,8 @@ const COMBINED: Record<string, string[]> = {
   'career-templates': ['career-cv', 'career-cl'],
   // Step 110: Recruiting > Application Setup, from Application Page and Form & Questions.
   'applications-setup': ['applications-website', 'applications-form'],
+  // Step 116: Settings > Emails.
+  'settings-emails': ['ops-auto-emails', 'settings-sent-emails', 'ops-newsletter'],
 };
 
 export function resolveLevel(roles: string[], resource: string): Level {

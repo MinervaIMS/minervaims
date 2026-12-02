@@ -178,8 +178,10 @@ test('17-18. Sent Emails in Settings, Automatic Emails moved there; each member\
   const website = nav.slice(nav.indexOf("key: 'website', slug: 'website'"), nav.indexOf("key: 'settings', slug: 'settings'"));
   assert.doesNotMatch(website, /ops-auto-emails/);
   const settings = nav.slice(nav.indexOf("key: 'settings', slug: 'settings'"), nav.indexOf("key: 'welcome', slug: 'how-to-use'"));
-  assert.match(settings, /key: 'ops-auto-emails', slug: 'automatic-emails'/);
-  assert.match(settings, /key: 'settings-sent-emails', slug: 'sent-emails'/);
+  // Step 116: the two are tabs of Settings, Emails, at their own addresses still.
+  assert.match(settings, /key: 'settings-emails', slug: 'emails', label: 'Emails'/);
+  assert.match(nav, /'ops-auto-emails': \{ key: 'settings-emails', tab: 'automatic', sectionKey: 'settings', slug: 'automatic-emails'/);
+  assert.match(nav, /'settings-sent-emails': \{ key: 'settings-emails', tab: 'sent', sectionKey: 'settings', slug: 'sent-emails'/);
   assert.match(nav, /\{ fromSection: 'website', slug: 'automatic-emails', sectionKey: 'settings', key: 'ops-auto-emails' \}/, 'the old address still opens it');
   assert.match(read('src/lib/access/matrix.ts'), /'settings-sent-emails': 'ops-auto-emails',/);
   assert.match(read('src/pages/MinervaWorkspace.tsx'), /return <AutoEmails view="register" \/>;/);

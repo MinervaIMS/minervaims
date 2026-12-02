@@ -6,7 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, X, Loader2, Upload, Globe, Info } from 'lucide-react';
+import { Plus, X, Loader2, Upload, Globe, Info, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { workspacePath } from '@/lib/workspace-nav';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { logActivity } from '@/lib/activity-log';
@@ -179,7 +181,16 @@ export default function EventCreate() {
 
   return (
     <div>
-      <WorkspacePageHeader title="Create Event" description="Set up a new event, choose who can register and whether it appears on the website." />
+      <WorkspacePageHeader
+        title="Create Event"
+        description="Set up a new event, choose who can register and whether it appears on the website."
+        actions={
+          // Step 116: opened from the Event Archive's New event button.
+          <Button asChild variant="outline" className="font-body h-11 lg:h-10" data-back-to-archive>
+            <Link to={workspacePath('events', 'events-archive')}><ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />Back to the Event Archive</Link>
+          </Button>
+        }
+      />
 
       {/* `ws-form-touch`: on a phone every field and button here is 44 px
           tall (index.css). The fields, their labels and their order are as

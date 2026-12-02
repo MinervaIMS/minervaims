@@ -50,6 +50,15 @@ export type SubItem = {
   label: string;
   /** Permission predicate. If omitted, always available to anyone with hasAnyAccess. */
   allowed?: (p: Permissions) => boolean;
+  /**
+   * Step 116: a page reached from a button on another page rather than from
+   * the menu (Upload Report from the Report Archive, Create Event from the
+   * Event Archive). It keeps its address, its permission and its help; the
+   * menus leave it out and mark `parent` as the page being read.
+   */
+  hidden?: boolean;
+  /** The menu entry marked while a hidden page is open. */
+  parent?: string;
 };
 
 export type NavSection = {
@@ -127,11 +136,13 @@ export const NAV: NavSection[] = [
   {
     key: 'reports', slug: 'reports', label: 'Reports', Icon: FileBarChart2,
     subItems: [
-      { key: 'reports-upload', slug: 'upload', label: 'Upload Report', allowed: (p) => p.can('reports-upload') },
+      // Step 116: the archive first; Upload Report is its "Upload report"
+      // button (a page of its own, out of the menu), and Division Pages
+      // moved to Website, with the rest of what the website shows.
       { key: 'reports-archive', slug: 'archive', label: 'Report Archive', allowed: (p) => p.can('reports-archive') },
       { key: 'reports-templates', slug: 'templates', label: 'Templates & Repositories', allowed: (p) => p.can('reports-templates') },
       { key: 'reports-funds', slug: 'fund-performances', label: 'Fund Performances', allowed: (p) => p.can('reports-funds') },
-      { key: 'reports-divisions', slug: 'division-pages', label: 'Division Pages', allowed: (p) => p.can('reports-divisions') },
+      { key: 'reports-upload', slug: 'upload', label: 'Upload Report', allowed: (p) => p.can('reports-upload'), hidden: true, parent: 'reports-archive' },
     ],
   },
   {
@@ -145,9 +156,12 @@ export const NAV: NavSection[] = [
       // Questions, now one page of two tabs: see MERGED_SUBSECTIONS) after
       // the offers; Applicant Preview last.
       { key: 'applications-screening', slug: 'screening', label: 'Candidates Screening', allowed: (p) => p.can('applications-screening') },
-      { key: 'applications-interview-calendar', slug: 'interview-calendar', label: 'Interview Calendar', allowed: (p) => p.can('applications-interview-calendar') },
+      // Step 116: Interview Calendar is Technical Interviews and Phone Calls
+      // is Phone Interviews (their keys, and so their permissions, are
+      // unchanged; the old addresses open them: RENAMED_PAGES).
+      { key: 'applications-interview-calendar', slug: 'technical-interviews', label: 'Technical Interviews', allowed: (p) => p.can('applications-interview-calendar') },
       // Step 97: the call with the President or the Vice President, after the interview.
-      { key: 'applications-calls', slug: 'phone-calls', label: 'Phone Calls', allowed: (p) => p.can('applications-calls') },
+      { key: 'applications-calls', slug: 'phone-interviews', label: 'Phone Interviews', allowed: (p) => p.can('applications-calls') },
       { key: 'applications-joiners', slug: 'offers', label: 'Offers', allowed: (p) => p.can('applications-joiners') },
       { key: 'applications-setup', slug: 'application-setup', label: 'Application Setup', allowed: (p) => p.can('applications-setup') },
       // Step 106: what an applicant sees and receives, with a sample
@@ -160,12 +174,13 @@ export const NAV: NavSection[] = [
     key: 'events', slug: 'events', label: 'Events', Icon: Presentation,
     subItems: [
       { key: 'events-mine', slug: 'my-events', label: 'My Events', allowed: (p) => p.can('events-mine') },
-      // Alumni calls are created here (Step 91): whoever plans them sees the page, on that one type.
-      { key: 'events-create', slug: 'create', label: 'Create Event', allowed: (p) => p.can('events-create') || p.can('events-alumni-calls', 'manage') },
       { key: 'events-forms', slug: 'registration-forms', label: 'Registration Forms', allowed: (p) => p.can('events-forms') },
       { key: 'events-attendance', slug: 'attendance', label: 'Attendance', allowed: (p) => p.can('events-attendance') },
       { key: 'events-archive', slug: 'archive', label: 'Event Archive', allowed: (p) => p.can('events-archive') },
       { key: 'events-on-display', slug: 'association-on-display', label: 'Association On Display', allowed: (p) => p.can('events-on-display') },
+      // Alumni calls are created here (Step 91): whoever plans them sees the page, on that one type.
+      // Step 116: opened from the Event Archive's "New event" button, out of the menu.
+      { key: 'events-create', slug: 'create', label: 'Create Event', allowed: (p) => p.can('events-create') || p.can('events-alumni-calls', 'manage'), hidden: true, parent: 'events-archive' },
     ],
   },
   {
@@ -175,7 +190,7 @@ export const NAV: NavSection[] = [
       { key: 'people-rosters', slug: 'time-machine', label: 'Time Machine', allowed: (p) => p.can('people-rosters') },
       { key: 'people-network', slug: 'network', label: 'Network', allowed: (p) => p.can('people-network') },
       { key: 'people-alumni', slug: 'alumni', label: 'Alumni', allowed: (p) => p.can('people-alumni') },
-      { key: 'people-invites', slug: 'invites', label: 'Invites', allowed: (p) => p.can('people-invites') },
+      // Step 116: Invites moved to Settings, beside Users (MOVED_PAGES).
     ],
   },
   {
@@ -205,13 +220,15 @@ export const NAV: NavSection[] = [
     key: 'website', slug: 'website', label: 'Website', Icon: LayoutTemplate,
     subItems: [
       { key: 'website-pages', slug: 'pages', label: 'Pages', allowed: (p) => p.can('website-pages') },
+      // Step 116: from Reports; its key and permission are unchanged.
+      { key: 'reports-divisions', slug: 'division-pages', label: 'Division Pages', allowed: (p) => p.can('reports-divisions') },
       { key: 'website-readings', slug: 'readings', label: 'Readings', allowed: (p) => p.can('website-readings') },
       { key: 'website-testimonials', slug: 'testimonials', label: 'Testimonials', allowed: (p) => p.can('website-testimonials') },
       // Step 105: the agreements with other student associations.
       { key: 'website-partnerships', slug: 'partnerships', label: 'Partnerships', allowed: (p) => p.can('website-partnerships') },
       { key: 'website-history', slug: 'history', label: 'History', allowed: (p) => p.can('website-history') },
       { key: 'website-faqs', slug: 'faqs', label: 'FAQs', allowed: (p) => p.can('website-faqs') },
-      { key: 'ops-newsletter', slug: 'newsletter', label: 'Newsletter', allowed: (p) => p.can('ops-newsletter') },
+      // Step 116: the newsletter's subscribers are a tab of Settings > Emails.
     ],
   },
 
@@ -219,13 +236,15 @@ export const NAV: NavSection[] = [
     key: 'settings', slug: 'settings', label: 'Settings', Icon: SettingsIcon,
     subItems: [
       { key: 'settings-users', slug: 'users', label: 'Users', allowed: (p) => p.can('settings-users') },
+      // Step 116: from People; adding a person's account belongs with Users.
+      { key: 'people-invites', slug: 'invites', label: 'Invites', allowed: (p) => p.can('people-invites') },
       { key: 'settings-roles', slug: 'role-permissions', label: 'Role Permissions', allowed: (p) => p.can('settings-roles') },
       { key: 'settings-activity', slug: 'activity-log', label: 'Activity Log', allowed: (p) => p.can('settings-activity') },
-      // Step 110: Automatic Emails moved here from Website (its key is
-      // unchanged), and the register of what they sent is a page of its
-      // own, which shares its permission (SHARED_RESOURCES).
-      { key: 'ops-auto-emails', slug: 'automatic-emails', label: 'Automatic Emails', allowed: (p) => p.can('ops-auto-emails') },
-      { key: 'settings-sent-emails', slug: 'sent-emails', label: 'Sent Emails', allowed: (p) => p.can('settings-sent-emails') },
+      // Step 116: ONE page for the emails, in three tabs: Automatic Emails
+      // (Step 110, from Website), Sent Emails (Step 110) and Newsletter
+      // Subscribers (the Newsletter page, from Website). Each tab keeps its
+      // own key and permission (MERGED_SUBSECTIONS, COMBINED_RESOURCES).
+      { key: 'settings-emails', slug: 'emails', label: 'Emails', allowed: (p) => p.can('settings-emails') },
       { key: 'settings-certificates', slug: 'certificates', label: 'Certificates', allowed: (p) => p.can('settings-certificates') },
       // Step 97: the one-association declaration and the semester commitment.
       { key: 'settings-declarations', slug: 'declarations', label: 'Declarations', allowed: (p) => p.can('settings-declarations') },
@@ -270,6 +289,12 @@ export const MERGED_SUBSECTIONS: Record<string, MergedSubsection> = {
   // Recruiting > Application Setup; their old addresses open their tab.
   'applications-website': { key: 'applications-setup', tab: 'dates-and-divisions', sectionKey: 'applications', slug: 'application-page', label: 'Dates and divisions' },
   'applications-form': { key: 'applications-setup', tab: 'questions', sectionKey: 'applications', slug: 'form', label: 'Division questions' },
+  // Step 116: Settings > Emails, three tabs. Their old addresses open their
+  // tab: Settings' own two here, the Newsletter's (in Website) through
+  // MOVED_PAGES.
+  'ops-auto-emails': { key: 'settings-emails', tab: 'automatic', sectionKey: 'settings', slug: 'automatic-emails', label: 'Automatic Emails' },
+  'settings-sent-emails': { key: 'settings-emails', tab: 'sent', sectionKey: 'settings', slug: 'sent-emails', label: 'Sent Emails' },
+  'ops-newsletter': { key: 'settings-emails', tab: 'subscribers', sectionKey: 'settings', slug: 'newsletter-subscribers', label: 'Newsletter Subscribers' },
 };
 
 /**
@@ -293,6 +318,9 @@ const RENAMED_PAGES: { sectionKey: string; slug: string; key: string; query?: st
   { sectionKey: 'settings', slug: 'mobile-view', key: 'settings-roles' },
   // Rosters became the Time Machine (Step 94B); its key is unchanged.
   { sectionKey: 'people', slug: 'rosters', key: 'people-rosters' },
+  // Step 116: Interview Calendar and Phone Calls, renamed.
+  { sectionKey: 'applications', slug: 'interview-calendar', key: 'applications-interview-calendar' },
+  { sectionKey: 'applications', slug: 'phone-calls', key: 'applications-calls' },
 ];
 
 /**
@@ -301,7 +329,28 @@ const RENAMED_PAGES: { sectionKey: string; slug: string; key: string; query?: st
  */
 const MOVED_PAGES: { fromSection: string; slug: string; sectionKey: string; key: string }[] = [
   { fromSection: 'website', slug: 'automatic-emails', sectionKey: 'settings', key: 'ops-auto-emails' },
+  // Step 116.
+  { fromSection: 'website', slug: 'newsletter', sectionKey: 'settings', key: 'ops-newsletter' },
+  { fromSection: 'people', slug: 'invites', sectionKey: 'settings', key: 'people-invites' },
+  { fromSection: 'reports', slug: 'division-pages', sectionKey: 'website', key: 'reports-divisions' },
 ];
+
+type MenuEntry = { key: string; hidden?: boolean; parent?: string };
+
+/** Step 116: the entries a menu shows (a hidden page is opened from a button). */
+export function menuItems<T extends MenuEntry>(section: { subItems: T[] } | null | undefined): T[] {
+  return (section?.subItems ?? []).filter((si) => !si.hidden);
+}
+
+/**
+ * Is this menu entry the page being read? A hidden page marks the entry
+ * it is opened from (Upload Report marks Report Archive).
+ */
+export function isMenuItemActive(section: { subItems: MenuEntry[] } | null | undefined, item: MenuEntry, activeSubKey: string | null): boolean {
+  if (item.key === activeSubKey) return true;
+  const open = section?.subItems.find((si) => si.key === activeSubKey);
+  return !!open?.hidden && open.parent === item.key;
+}
 
 /** The tabs of a merged page, in order: `{ tab, resource }`. */
 export function tabsOf(pageKey: string): { tab: string; resource: string; label: string }[] {
@@ -435,6 +484,13 @@ for (const s of ALL_SECTIONS) for (const si of s.subItems) if (!SECTION_BY_SUB_K
 export function workspacePath(sectionKey: string, subKey?: string | null): string {
   const merged = subKey ? MERGED_SUBSECTIONS[subKey] : undefined;
   if (merged) return `${workspacePath(merged.sectionKey, merged.key)}?tab=${merged.tab}`;
+  // Step 116: a page that moved section is found where it is now, whatever
+  // section a caller names (Invites, now in Settings; Division Pages, now
+  // in Website).
+  const owner = subKey ? SECTION_BY_SUB_KEY.get(subKey) : undefined;
+  if (owner && owner.key !== sectionKey && !SECTION_BY_KEY.get(sectionKey)?.subItems.some((si) => si.key === subKey)) {
+    return workspacePath(owner.key, subKey);
+  }
   const section = SECTION_BY_KEY.get(sectionKey);
   const sectionSlug = section?.slug ?? sectionKey;
   if (!subKey) return `${WORKSPACE_BASE}/${sectionSlug}`;
@@ -514,6 +570,13 @@ export function resolveWorkspaceTarget(
   const moved = MOVED_PAGES.find((m) => m.fromSection === sectionSlug && m.slug === subSlug);
   if (moved) {
     const home = visibleNav.find((s) => s.key === moved.sectionKey);
+    // Step 116: a page that moved AND became a tab opens on its tab.
+    const asTab = MERGED_SUBSECTIONS[moved.key];
+    if (asTab) {
+      const page = home?.subItems.find((si) => si.key === asTab.key);
+      if (home && page) return { status: 'ok', sectionKey: home.key, subKey: page.key, tab: asTab.tab };
+      return { status: 'forbidden', label: asTab.label };
+    }
     const page = home?.subItems.find((si) => si.key === moved.key);
     if (home && page) return { status: 'ok', sectionKey: home.key, subKey: page.key };
     const label = ALL_SECTIONS.find((s) => s.key === moved.sectionKey)?.subItems.find((si) => si.key === moved.key)?.label ?? subSlug ?? '';

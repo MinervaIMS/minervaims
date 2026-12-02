@@ -362,7 +362,7 @@ export default function EventForms() {
       <WorkspacePageHeader title="Registration Forms" description="Open or close each event's form, choose who can register and how many places there are, and follow the reminders members receive and the thank-you guests receive after attending." />
 
       {loading ? <WorkspaceLoader /> : ordered.length === 0 ? (
-        <Card><CardContent className="py-12 text-center"><p className="font-body text-muted-foreground">No events yet. Create one in Events → Create Event.</p></CardContent></Card>
+        <Card><CardContent className="py-12 text-center"><p className="font-body text-muted-foreground">No events yet. Create one in Events, Event Archive, with New event.</p></CardContent></Card>
       ) : (
         <div className="space-y-6 font-body">
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -378,7 +378,7 @@ export default function EventForms() {
           <section className="space-y-3" aria-labelledby="forms-upcoming">
             <h2 id="forms-upcoming" className="font-serif text-lg text-accent">Coming up <span className="font-body text-sm text-muted-foreground">({upcoming.length})</span></h2>
             {upcoming.length === 0
-              ? <p className="text-sm text-muted-foreground border border-separator px-4 py-6 text-center">{q || openOnly ? 'No upcoming event matches.' : 'No upcoming events. Create one in Events → Create Event.'}</p>
+              ? <p className="text-sm text-muted-foreground border border-separator px-4 py-6 text-center">{q || openOnly ? 'No upcoming event matches.' : 'No upcoming events. Create one in Events, Event Archive, with New event.'}</p>
               : upcoming.map(renderRow)}
           </section>
 

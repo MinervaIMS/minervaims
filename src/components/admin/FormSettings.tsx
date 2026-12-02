@@ -67,13 +67,16 @@ export function useDivisionQuestions(enabled = true) {
     })();
   }, [enabled, toast]);
 
-  const saveQuestion = async (division: OrgDivision) => {
+  /** Saves one division's question; true once it is saved (Step 116: the editor then folds away). */
+  const saveQuestion = async (division: OrgDivision): Promise<boolean> => {
     setSavingQ(division);
     try {
       await setDivisionQuestion(session, division, questions[division] ?? '');
       toast({ title: `${divisionLabels[division]} question saved`, description: 'It now appears on the public Join page and in the application form.' });
+      return true;
     } catch (e) {
       toast({ title: 'Could not save', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+      return false;
     } finally { setSavingQ(null); }
   };
 

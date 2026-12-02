@@ -117,8 +117,8 @@ export default function NewsletterManagement() {
   return (
     <div>
       <WorkspacePageHeader
-        title="Newsletter"
-        description="Subscribers to the public newsletter."
+        title="Newsletter Subscribers"
+        description="The people who subscribed to the newsletter on the website: search them, download them as a CSV, or remove one."
         actions={
           <AlertDialog>
             <AlertDialogTrigger asChild>

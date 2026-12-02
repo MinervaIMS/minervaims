@@ -78,9 +78,10 @@ test('the phone: a floating dock that takes less room, and the globe alone', () 
   // (scripts/step113.test.mjs holds the rest).
   // Step 114: on the left, 3.25rem high, 0.75rem up, beside the help button.
   // Step 115: centred in the room left of the button, round-ended
-  // (scripts/step115.test.mjs).
+  // (scripts/step115.test.mjs). Step 116: as wide as the screen allows,
+  // its edges in index.css (scripts/step116.test.mjs).
   assert.match(shell, /className="ws-dock fixed z-40 flex items-stretch"/);
-  assert.match(shell, /height: '3\.25rem',\s+left: 'calc\(env\(safe-area-inset-left\) \+ \(100% - 4\.5rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\) - var\(--ws-dock-w\)\) \/ 2\)',\s+width: 'var\(--ws-dock-w\)',\s+bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.75rem\)',/);
+  assert.match(shell, /height: '3\.25rem',\s+bottom: 'calc\(env\(safe-area-inset-bottom\) \+ 0\.75rem\)',/);
   assert.match(shell, /\['--ws-dock-space' as string\]: bar\.length \? 'calc\(4rem \+ env\(safe-area-inset-bottom\)\)' : '0px'/);
   assert.match(shell, /\['--ws-bar-h' as string\]: bar\.length \? '4rem' : '0rem'/, 'the help button stays above it');
   const css = read('src/index.css');

@@ -179,12 +179,12 @@ export default function PhoneCalls() {
     setOutcome(''); setNotes('');
   };
 
-  if (loading && !data) return <div><WorkspacePageHeader title="Phone Calls" description="The call with the President or the Vice President, after the interview and before the offer." /><WorkspaceLoader /></div>;
+  if (loading && !data) return <div><WorkspacePageHeader title="Phone Interviews" description="The call with the President or the Vice President, after the interview and before the offer." /><WorkspaceLoader /></div>;
 
   return (
     <div className="font-body">
       <WorkspacePageHeader
-        title="Phone Calls"
+        title="Phone Interviews"
         description="The call with the President or the Vice President, after the division's interview and before the offer. It is about the Society as a whole, not about markets."
       />
 

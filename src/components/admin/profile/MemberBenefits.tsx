@@ -1,9 +1,8 @@
 import { useEffect, useId, useState } from 'react';
-import { Check, ChevronDown, Copy, ExternalLink, Gift } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
-import { listMemberBenefits, type MemberBenefit } from '@/lib/partnerships-api';
+import { ChevronDown, ExternalLink, Gift } from 'lucide-react';
+import { listMemberBenefits, revealMemberBenefit, type MemberBenefit } from '@/lib/partnerships-api';
 import { ProfileCard } from '@/components/admin/profile/profile-ui';
+import { ScratchCode } from '@/components/admin/profile/ScratchCode';
 
 // =====================================================================
 // MEMBER EXCLUSIVE BENEFITS (Step 114), in My Profile > Membership.
@@ -20,23 +19,15 @@ import { ProfileCard } from '@/components/admin/profile/profile-ui';
 // logo). The code and its Copy button come first; the description shows
 // its first two lines, and the rest, with how to use the code, opens on
 // "Show more".
+//
+// Step 116: each code is covered like a scratch card (ScratchCode) until
+// the member scratches it, and stays uncovered for them afterwards, on
+// every device (member_benefits() says which they have scratched).
 // =====================================================================
 
 function BenefitTile({ b }: { b: MemberBenefit }) {
-  const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const id = useId();
-  const copy = async () => {
-    if (!b.code) return;
-    try {
-      await navigator.clipboard.writeText(b.code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast({ title: 'The code could not be copied', description: 'Select it and copy it by hand.', variant: 'destructive' });
-    }
-  };
   const summary = (b.summary ?? '').trim();
   const details = (b.details ?? '').trim();
   // Worth a "Show more" only when something is hidden: instructions, or a
@@ -58,15 +49,13 @@ function BenefitTile({ b }: { b: MemberBenefit }) {
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         {b.code && (
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 select-all truncate rounded-lg border border-dashed border-accent/40 bg-accent/5 px-3 py-2 text-center font-body text-base font-semibold tracking-wider text-accent">
-              {b.code}
-            </code>
-            <Button data-ro type="button" size="sm" variant="outline" className="h-11 shrink-0 lg:h-10" onClick={() => void copy()} aria-label={`Copy the code for ${b.name}`}>
-              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
-          </div>
+          <ScratchCode
+            key={b.code}
+            code={b.code}
+            name={b.name}
+            revealed={b.revealed === true}
+            onReveal={() => { void revealMemberBenefit(b.id); }}
+          />
         )}
         {(summary || details) && (
           <div id={id} className="text-sm leading-relaxed">
@@ -115,7 +104,7 @@ export function MemberBenefits() {
   return (
     <ProfileCard title="Member exclusive benefits" headingId="ms-benefits">
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        What our partner companies offer you as a member. For you alone: please do not share the codes outside Minerva.
+        What our partner companies offer you as a member. Scratch a code to reveal it; it stays revealed for you. For you alone: please do not share the codes outside Minerva.
       </p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {benefits.map((b) => <BenefitTile key={b.id} b={b} />)}

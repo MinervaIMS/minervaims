@@ -75,10 +75,26 @@ const legacyPlace: Record<string, { section: string; subsection: string }> = {
   user_role: { section: 'Settings', subsection: 'Users' },
   fee_period: { section: 'Operations', subsection: 'Membership fees' },
 };
-const placeOf = (a: ActivityLog): { section: string; subsection: string } =>
-  a.section
+// Step 116: pages that moved or were renamed are read under their name
+// today, whenever the entry was written (the entries are never rewritten,
+// and the functions keep writing the names they were deployed with), so
+// one page's history is one filter.
+const MOVED_PLACE: Record<string, { section: string; subsection: string }> = {
+  'recruiting|interview calendar': { section: 'Recruiting', subsection: 'Technical Interviews' },
+  'recruiting|phone calls': { section: 'Recruiting', subsection: 'Phone Interviews' },
+  'people|invites': { section: 'Settings', subsection: 'Invites' },
+  'reports|division pages': { section: 'Website', subsection: 'Division Pages' },
+  'settings|automatic emails': { section: 'Settings', subsection: 'Emails' },
+  'website|automatic emails': { section: 'Settings', subsection: 'Emails' },
+  'settings|sent emails': { section: 'Settings', subsection: 'Emails' },
+  'website|newsletter': { section: 'Settings', subsection: 'Emails' },
+};
+const placeOf = (a: ActivityLog): { section: string; subsection: string } => {
+  const place = a.section
     ? { section: a.section, subsection: a.subsection ?? '' }
     : legacyPlace[a.entity_type] ?? { section: 'Workspace', subsection: a.entity_type };
+  return MOVED_PLACE[`${place.section}|${place.subsection}`.toLowerCase()] ?? place;
+};
 
 const ACTIVITIES_PER_PAGE = 25;
 

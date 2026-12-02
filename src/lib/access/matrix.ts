@@ -105,8 +105,9 @@ export const DEFAULT_MATRIX: Partial<Record<AppRole, RoleGrants>> = {
   // Exactly the Media & Communication Analyst's access, plus the whole of
   // Operations > Forms, which the Operations Analyst runs, and the whole of
   // Operations > Membership Fees (Step 103): opening a collection, marking
-  // fees paid and closing it, as the Head of Operations does.
-  operations_analyst: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'events-attendance': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'view', 'smm-ads': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view', 'ops-forms': 'manage', 'ops-fee': 'manage' },
+  // fees paid and closing it, as the Head of Operations does; and, since
+  // Step 116, People > Network, to read only (no exclusions).
+  operations_analyst: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'events-attendance': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'view', 'smm-ads': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view', 'ops-forms': 'manage', 'ops-fee': 'manage' },
   head_of_operations: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'calendar': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'smm-editorial': 'view', 'smm-brand': 'view', 'smm-ads': 'view', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'view', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
   // =================================================================
   // THE ADVISOR SEES EVERYTHING AND CHANGES NOTHING.
@@ -366,6 +367,9 @@ export const COMBINED_RESOURCES: Record<ResourceKey, ResourceKey[]> = {
   'career-templates': ['career-cv', 'career-cl'],
   // Step 110: Recruiting > Application Setup, from Application Page and Form & Questions.
   'applications-setup': ['applications-website', 'applications-form'],
+  // Step 116: Settings > Emails, from Automatic Emails, Sent Emails and the
+  // Newsletter's subscribers. Each tab keeps its own row.
+  'settings-emails': ['ops-auto-emails', 'settings-sent-emails', 'ops-newsletter'],
 };
 
 // =====================================================================

@@ -185,7 +185,7 @@ export const HOW_IT_WORKS: ManualConcept[] = [
       'Every email comes from one template, with one layout in light and dark mode and on any screen: a greeting by first name, the key facts in one block, and one button for what the reader will most likely do next. Each also goes out as plain text. A template that is switched off is never sent.',
       'Reminders follow a timetable of their own. An event reminds the people registered before it starts; an interview and a phone call remind the candidate; the membership fee reminds who has not paid every four working days while a collection is open; an incomplete profile is reminded on a Monday morning, at most twice a semester; the semester commitment is asked for once and reminded at most once.',
       'Some addresses are left out on purpose. An address that bounced is not written to again. Somebody who unsubscribed stops receiving the optional emails only (the reminders to register for an event and the thank-you after one): confirmations, entry codes, interviews, offers, forms and the fee still reach them. The same email to the same address within five minutes is sent once. Advisors are never asked for the fee.',
-      'The templates, and the register of everything sent with its outcome (Sent, Bounced, Failed, Suppressed), are in Website, Automatic Emails, for the roles that can open it. If somebody says an email never arrived, that register is where to look first: search their address. The guided tour "How emails are sent" in How To Use walks through that page.',
+      'The templates, and the register of everything sent with its outcome (Sent, Bounced, Failed, Suppressed), are in Settings, Emails, in the Automatic Emails and Sent Emails tabs, for the roles that can open them. If somebody says an email never arrived, that register is where to look first: search their address. The guided tour "How emails are sent" in How To Use walks through that page.',
     ],
   },
   {
@@ -294,7 +294,7 @@ export const COMMON_TASKS: ManualTask[] = [
     requires: 'events-alumni-calls',
     level: 'manage',
     steps: [
-      'In Events, Create Event, choose the type Alumni call (the Heads of Division and the Head of Asset Management see only this type).',
+      'In Events, Event Archive, press New event and choose the type Alumni call (the Heads of Division and the Head of Asset Management see only this type).',
       'Choose who organises it, a research division or the Board; the title follows unless you type your own.',
       'Add two to five alumni: search the alumni directory by name or company, or type somebody who is not in it and press Add by hand. Picking from the directory fills in their current position and the company on file and the role and division they held at Minerva, each marked From the records until changed (a division that no longer exists is named in the role, and the line under Former division says so); check each field and change anything out of date (the call keeps your words). Add their current position; the line under each shows how the website will introduce them.',
       'If the records are wrong, the (?) beside the alumni says where they are corrected: the company in People, Alumni (the President), the role and division at Minerva in People, Time Machine (the President or the Vice President).',
@@ -682,7 +682,7 @@ export const COMMON_TASKS: ManualTask[] = [
     requires: 'events-create',
     level: 'manage',
     steps: [
-      'In Events, Create Event choose the type Company visit, set the start and the place, switch on Collect expressions of interest, and set the places to what the host can welcome.',
+      'In Events, Event Archive, press New event, choose the type Company visit, set the start and the place, switch on Collect expressions of interest, and set the places to what the host can welcome.',
       'Check when the interest form closes: the suggestion is 11:59 pm a week before the visit, the latest that leaves time to choose and to tell everyone. It can be changed later in Events, Registration forms.',
       'Share the visit\'s page: members and alumni sign in and attach their CV. Each receives an email saying their interest has arrived.',
       'President or Vice President: in Events, Attendance choose the visit. Selection lists everyone interested with the events they attended this semester, counted as in People, Members (press the number for the list), and their company visits; mark each one Invite, Not this time or Undecided. Nothing is sent yet.',
@@ -736,7 +736,7 @@ export const COMMON_TASKS: ManualTask[] = [
     requires: 'ops-auto-emails',
     level: 'view',
     steps: [
-      'Open Settings, Sent Emails and type the person\'s address in the search box.',
+      'Open Settings, Emails, the Sent Emails tab, and type the person\'s address in the search box.',
       'Read the outcome of each email: Sent means delivered to their mail server; Bounced, Failed and Suppressed say why not.',
       'For a member, People, Members shows the same in the Emails column: press the number for the list of this semester.',
     ],
@@ -975,7 +975,7 @@ export interface GlossaryTerm { term: string; definition: string; requires?: str
 export const GLOSSARY: GlossaryTerm[] = [
   { term: 'Network of the Society', definition: 'Everyone who is or was a member, tied to the people they wrote a report with, served on a Board with or shared a division with in the same semester, to the head who interviewed them as new joiners, and to the President and the Vice-President of their semesters; analysed twice a month in People, Network (once a month in January, July and August).', requires: 'people-network' },
   { term: 'Overall position (People, Network)', definition: 'The one position of each person in the network of the Society, read from three factors together: tied to the well connected (eigenvector centrality), a bridge between groups (betweenness centrality), and a circle of their own, and reach (the coalition-building index of the conclave study). The factors explain the position; they are not rankings of their own.', requires: 'people-network' },
-  { term: 'Alumni call', definition: 'An event of its own type, created in Events, Create Event: an online or in-person meeting between members and two to five alumni, organised by a division or the Board. Its date, time and link are internal and never shown on the website.' },
+  { term: 'Alumni call', definition: 'An event of its own type, created in Events with New event on the Event Archive: an online or in-person meeting between members and two to five alumni, organised by a division or the Board. Its date, time and link are internal and never shown on the website.' },
   { term: "Minerva's Track Record", definition: "The public page /track-record (the old address /numbers leads to it), with the \"in numbers\" sections at the foot of the website pages. By topic (People, Research, Funds, Events) it gives the key figures and the tables: members and alumni in every past semester, reports by year and division, the funds' records, events and speakers by year. Every figure is computed automatically every night from the workspace records; nobody types them. On this page each figure is exact and carries a small number pointing to its definition in the notes at the foot; the \"in numbers\" sections round a figure of ten or more down to its first two digits with a plus (2,113 reads 2,100+). Visitors see the new figures from their next visit after the nightly update; the copy built into the pages for search engines and AI tools is renewed at each Publish. A company visit counts once it is an event of type Company visit; a report counts once it is published." },
   { term: 'Company visit selection', definition: 'How a company visit with a closing date gives its places: members and alumni register their interest with their CV, and the President and the Vice President choose, in Events, Attendance, on participation in the Society\'s activities and interest in the topic of the visit, never on the CV. Decisions are drafted and sent to everybody at once.' },
   { term: 'Reserve', definition: 'Somebody who asked to join a company visit and was told "not this time". If a place opens up before the visit, the President or the Vice President can offer it to them, and they are emailed at once.' },
@@ -1057,7 +1057,7 @@ export const TROUBLESHOOTING: ManualAnswer[] = [
   },
   {
     question: 'A member no longer receives the reminders to register for events.',
-    answer: 'They pressed Unsubscribe at the foot of a reminder: that stops the reminders to register and the thank-you notes after events, and nothing else. In Website, Automatic Emails the register lists those emails as Suppressed, with "Recipient unsubscribed from events emails". For now only the website administrator can undo it, on the member\'s request.',
+    answer: 'They pressed Unsubscribe at the foot of a reminder: that stops the reminders to register and the thank-you notes after events, and nothing else. In Settings, Emails, the Sent Emails tab lists those emails as Suppressed, with "Recipient unsubscribed from events emails". For now only the website administrator can undo it, on the member\'s request.',
     requires: 'ops-auto-emails',
   },
   {
@@ -1293,6 +1293,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'applications-calls': {
     detail: [
+      "Phone Interviews (Step 116; it was Phone Calls, whose address still opens it).",
       "The phone call with the President or the Vice President, after the interview and before the offer. It is about knowing the Society as a whole: the candidate is asked to come prepared to talk about why they want to join Minerva specifically, how the Society is organised (its divisions and its Board), its events and what membership involves. It is never a technical conversation about markets.",
       "Open call slots with smart planning: the day, the time you have, the length of each call (15 minutes unless you choose otherwise), the candidates per slot and the number you call from. Invite the candidates whose interview has been held; they book from their own Phone Call page within 72 hours, can move the call once up to an hour before, and are reminded 30 minutes before it.",
       "Record outcome closes the call: Pass selects the candidate for an offer, Hold keeps them waiting, Decline rejects them with the post-interview email. The notes go into the candidate's notes for every reviewer.",
@@ -1321,7 +1322,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "The menu beside the search orders the register: by role (as it has always opened), by surname, and, for the same roles, by the events attended this semester, most first or fewest first. On a computer the Events heading does the same when pressed. The choice is remembered on that device.",
       "For the Board, the Commitment column shows each member's answer to the semester commitment: Confirmed, Pending, Declined or Not asked, with a filter in its header and a column in the CSV export. Above the register, the completion by division counts who was asked, who answered and who received the one reminder.",
       "One person, one record. For the readers who see every division, Since shows the first semester the Society's records show each member, and Reports how many published reports carry their name. The name opens the person's record, the same from Members, Alumni and the Time Machine: career in Minerva semester by semester with each promotion, every report, and for alumni where they went. An internal person code keeps it together when a member becomes an alumnus; it is shown only to the President, the Vice-President and the Head of Operations.",
-      "For the roles that read Settings, Sent Emails, the Emails column beside Events counts the automatic emails each member has received since the semester began, event and fee emails included, at every address the member is known by (the register, the account, an event registration, the fee registers). The number opens the list, each email with its date, its outcome and, when it is not the register's, the address it went to; it narrows to Events, Fees, Membership or Recruiting, and Show earlier emails too reaches back before this semester.",
+      "For the roles that read the Sent Emails tab of Settings, Emails, the Emails column beside Events counts the automatic emails each member has received since the semester began, event and fee emails included, at every address the member is known by (the register, the account, an event registration, the fee registers). The number opens the list, each email with its date, its outcome and, when it is not the register's, the address it went to; it narrows to Events, Fees, Membership or Recruiting, and Show earlier emails too reaches back before this semester.",
     ],
     related: ['settings-users', 'people-alumni', 'people-rosters', 'ops-fee', 'settings-declarations'],
   },
@@ -1342,6 +1343,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'people-network': {
     detail: [
+      "Operations Analysts read the Network too (Step 116), without changing anything: leaving somebody out of it stays with the roles that manage the page.",
       "Network (Steps 111 and 112): who has been well connected in the Society, and so whom to ask, useful above all to new members and to a new Board. Everyone who is or was a member is one network of peers, with no line between members of today and of the past: two people are tied when they wrote a report together, served on the same Board of Directors, were in the same division in the same semester, or were the head and a new joiner of a division in the semester the joiner got in (the interviewer).",
       "Each shared group adds to a tie by its kind, per semester: the President and the Vice-President 1.5, a head with the President or the Vice-President 1.25, a report written together 1, two heads on the same Board 1, each analyst of Media & Operations with the President and the Vice-President 1 in a semester when the division has no head, the same division 0.5, the interviewer with a new joiner 0.5, and every member of the semester with its President 0.1 and its Vice-President 0.05. Media and Operations count as one division (the Head of Operations, the Head of Media and Communication and their analysts together). The association's own account is not a person and is never in the network. The ties add up, so people who worked together more, and for longer, are tied more strongly.",
       "Each person has one overall position, read after the study with which Bocconi researchers read the network of the 2025 conclave (Soda, Iorio and Rizzo, Social Networks, 2025) from three factors together: tied to the well connected, a bridge between groups, and a circle of their own, and reach. The factors are shown in each person's window as parts of the one position, never as rankings of their own. It is not a race and not a measure of merit.",
@@ -1415,6 +1417,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'events-create': {
     detail: [
+      "Opened with New event at the top of the Event Archive (Step 116: no longer in the menu); Back to the Event Archive returns there. Its address is unchanged.",
       "Where a new event is set up: its type, its date, its place, its description and whether registration is open.",
       "With registration on, Who can register sets the audience, as in Registration forms: Members only, Bocconi community only (members, and anybody else registering with a Bocconi address) or Public.",
       "Attach a registration form from Events, Registration forms when the event needs to ask registrants something specific. Registrations feed straight into Attendance.",
@@ -1455,6 +1458,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'reports-upload': {
     detail: [
+      "Opened with Upload report at the top of the Report Archive (Step 116: no longer in the menu); Back to the Report Archive returns there. Its address is unchanged.",
       "Where a report is published. Attach the PDF, fill in the title, the date and the division, and either publish it or save it as a draft.",
       "The page count is read from the file itself, so there is nothing to type. Publishing sends the report to the archive and to the public website at once.",
       "Division-scoped roles upload for their own division only. A Portfolio Management report can be attached to a fund; remember to type the new monthly returns in Fund performances so the public fund table matches it.",
@@ -1484,6 +1488,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'reports-divisions': {
     detail: [
+      "In Website since Step 116 (it was in Reports); its old address still opens it.",
       "What each division's public page says under How we work (the standards its reports meet, how they are reviewed, the tools and data they draw on). The page lists the division's latest published reports after it by itself.",
       "A Head edits their own division's page; the President, the Vice President and the Head of Asset Management can edit any. A part left empty is hidden on the website. Flagship work, three reports chosen by hand, was removed in Step 114, on the website and here.",
     ],
@@ -1531,6 +1536,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "Everything applicants meet before they apply, on one page in four numbered parts (Step 114; two tabs since Step 110, and before that Application Page and Form & Questions): 1 The round, when applications open and close and the semester's label; 2 Divisions and their questions, each division's switch with the written question it asks under it, locked while the round is open; 3 the One-association declaration; 4 What applicants see, with Preview the form and what the homepage and the Join page show open and closed.",
       "Each part keeps its own permission, so nobody gains or loses anything: the page opens for whoever may open either part, and a Head who edits only the question sees the questions alone, with Preview the form.",
+      "Step 116: the page opens with the four parts at a glance, each with where it stands and what can be done there; pressing one goes to it. A division's question is shown as text with Edit beside it, and opens for editing only when Edit is pressed (Save question or Cancel close it again).",
     ],
     related: ['applications-screening', 'applications-preview', 'settings-declarations'],
   },
@@ -1539,8 +1545,16 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "Every automatic email the workspace has sent: to whom, when, which email and what became of it. Search by address or email key, narrow by email, outcome and dates. It opens for the roles that open Automatic Emails.",
       "It opens on the emails sent (Step 112). Each email is also written into the register as pending while it waits in the queue, which listed every email twice: Pending and the other outcomes are one choice away under Outcome, and Clear filters comes back to the emails sent.",
       "Sent means delivered to the mail server; Bounced, Failed and Suppressed are shown in red with the reason. For a member, People, Members counts the emails received this semester.",
+      "Since Step 116 it is the Sent Emails tab of Settings, Emails; its old address opens the tab.",
     ],
     related: ['ops-auto-emails', 'people-members'],
+  },
+  'settings-emails': {
+    detail: [
+      "Everything the workspace writes to people, in three tabs (Step 116): Automatic Emails, Sent Emails and Newsletter Subscribers (which was Website, Newsletter).",
+      "Each tab keeps its own permission: the page shows a reader the tabs their role opens, at their level for each. The old addresses of the three pages open their tab.",
+    ],
+    related: ['people-members', 'settings-activity'],
   },
   'website-faqs': {
     detail: [
@@ -1554,6 +1568,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "The quotes in the homepage carousel, each linked to the alumnus who gave it.",
       "Reorder to change the sequence on the homepage. Unpublish hides one without deleting it. The alumnus's current company is read live from the alumni directory, so it never goes stale.",
+      "Step 116: picking the alumnus fills in the role label from the last role they held in the Society, as Former and the role (Former Head of Portfolio Management), marked From the records until you change it. A role you typed yourself is never replaced.",
     ],
     related: ['people-alumni', 'website-pages'],
   },
@@ -1561,6 +1576,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "The partners on the website's Partnerships page, in two groups set clearly apart (Step 114): Partner companies, whose services support the members, and Student associations, which the Society collaborates with on reports written together and events organised together. A partnership with another student association needs the prior request to the CASA Committee (Statute, Art. 26). Companies met through visits, talks and webinars are on Company relations, a page of its own.",
       "Each partner has a kind, a name, a sentence on what the agreement covers, a link and a logo. A partner company may carry a discount code and how to use it, for members only: never on the website, read by current members in My Profile, Membership, under Member exclusive benefits. A student association carries its joint reports (published reports of the archive) and joint events (events the website shows), linked from the page.",
+      "On the website (Step 116) each partner's logo is shown large on a white panel, and its description, with an association's joint reports and events, is folded under Read more.",
       "Hide a partner to take it off the website without removing it; move it up or down within its group to change its place on the page. The page starts empty and says that agreements will be listed there until the first partner is published.",
     ],
     related: ['website-pages', 'ops-external'],
@@ -1597,13 +1613,14 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "The thank-you to guests goes out the morning after an event to the attendees who are not members. Switching its template off here stops it.",
       "The roles Member and Advisor receive no reminders about upcoming events and no reminder to complete their profile. The confirmation and entry code of an event they register for still reach them.",
       "Interview booking emails give times in the 12-hour format with the time zone and carry Add to calendar links, for the candidate and for the examiner.",
-      "Since Step 110 Automatic Emails is in Settings, beside Sent Emails, the register of what each email sent; its old address still opens it.",
+      "Since Step 116 Automatic Emails is the first tab of Settings, Emails, beside Sent Emails (what each email sent) and Newsletter Subscribers; its old addresses still open it.",
     ],
     related: ['applications-screening', 'ops-newsletter'],
   },
   'ops-newsletter': {
     detail: [
       "The people who subscribed through the public newsletter form.",
+      "Since Step 116 it is the Newsletter Subscribers tab of Settings, Emails (it was Website, Newsletter, whose address opens the tab).",
     ],
     related: ['ops-auto-emails'],
   },
@@ -1617,6 +1634,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'my-role': {
     detail: [
+      "Your round picture at the top left of every page (in the Menu on a phone) opens Personal Information (Step 116).",
       "My Profile is three pages, in this order: Membership, Personal Information and Commitment, each in the navigation and each with its own address. Membership comes first and welcomes you back; the menu and the phone's My Profile button open it. The plain address of My Profile, used by the Complete your profile emails and the getting-started list, opens Personal Information. Your picture, name and role are at the top of every workspace page.",
       "Personal Information is your details (name and email from the register; phone number, LinkedIn link and picture, which you change from a computer or a phone, one at a time with Change), the brief of your role, and your promotion path with what the Statute requires.",
       "Your role and division are assigned by the President or the association account. You cannot change your own role from any page, and the server enforces that as well as the interface.",
@@ -1626,6 +1644,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'my-membership': {
     detail: [
+      "Step 116: the certificate sits beside the fee on a computer and after it on a phone, drawn as a small certificate with Download PDF; each partner company's code is covered until you scratch it (or press Reveal), and stays revealed for you on every device; Career inside Minerva opens with your path of roles; Your projects is now Your publications, each with its month and year, its kind and In progress while unpublished.",
       "The first page of My Profile. It opens with a welcome card in the Society's colour: Welcome back with your first name, your semester with Minerva and your role, then the semester you joined, the semesters served and your published reports.",
       "Your membership fee follows, said in one line: All set once it is paid, the amount while it is to pay, with the deadlines and How to pay (account holder, IBAN and reference, each with a Copy button), or Nothing to pay this time when you are exempt. Earlier semesters follow as small labels.",
       "Then your career semester by semester, grouped by academic year, with the current one marked Now.",
@@ -1653,6 +1672,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'people-invites': {
     detail: [
+      "In Settings since Step 116, beside Users (it was in People); its old address still opens it.",
       "Accounts for advisors and alumni, who have left Bocconi and cannot register themselves because new accounts are restricted to the university's three domains.",
       "An invitation is not a way round that rule. The association creates the account itself and emails a link to set a password; the sign-up form is never involved.",
       "Once somebody accepts, they are an ordinary account and their access is managed in Settings, Users. This page keeps the record of who invited whom, as what, and when.",

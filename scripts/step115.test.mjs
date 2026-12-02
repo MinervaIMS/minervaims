@@ -262,7 +262,8 @@ test('Membership welcomes the member back, says the fee in one line and shows th
   const page = read('src/components/admin/profile/MembershipPage.tsx');
   assert.match(page, /data-membership-welcome/);
   assert.match(page, /\{firstName \? `Welcome back, \$\{firstName\}` : 'Welcome back'\}/);
-  assert.match(page, /<WelcomeCard firstName=\{firstName\}[^>]*\/>\s*\{\/\*[^*]*\*\/\}\s*<MyFeeSection \/>/, 'the welcome, then the fee');
+  // Step 116: the fee shares its row with the certificate.
+  assert.match(page, /<WelcomeCard firstName=\{firstName\}[^>]*\/>[\s\S]{0,500}<MyFeeSection \/>/, 'the welcome, then the fee');
   assert.match(read('src/components/admin/MyProfile.tsx'), /firstName=\{member\?\.first_name\?\.trim\(\) \|\| null\}/);
   const fee = read('src/components/admin/profile/FeeStatusCard.tsx');
   assert.match(fee, /if \(s === 'paid'\) return `All set for \$\{f\.semester\}`;/);
@@ -283,25 +284,14 @@ test('Membership welcomes the member back, says the fee in one line and shows th
 
 // ── The phone ───────────────────────────────────────────────────────
 
-test('the phone: a round-ended dock centred left of the help button, 1.25rem from the edges; no empty space on the Dashboard', () => {
-  const shell = read('src/components/admin/MobileWorkspaceShell.tsx');
-  assert.match(shell, /\['--ws-dock-w' as string\]: 'min\(17rem, calc\(100% - 7rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\)\)\)',/);
-  assert.match(shell, /left: 'calc\(env\(safe-area-inset-left\) \+ \(100% - 4\.5rem - env\(safe-area-inset-left\) - env\(safe-area-inset-right\) - var\(--ws-dock-w\)\) \/ 2\)',/);
+test('the phone: a round-ended dock left of the help button, 1.25rem from the edges; no empty space on the Dashboard', () => {
+  // Step 116: the dock is as wide as the screen allows rather than 17rem
+  // centred; its edges are in index.css (scripts/step116.test.mjs).
   const css = read('src/index.css');
   assert.match(css, /\.ws-dock \{[^}]*border-radius: 9999px;/);
   const help = css.match(/html\[data-ws-dock\] \.ws-help-fab \{([^}]*)\}/)[1];
   assert.match(help, /right: calc\(1\.25rem \+ env\(safe-area-inset-right\)\);/);
   assert.match(help, /width: 3\.25rem;/);
-  // The arithmetic, at the widths the workspace is checked at.
-  const rem = 16;
-  for (const vw of [360, 375, 390, 414, 430]) {
-    const w = Math.min(17 * rem, vw - 7 * rem);
-    const left = (vw - 4.5 * rem - w) / 2;
-    const helpLeft = vw - 1.25 * rem - 3.25 * rem;
-    const gap = helpLeft - (left + w);
-    assert.ok(left >= 1.25 * rem - 0.01, `${vw}: ${left}px from the edge`);
-    assert.ok(Math.abs(gap - left) < 0.01, `${vw}: centred (${left} before, ${gap} after)`);
-  }
   const dash = read('src/components/admin/WorkspaceDashboard.tsx');
   assert.match(dash, /<div className=\{`flex flex-col gap-3 font-body lg:h-full lg:min-h-0\$\{painted \? '' : ' dash-paused'\}`\}>/);
   assert.doesNotMatch(dash, /pb-16 lg:pb-0/, 'the space left from an earlier help button is gone');
@@ -314,7 +304,8 @@ test('help, manual, tours, How To Use and the rules describe Step 115', () => {
   for (const id of ['welcome', 'collaboration', 'outside-authors']) assert.match(guide, new RegExp(`\\{ id: '${id}', title: `), id);
   assert.match(guide, /In this order\. MEMBERSHIP, the page that welcomes you back/);
   assert.match(guide, /Show earlier emails too reaches back before this semester/);
-  assert.match(guide, /centred in the room left of the round help button/);
+  // Step 116 changed the dock's width (scripts/step116.test.mjs).
+  assert.match(guide, /as wide as the screen allows, from as far off the left edge as the round help button is off the right edge/);
   const manual = read('src/lib/workspace-manual.ts');
   assert.match(manual, /My Profile is three pages, in this order: Membership, Personal Information and Commitment/);
   assert.match(manual, /In part 1, The PDF, press Choose a file or drop the PDF on the box/);
@@ -327,7 +318,7 @@ test('help, manual, tours, How To Use and the rules describe Step 115', () => {
     assert.ok(recent.indexOf(s) >= 0 && recent.indexOf(s) < recent.indexOf('Website, Partnerships has two kinds of partner'), `How To Use, first: ${s}`);
   }
   const rules = read('AGENTS.md');
-  for (const r of ['normaliseCollaboration', 'member_email_register', '`landing` in `src/lib/workspace-nav.ts`', 'centred in the room left of it']) assert.ok(rules.includes(r), r);
+  for (const r of ['normaliseCollaboration', 'member_email_register', '`landing` in `src/lib/workspace-nav.ts`', 'as wide as the screen allows']) assert.ok(rules.includes(r), r);
 });
 
 test('no em dash in anything Step 115 added or changed', () => {

@@ -144,7 +144,7 @@ export function MemberEmailsDialog({ target, onClose }: { target: MemberEmailsTa
           </div>
         )}
         <p className="font-body text-xs text-muted-foreground">
-          Counted at every address the member is known by: the register, their account and the address given for an event. Every email the workspace sends, and to whom, is in Settings, Sent Emails.
+          Counted at every address the member is known by: the register, their account and the address given for an event. Every email the workspace sends, and to whom, is in Settings, Emails, under Sent Emails.
         </p>
       </DialogContent>
     </Dialog>

@@ -45,6 +45,10 @@ export function useJoinFaqs() {
         const { data, error } = await supabase
           .from('join_faqs' as never)
           .select('id, group_key, group_label, group_order, sort_order, question, answer, link_label, link_href')
+          // Step 116: only what is published, as the table's policy already
+          // ensures; said here too, so a reader who may see drafts (none
+          // today) still reads the live list on /join and the applicant's FAQs.
+          .eq('is_published' as never, true as never)
           .order('group_order', { ascending: true })
           .order('sort_order', { ascending: true });
 

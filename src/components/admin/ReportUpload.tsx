@@ -6,7 +6,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, UploadCloud, FileText, Info, Check } from 'lucide-react';
+import { Loader2, UploadCloud, FileText, Info, Check, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { workspacePath } from '@/lib/workspace-nav';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
@@ -170,6 +172,12 @@ export default function ReportUpload() {
       <WorkspacePageHeader
         title="Upload Report"
         description="Publish a report to the archive, or save it as a draft. Start with the PDF."
+        actions={
+          // Step 116: opened from the Report Archive's Upload report button.
+          <Button asChild variant="outline" className="font-body h-11 lg:h-10" data-back-to-archive>
+            <Link to={workspacePath('reports', 'reports-archive')}><ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />Back to the Report Archive</Link>
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-1 gap-6 font-body lg:grid-cols-[minmax(0,1fr),360px] lg:gap-8">

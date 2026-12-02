@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import logoWhite from '@/assets/logo-white.svg';
 import { Link } from 'react-router-dom';
-import { Award, Download, ExternalLink, FileText, History, Loader2 } from 'lucide-react';
+import { ArrowUpRight, Award, ChevronRight, Download, ExternalLink, FileText, History, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { workspacePath } from '@/lib/workspace-nav';
 import { rosterDivisionLabel, rosterTeamLabel } from '@/lib/rosters';
@@ -48,6 +48,14 @@ import { MemberBenefits } from '@/components/admin/profile/MemberBenefits';
 // own row (member since, semesters, published reports). The fee follows,
 // written as a statement to the member, then the partner companies'
 // benefits as logo tiles, then the path, the certificate and the reports.
+//
+// Step 116: the certificate sits beside the fee on a wide screen (below it,
+// above the benefits, on a phone), drawn as a small framed certificate with
+// its one action. The reports are "Your publications", each with its date
+// set in a block, its kind and the member's role, and a count of published
+// and in progress. The career opens with the path of roles, first to
+// latest, before the semesters. The welcome's logo is centred on the
+// card's right edge and as tall as the card allows.
 // =====================================================================
 
 const STANDING_NOTE: Record<string, string> = {
@@ -98,13 +106,16 @@ function WelcomeCard({ firstName, groups, published, loading }: {
   const semestersServed = groups.length;
   return (
     <section aria-labelledby="ms-welcome" className="relative overflow-hidden rounded-2xl bg-accent text-accent-foreground" data-membership-welcome>
-      <img
-        src={logoWhite}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="pointer-events-none absolute -right-12 -top-10 h-56 w-56 select-none opacity-[0.09] sm:-right-8 sm:h-72 sm:w-72"
-      />
+      {/* Step 116: centred on the right edge, as tall as the card (less its
+          margins) at every height the card takes. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-4 left-[45%] right-4 flex items-center justify-end sm:inset-y-6 sm:right-7" data-welcome-logo>
+        <img
+          src={logoWhite}
+          alt=""
+          draggable={false}
+          className="h-full max-h-full w-auto max-w-full select-none object-contain object-right opacity-[0.09]"
+        />
+      </div>
       <div className="relative p-5 sm:p-7">
         <p className="text-[11px] uppercase tracking-[0.18em] text-accent-foreground/70">Minerva Investment Management Society</p>
         <h2 id="ms-welcome" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
@@ -121,6 +132,43 @@ function WelcomeCard({ firstName, groups, published, loading }: {
         </div>
       </div>
     </section>
+  );
+}
+
+/** The roles held, first to latest, each named once where it began. */
+export function rolePath(groups: SemesterGroup[]): { label: string; since: string }[] {
+  const steps: { label: string; since: string }[] = [];
+  for (const g of [...groups].reverse()) {
+    const label = g.roles.map((r) => r.role).join(' and ');
+    if (!label) continue;
+    if (steps[steps.length - 1]?.label !== label) steps.push({ label, since: g.label });
+  }
+  return steps;
+}
+
+function RolePath({ groups }: { groups: SemesterGroup[] }) {
+  const steps = rolePath(groups);
+  if (steps.length < 2) return null;
+  return (
+    <div className="mb-5 rounded-lg bg-muted/40 px-3 py-3" data-role-path>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Your path, first to latest</p>
+      <ol className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
+        {steps.map((st, i) => {
+          const latest = i === steps.length - 1;
+          return (
+            <li key={`${st.label}|${st.since}`} className="flex items-center gap-1.5">
+              {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              <span
+                className={`rounded-full border px-2.5 py-1 text-xs leading-tight ${latest ? 'border-accent bg-accent text-accent-foreground' : 'border-separator bg-background text-foreground/85'}`}
+                title={`From ${st.since}`}
+              >
+                {st.label}<span className="sr-only">, from {st.since}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -152,7 +200,7 @@ function Timeline({ groups }: { groups: SemesterGroup[] }) {
               const changed = !!before && roleKey(before) !== roleKey(g);
               const joined = g.semester === oldest;
               return (
-                <li key={g.semester} className="relative pb-4 pl-5 last:pb-0" aria-current={g.current ? 'step' : undefined}>
+                <li key={g.semester} className="relative pb-4 pl-5 last:pb-0" aria-current={g.current ? 'step' : undefined} data-semester-current={g.current ? '' : undefined}>
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[5px] top-[7px] h-2.5 w-2.5 rounded-full border-2 ${g.current ? 'border-accent bg-accent ring-4 ring-accent/15' : 'border-accent bg-background'}`}
@@ -164,7 +212,7 @@ function Timeline({ groups }: { groups: SemesterGroup[] }) {
                     {joined && !g.current && <StatusChip tone="neutral">Joined</StatusChip>}
                     {changed && <StatusChip tone="neutral">New role</StatusChip>}
                   </div>
-                  <ul className="mt-1 space-y-1">
+                  <ul className={`mt-1 space-y-1 ${g.current ? 'rounded-lg border border-accent/20 bg-accent/[0.04] px-3 py-2' : ''}`}>
                     {g.roles.map((r) => {
                       const team = rosterTeamLabel(r.team);
                       return (
@@ -187,25 +235,46 @@ function Timeline({ groups }: { groups: SemesterGroup[] }) {
   );
 }
 
+/** The report's date as a block: the month over the year. */
+function DateBlock({ iso }: { iso: string | null }) {
+  const d = iso ? new Date(iso) : null;
+  const ok = !!d && !Number.isNaN(d.getTime());
+  return (
+    <span className="flex w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-accent/[0.06] py-1.5 text-accent" aria-hidden="true">
+      {ok ? (
+        <>
+          <span className="text-[10px] font-semibold uppercase tracking-wider">{d!.toLocaleDateString('en-GB', { month: 'short' })}</span>
+          <span className="font-serif text-base leading-none tabular-nums">{d!.getFullYear()}</span>
+        </>
+      ) : <FileText className="my-1 h-4 w-4" />}
+    </span>
+  );
+}
+
 function ProjectRow({ r }: { r: ProjectReport }) {
-  const meta = [reportTypeLabel(r.report_type), r.date ? monthYear(r.date) : null, r.role ? `as ${r.role}` : null].filter(Boolean).join(' · ');
+  const kind = reportTypeLabel(r.report_type);
+  const meta = [r.date ? monthYear(r.date) : null, r.role ? `as ${r.role}` : null].filter(Boolean).join(', ');
   return (
     <li className="relative flex items-start gap-3 py-3 first:pt-0 last:pb-0 max-lg:min-h-11">
-      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+      <DateBlock iso={r.date} />
       <div className="min-w-0 flex-1">
         {/* On a phone the whole row opens the report, so the title is not
             the only small place to tap. */}
         {r.slug ? (
-          <a href={`/archive/${r.slug}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-foreground underline-offset-2 hover:text-accent hover:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']">
+          <a href={`/archive/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-serif text-[17px] leading-snug text-foreground underline-offset-2 hover:text-accent hover:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']">
             {r.title}<span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
-          <span className="text-sm font-semibold text-foreground">{r.title}</span>
+          <span className="font-serif text-[17px] leading-snug text-foreground">{r.title}</span>
         )}
-        {meta && <p className="mt-0.5 text-xs text-muted-foreground">{meta}</p>}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {kind && <StatusChip tone="neutral">{kind}</StatusChip>}
+          {r.status === 'draft' && <StatusChip tone="waiting">In progress</StatusChip>}
+          {r.status === 'blocked' && <StatusChip tone="neutral">Not published</StatusChip>}
+          {meta && <span className="text-xs text-muted-foreground">{meta}</span>}
+        </div>
       </div>
-      {r.status === 'draft' && <StatusChip tone="waiting">Draft</StatusChip>}
-      {r.status === 'blocked' && <StatusChip tone="neutral">Not published</StatusChip>}
+      {r.slug && <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
     </li>
   );
 }
@@ -222,7 +291,7 @@ export function MembershipPage({
   certificate: CertificateStatus | null;
   onCertificate: () => void;
   issuing: boolean;
-  /** The reader can open Reports, Upload Report. */
+  /** The reader can open Upload report (from the Report Archive). */
   canUpload: boolean;
   /** The reader can open People, Time Machine. */
   canSeeRosters: boolean;
@@ -250,6 +319,7 @@ export function MembershipPage({
         </EmptyState>
       ) : (
         <>
+          <RolePath groups={groups} />
           <Timeline groups={groups} />
           <p className="mt-5 border-t border-separator pt-3 text-xs leading-relaxed text-muted-foreground">
             From the Time Machine: past semesters as recorded, this semester from the register. If a semester is missing or wrong, the
@@ -261,11 +331,16 @@ export function MembershipPage({
   );
 
   // --- projects ------------------------------------------------------------
+  const inProgress = reports.filter((r) => r.status !== 'published').length;
   const projectsCard = (
     <ProfileCard
-      title="Your projects"
+      title="Your publications"
       headingId="ms-projects"
-      action={reports.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span> : undefined}
+      action={reports.length > 0 ? (
+        <span className="text-xs text-muted-foreground tabular-nums" data-publication-count>
+          {published} published{inProgress ? `, ${inProgress} in progress` : ''}
+        </span>
+      ) : undefined}
     >
       {loadingProjects ? (
         <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Reading your reports</div>
@@ -276,7 +351,7 @@ export function MembershipPage({
       ) : reports.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-5 w-5" />}
-          title="No report names you yet"
+          title="No publication names you yet"
           action={(
             <a href="/archive" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-accent underline underline-offset-2 max-lg:min-h-11">
               Browse the research archive<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
@@ -284,7 +359,7 @@ export function MembershipPage({
           )}
         >
           A report you write is listed here once its authors include you, as on its cover.
-          {canUpload ? <> Authors are set when a report is uploaded, in <Link to={workspacePath('reports', 'reports-upload')} className="text-accent underline underline-offset-2">Reports, Upload Report</Link>.</> : ' Your Head of Division sets them when the report is uploaded.'}
+          {canUpload ? <> Authors are set when a report is uploaded, with <Link to={workspacePath('reports', 'reports-upload')} className="text-accent underline underline-offset-2">Upload report</Link> on the Report Archive.</> : ' Your Head of Division sets them when the report is uploaded.'}
         </EmptyState>
       ) : (
         <>
@@ -307,48 +382,69 @@ export function MembershipPage({
   // --- certificate -----------------------------------------------------------
   // For a member who can have one, and for a former member among the
   // alumni (the last semester they served). The download is a read, so it
-  // works on a phone as well (`data-ro`).
-  const certificateCard = certificate ? (
-    <ProfileCard
-      title="Membership certificate"
-      headingId="ms-certificate"
-      action={certificate.eligible && !certificate.withdrawn ? (
-        <Button data-ro size="sm" variant="solid" className="h-11 lg:h-9" disabled={issuing} onClick={onCertificate}>
-          {issuing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-          Download PDF
-        </Button>
-      ) : undefined}
-    >
-      {certificate.eligible && !certificate.withdrawn ? (
-        <>
-          <div className="flex items-start gap-3">
-            <Award className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-foreground/85">
-              {certificate.holder_status === 'alumni'
-                ? <>Your role as {certificate.role_label} in {certificate.semester_label}, the last semester you served, certified in a PDF signed by the President and the Vice President.</>
-                : <>Your role as {certificate.role_label} in {certificate.semester_label}, certified in a PDF signed by the President and the Vice President.</>}
-              {' '}Anyone can confirm it at minervaims.org/verify.
+  // works on a phone as well (`data-ro`). Step 116: drawn as a small framed
+  // certificate, with its one action under it.
+  const certificateCard = certificate ? (() => {
+    const ready = certificate.eligible && !certificate.withdrawn;
+    const issued = ready ? certificate.certificate : null;
+    return (
+      <section aria-labelledby="ms-certificate" className="flex h-full w-full flex-col rounded-xl border border-separator bg-background p-5 sm:p-6" data-certificate-card={ready ? (issued ? 'issued' : 'ready') : 'unavailable'}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="ms-certificate" className="font-serif text-xl leading-tight text-accent">Membership certificate</h2>
+          {ready && (issued ? <StatusChip tone="positive">Issued</StatusChip> : <StatusChip tone="accent">Ready</StatusChip>)}
+        </div>
+        {ready ? (
+          <>
+            {/* The certificate, in small: a double frame, the seal, the role. */}
+            {/* As tall as the row lets it be: beside a long fee card the sheet
+                grows, rather than leaving a gap above the button. */}
+            <div className="mt-4 flex flex-1 flex-col rounded-lg border border-accent/25 p-1">
+              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-accent/20 bg-accent/[0.03] px-4 py-5 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                  <Award className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Certifies your role as</p>
+                <p className="mt-1 font-serif text-2xl italic leading-tight text-accent">{certificate.role_label}</p>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {certificate.semester_label}{certificate.holder_status === 'alumni' ? ', the last semester you served' : ''}
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">Signed by the President and the Vice President</p>
+              </div>
+            </div>
+            <div className="space-y-2 pt-4">
+              <Button data-ro variant="solid" className="h-11 w-full lg:h-10" disabled={issuing} onClick={onCertificate}>
+                {issuing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+                Download PDF
+              </Button>
+              {issued ? (
+                <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <span>
+                    Certificate {issued.code}, issued {longDate(issued.issued_at)}.{' '}
+                    <Link data-ro to={verifyPath(issued.code)} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
+                      Check it online<span className="sr-only"> (opens in a new tab)</span>
+                    </Link>
+                  </span>
+                </p>
+              ) : (
+                <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <span>Your first download issues it, with a code anyone can check at minervaims.org/verify.</span>
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="mt-4 flex items-start gap-3 rounded-lg border border-dashed border-separator px-4 py-4">
+            <Award className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {certificate.reason || 'A certificate is available to members on the register for the current semester, and to former members among the alumni.'}
             </p>
           </div>
-          {certificate.certificate && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Certificate {certificate.certificate.code}, issued {longDate(certificate.certificate.issued_at)}.{' '}
-              <Link data-ro to={verifyPath(certificate.certificate.code)} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
-                Check it<span className="sr-only"> (opens in a new tab)</span>
-              </Link>
-            </p>
-          )}
-        </>
-      ) : (
-        <div className="flex items-start gap-3">
-          <Award className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {certificate.reason || 'A certificate is available to members on the register for the current semester, and to former members among the alumni.'}
-          </p>
-        </div>
-      )}
-    </ProfileCard>
-  ) : null;
+        )}
+      </section>
+    );
+  })() : null;
 
   return (
     <div className="space-y-4">
@@ -356,15 +452,18 @@ export function MembershipPage({
       <WelcomeCard firstName={firstName} groups={groups} published={published} loading={loadingHistory} />
       {/* Step 106: where your membership fee stands. The fee emails and the
           Dashboard open the page here (?show=fee). */}
-      <MyFeeSection />
+      {/* Step 116: the certificate beside the fee on a wide screen, below
+          it (and above the benefits) on a narrow one. With no fee to show,
+          the certificate takes the row. */}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-stretch" data-fee-certificate-row>
+        <div className="peer min-w-0 empty:hidden xl:flex-1"><MyFeeSection /></div>
+        {certificateCard && <div className="min-w-0 xl:w-[24rem] xl:shrink-0 xl:peer-empty:w-auto xl:peer-empty:flex-1">{certificateCard}</div>}
+      </div>
       {/* Step 114: the partner companies' codes, for members only. */}
       <MemberBenefits />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-7">{career}</div>
-        <div className="min-w-0 space-y-4 lg:col-span-5">
-          {certificateCard}
-          {projectsCard}
-        </div>
+        <div className="min-w-0 lg:col-span-5">{projectsCard}</div>
       </div>
     </div>
   );

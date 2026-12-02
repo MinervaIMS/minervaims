@@ -102,6 +102,8 @@ const ReadingsManagement = lazy(() => import('@/components/admin/ReadingsManagem
 const ActivityManagement = lazy(() => import('@/components/admin/ActivityManagement'));
 const CertificateRegister = lazy(() => import('@/components/admin/CertificateRegister'));
 const NewsletterManagement = lazy(() => import('@/components/admin/NewsletterManagement'));
+// Step 116: Settings > Emails, Automatic Emails, Sent Emails and the Newsletter's subscribers in three tabs.
+const EmailsPage = lazy(() => import('@/components/admin/settings/EmailsPage'));
 const PagesVisibilityManagement = lazy(() => import('@/components/admin/PagesVisibilityManagement'));
 const TestimonialsManagement = lazy(() => import('@/components/admin/TestimonialsManagement'));
 const PartnershipsManagement = lazy(() => import('@/components/admin/PartnershipsManagement'));
@@ -189,6 +191,7 @@ const SUBSECTION_CHUNK: Record<string, () => Promise<unknown>> = {
   'ops-newsletter': () => import('@/components/admin/NewsletterManagement'),
   'ops-auto-emails': () => import('@/components/admin/AutoEmails'),
   'settings-sent-emails': () => import('@/components/admin/AutoEmails'),
+  'settings-emails': () => import('@/components/admin/settings/EmailsPage'),
   'website-pages': () => import('@/components/admin/PagesVisibilityManagement'),
   'website-readings': () => import('@/components/admin/ReadingsManagement'),
   'website-testimonials': () => import('@/components/admin/TestimonialsManagement'),
@@ -275,7 +278,7 @@ import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { WorkspaceAccessNotice } from '@/components/admin/WorkspaceAccessNotice';
 import {
   NAV, candidateNav, filterNav, workspacePath, parseWorkspaceUrl,
-  resolveWorkspaceTarget, WORKSPACE_BASE, MERGED_SUBSECTIONS, tabsOf,
+  resolveWorkspaceTarget, WORKSPACE_BASE, MERGED_SUBSECTIONS, tabsOf, menuItems, isMenuItemActive,
   type NavSection,
 } from '@/lib/workspace-nav';
 
@@ -660,7 +663,11 @@ const MinervaWorkspace = () => {
       if (!detail?.section) return;
       const target = visibleNav.find((s) => s.key === detail.section);
       if (!target) return;
-      const sub = detail.sub && target.subItems.some((si) => si.key === detail.sub)
+      // Step 116: a tab of a page (Sent Emails, of Settings, Emails) is
+      // asked for by its own key, and opens its page at that tab.
+      const asTab = detail.sub ? MERGED_SUBSECTIONS[detail.sub] : undefined;
+      const sub = detail.sub && (target.subItems.some((si) => si.key === detail.sub)
+        || (asTab && asTab.sectionKey === target.key && target.subItems.some((si) => si.key === asTab.key)))
         ? detail.sub
         : target.subItems[0]?.key ?? null;
       // The rail's own rule for the list of a section's pages (see
@@ -1320,6 +1327,15 @@ const MinervaWorkspace = () => {
         return <InternalForms />;
       case 'ops-external':
         return <ResourceManager category="external_relations" title="External Relations" description="Every partner, sponsor and institution the Society deals with: their contacts, agreements, files and links, kept for the next board." divisions={['none']} canManage={access.canManage('ops-external')} flavour="contacts" />;
+      case 'settings-emails':
+        // Step 116: three tabs, each with its own permission.
+        return (
+          <EmailsPage
+            tabs={pageTabs}
+            activeTab={activeTab?.tab ?? null}
+            onTab={(tab) => navigate(`${location.pathname}?tab=${tab}`, { replace: true })}
+          />
+        );
       case 'ops-auto-emails':
         return <AutoEmails />;
       case 'settings-sent-emails':
@@ -1449,6 +1465,12 @@ const MinervaWorkspace = () => {
         title="Event Archive"
         description="Every event of every type, newest first. The Public website switch on each one decides whether it is listed on the public Events page."
         actions={<>
+          {/* Step 116: Create Event is opened from here, no longer from the menu. */}
+          {(access.canView('events-create') || access.canManage('events-alumni-calls')) && (
+            <Button className="font-body h-11 lg:h-10" data-new-event onClick={() => goTo('events', 'events-create')}>
+              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />New event
+            </Button>
+          )}
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -1802,7 +1824,9 @@ const MinervaWorkspace = () => {
           {/* The reader, on one line (Step 110): it takes the room the strip
               has left beside the search and the two buttons. */}
           <div data-tour="role" className="min-w-0 max-w-[48rem] flex-1">
-            <WorkspaceIdentity name={identityName} roleLabel={roleLabel} email={user.email ?? ''} photoUrl={memberPhotoUrl} />
+            {/* Step 116: the picture opens My Profile's plain address, which is
+                Personal Information for a member and the profile for an applicant. */}
+            <WorkspaceIdentity name={identityName} roleLabel={roleLabel} email={user.email ?? ''} photoUrl={memberPhotoUrl} onOpenProfile={() => goTo('my-role', null)} />
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -1833,10 +1857,10 @@ const MinervaWorkspace = () => {
           {/* Submenu panel */}
           <div
             className="bg-muted/30 border-r border-separator overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shrink-0"
-            style={{ width: submenuOpen && activeSection && activeSection.subItems.length > 0 ? 240 : 0 }}
+            style={{ width: submenuOpen && activeSection && menuItems(activeSection).length > 0 ? 240 : 0 }}
 
           >
-            {activeSection && activeSection.subItems.length > 0 && (
+            {activeSection && menuItems(activeSection).length > 0 && (
               <div data-tour="subnav" className="w-[240px] h-full flex flex-col">
                 <div className="shrink-0 h-14 flex items-center justify-between px-4">
                   <h3 className="font-serif text-[19px] text-accent tracking-wide">{activeSection.label}</h3>
@@ -1849,8 +1873,10 @@ const MinervaWorkspace = () => {
                   </button>
                 </div>
                 <div className="flex-1 overflow-y-auto py-3">
-                  {activeSection.subItems.map((si) => {
-                    const isActive = si.key === activeSubKey;
+                  {menuItems(activeSection).map((si) => {
+                    // Step 116: a page opened from a button (Upload Report)
+                    // marks the entry it belongs to (Report Archive).
+                    const isActive = isMenuItemActive(activeSection, si, activeSubKey);
                     return (
                       <button
                         key={si.key}
@@ -1886,7 +1912,7 @@ const MinervaWorkspace = () => {
                 keeps it exactly as it was. */}
             {activeSectionKey !== 'dashboard' && (
               <div className="shrink-0 h-14 flex items-center gap-3 px-6">
-                {!submenuOpen && activeSection && activeSection.subItems.length > 1 && (
+                {!submenuOpen && activeSection && menuItems(activeSection).length > 1 && (
                   <button
                     onClick={() => setSubmenuOpen(true)}
                     className="h-7 w-7 flex items-center justify-center hover:bg-muted"

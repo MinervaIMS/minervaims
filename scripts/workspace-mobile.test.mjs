@@ -66,12 +66,14 @@ test('a member\'s bar (Step 106): Menu, My Profile, My Events, Search, and only 
 });
 
 test('an applicant\'s bar shows only the stage pages their application has opened', () => {
+  // Step 116: Menu, Profile, Status and FAQs; once a stage opens, its
+  // latest page takes the place of FAQs, which stays in the Menu.
   const cases = [
-    [{ invited: false, called: false, offered: false }, ['applications-status', 'my-role', 'applications-faqs']],
-    [{ invited: true, called: false, offered: false }, ['applications-status', 'applications-interview', 'my-role', 'applications-faqs']],
-    [{ invited: true, called: true, offered: false }, ['applications-status', 'applications-call', 'my-role', 'applications-faqs']],
-    [{ invited: true, called: true, offered: true }, ['applications-status', 'applications-offer', 'my-role', 'applications-faqs']],
-    [{ invited: false, called: false, offered: true }, ['applications-status', 'applications-offer', 'my-role', 'applications-faqs']],
+    [{ invited: false, called: false, offered: false }, ['my-role', 'applications-status', 'applications-faqs']],
+    [{ invited: true, called: false, offered: false }, ['my-role', 'applications-status', 'applications-interview']],
+    [{ invited: true, called: true, offered: false }, ['my-role', 'applications-status', 'applications-call']],
+    [{ invited: true, called: true, offered: true }, ['my-role', 'applications-status', 'applications-offer']],
+    [{ invited: false, called: false, offered: true }, ['my-role', 'applications-status', 'applications-offer']],
   ];
   for (const [journey, expected] of cases) {
     const sections = nav.candidateNav(journey);
@@ -79,7 +81,9 @@ test('an applicant\'s bar shows only the stage pages their application has opene
     assert.deepEqual(pages(items), expected, JSON.stringify(journey));
     const keys = navKeys(sections);
     for (const id of pages(items)) assert.ok(keys.has(id), `${id} is open to this applicant`);
-    assert.ok(!items.some((i) => i.kind === 'menu' || i.kind === 'search'), 'the applicant bar is pages only');
+    assert.equal(items[0].kind, 'menu', 'the applicant\'s dock starts with Menu, as a member\'s does');
+    assert.equal(items.length, 4, 'four buttons');
+    assert.ok(!items.some((i) => i.kind === 'search'), 'Search stays at the top for an applicant');
   }
 });
 

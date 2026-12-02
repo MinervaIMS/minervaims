@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +18,8 @@ import { logActivity } from '@/lib/activity-log';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { MoreMenu } from '@/components/admin/kit/MoreMenu';
+import { PREFILLED_FIELD, PrefilledTag, prefilledNoteId, usePrefilled } from '@/components/admin/kit/Prefilled';
+import { alumniLastRole, formerRoleLabel } from '@/lib/alumni-aod-api';
 import {
   listAllTestimonials, listAlumniLite, saveTestimonial, deleteTestimonial, reorderTestimonials, resolveAlumnus,
   type Testimonial, type AlumniLite,
@@ -35,6 +37,11 @@ export default function TestimonialsManagement() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Testimonial | null>(null);
+  // Step 116: the role label is filled in from the alumnus's LAST role in
+  // the Society, marked "From the records" until the editor changes it.
+  const filled = usePrefilled();
+  const [roleLoading, setRoleLoading] = useState(false);
+  const pickedRef = useRef<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -50,14 +57,26 @@ export default function TestimonialsManagement() {
 
   const alumniById = useMemo(() => Object.fromEntries(alumni.map((a) => [a.id, a])), [alumni]);
 
-  const openCreate = () => setForm({ id: null, quote: '', alumni_id: null, name: '', role_label: '', published: true });
-  const openEdit = (t: Testimonial) => setForm({ id: t.id, quote: t.quote, alumni_id: t.alumni_id, name: t.name, role_label: t.role_label, published: t.published });
+  const openCreate = () => { filled.release('role'); pickedRef.current = null; setForm({ id: null, quote: '', alumni_id: null, name: '', role_label: '', published: true }); };
+  const openEdit = (t: Testimonial) => { filled.release('role'); pickedRef.current = t.alumni_id; setForm({ id: t.id, quote: t.quote, alumni_id: t.alumni_id, name: t.name, role_label: t.role_label, published: t.published }); };
 
   const pickAlumnus = (value: string) => {
     if (!form) return;
-    if (value === 'none') { setForm({ ...form, alumni_id: null }); return; }
+    if (value === 'none') { pickedRef.current = null; setForm({ ...form, alumni_id: null }); return; }
     const a = alumniById[value];
+    pickedRef.current = value;
     setForm({ ...form, alumni_id: value, name: a ? `${a.name} ${a.surname}` : form.name });
+    // A role the editor typed is theirs: only an empty label, or one this
+    // dialog filled in itself, is (re)filled from the records.
+    if (form.role_label.trim() && !filled.has('role')) return;
+    setRoleLoading(true);
+    void alumniLastRole([value]).then((rows) => {
+      const label = formerRoleLabel(rows.find((r) => r.alumni_id === value)?.role_label);
+      // Another alumnus picked meanwhile, or the dialog closed: leave it.
+      if (!label || pickedRef.current !== value) return;
+      setForm((f) => (f && f.alumni_id === value ? { ...f, role_label: label } : f));
+      filled.mark(['role']);
+    }).finally(() => setRoleLoading(false));
   };
 
   const save = async () => {
@@ -197,11 +216,11 @@ export default function TestimonialsManagement() {
       )}
 
       {/* Add / edit dialog */}
-      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+      <Dialog open={!!form} onOpenChange={(o) => { if (!o) { pickedRef.current = null; setForm(null); } }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
           <DialogHeader>
             <DialogTitle className="font-serif">{form?.id ? 'Edit testimonial' : 'Add testimonial'}</DialogTitle>
-            <DialogDescription className="font-body">Testimonials are provided by alumni. Link the alumnus so their company shows automatically.</DialogDescription>
+            <DialogDescription className="font-body">Testimonials are provided by alumni. Link the alumnus: their company shows automatically, and the role label is filled in from the last role they held in the Society.</DialogDescription>
           </DialogHeader>
           {form && (
             <div className="space-y-4 font-body">
@@ -227,7 +246,23 @@ export default function TestimonialsManagement() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1"><Label>Display name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Anna Maruccio" disabled={!!form.alumni_id} /></div>
-                <div className="space-y-1"><Label>Role label *</Label><Input value={form.role_label} onChange={(e) => setForm({ ...form, role_label: e.target.value })} placeholder="e.g. Former President" /></div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="testimonial-role">Role label *</Label>
+                    {roleLoading
+                      ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Reading the last role held" />
+                      : filled.has('role') && <PrefilledTag fieldId="testimonial-role" />}
+                  </div>
+                  <Input
+                    id="testimonial-role"
+                    value={form.role_label}
+                    onChange={(e) => { filled.release('role'); setForm({ ...form, role_label: e.target.value }); }}
+                    placeholder="e.g. Former President"
+                    className={filled.has('role') ? PREFILLED_FIELD : undefined}
+                    aria-describedby={filled.has('role') ? prefilledNoteId('testimonial-role') : undefined}
+                    data-testimonial-role
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-between">

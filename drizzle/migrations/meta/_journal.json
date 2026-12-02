@@ -358,6 +358,20 @@
       "when": 1796108749270,
       "tag": "0050_step115_member_email_register",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796227884690,
+      "tag": "0051_step116_alumni_last_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796227911287,
+      "tag": "0052_step116_benefit_reveals",
+      "breakpoints": true
     }
   ]
 }

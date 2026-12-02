@@ -32,12 +32,13 @@ export const SECTIONS: WorkspaceSectionMap[] = [
     { key: 'career-brainteasers', label: 'Brainteasers' },
     { key: 'career-gmat', label: 'GMAT resources' }, { key: 'career-ib', label: 'IB questions' } ] },
   { section: 'Reports', items: [
-    { key: 'reports-upload', label: 'Upload report' }, { key: 'reports-archive', label: 'Report archive' },
-    { key: 'reports-templates', label: 'Templates & repositories' }, { key: 'reports-funds', label: 'Fund performances' },
-    { key: 'reports-divisions', label: 'Division pages' } ] },
+    // Step 116: Upload report is the Report archive's button; Division pages moved to Website.
+    { key: 'reports-archive', label: 'Report archive' }, { key: 'reports-upload', label: 'Upload report (button on the Report archive)' },
+    { key: 'reports-templates', label: 'Templates & repositories' }, { key: 'reports-funds', label: 'Fund performances' } ] },
   { section: 'Recruiting', items: [
     { key: 'applications-screening', label: 'Candidates screening' },
-    { key: 'applications-interview-calendar', label: 'Interview calendar' }, { key: 'applications-calls', label: 'Phone calls' },
+    // Step 116: renamed from Interview calendar and Phone calls.
+    { key: 'applications-interview-calendar', label: 'Technical interviews' }, { key: 'applications-calls', label: 'Phone interviews' },
     { key: 'applications-joiners', label: 'Offers' },
     // Step 110: one page, Application Setup, whose two tabs keep a row each.
     { key: 'applications-website', label: 'Application setup: Dates and divisions tab' },
@@ -58,12 +59,11 @@ export const SECTIONS: WorkspaceSectionMap[] = [
     { key: 'applications-offer', label: 'Offer (applicant)' },
     { key: 'applications-faqs', label: 'FAQs (applicant)' } ] },
   { section: 'Events', items: [
-    { key: 'events-mine', label: 'My events' }, { key: 'events-create', label: 'Create event' }, { key: 'events-forms', label: 'Registration forms' },
+    { key: 'events-mine', label: 'My events' }, { key: 'events-create', label: 'Create event (New event button on the Event archive)' }, { key: 'events-forms', label: 'Registration forms' },
     { key: 'events-attendance', label: 'Attendance' }, { key: 'events-archive', label: 'Event archive' },
     { key: 'events-alumni-calls', label: 'Alumni calls (planned in Create Event and Event Archive)' }, { key: 'events-on-display', label: 'Association on Display' } ] },
   { section: 'People', items: [
-    { key: 'people-members', label: 'Members' }, { key: 'people-rosters', label: 'Time Machine' }, { key: 'people-network', label: 'Network' }, { key: 'people-alumni', label: 'Alumni' },
-    { key: 'people-invites', label: 'Invites' } ] },
+    { key: 'people-members', label: 'Members' }, { key: 'people-rosters', label: 'Time Machine' }, { key: 'people-network', label: 'Network' }, { key: 'people-alumni', label: 'Alumni' } ] },
   { section: 'Media & Communication', items: [
     { key: 'smm-editorial', label: 'Editorial calendar' },
     // One page, Social Templates, with a tab for each of these three; each
@@ -76,11 +76,16 @@ export const SECTIONS: WorkspaceSectionMap[] = [
     { key: 'ops-fee', label: 'Membership fees' }, { key: 'ops-treasury', label: 'Treasury' }, { key: 'ops-forms', label: 'Forms' },
     { key: 'ops-external', label: 'External relations' }, { key: 'ops-docs', label: 'Statute & documents' } ] },
   { section: 'Website', items: [
-    { key: 'website-pages', label: 'Pages' }, { key: 'website-readings', label: 'Readings' }, { key: 'website-testimonials', label: 'Testimonials' }, { key: 'website-partnerships', label: 'Partnerships' }, { key: 'website-history', label: 'History' }, { key: 'website-faqs', label: 'FAQs' },
-    { key: 'ops-newsletter', label: 'Newsletter' } ] },
+    // Step 116: Division pages, from Reports.
+    { key: 'website-pages', label: 'Pages' }, { key: 'reports-divisions', label: 'Division pages' }, { key: 'website-readings', label: 'Readings' }, { key: 'website-testimonials', label: 'Testimonials' }, { key: 'website-partnerships', label: 'Partnerships' }, { key: 'website-history', label: 'History' }, { key: 'website-faqs', label: 'FAQs' },
+  ] },
   { section: 'Settings', items: [
-    { key: 'settings-users', label: 'Users' }, { key: 'settings-roles', label: 'Role permissions' }, { key: 'settings-activity', label: 'Activity log' },
-    // Step 110: moved from Website; Sent Emails shares its row.
-    { key: 'ops-auto-emails', label: 'Automatic emails (and Sent emails)' },
+    // Step 116: Invites, from People.
+    { key: 'settings-users', label: 'Users' }, { key: 'people-invites', label: 'Invites' },
+    { key: 'settings-roles', label: 'Role permissions' }, { key: 'settings-activity', label: 'Activity log' },
+    // Step 116: one page, Emails, with three tabs; Sent emails shares the
+    // Automatic emails row, and the Newsletter's subscribers keep theirs.
+    { key: 'ops-auto-emails', label: 'Emails: Automatic emails tab (and the Sent emails tab)' },
+    { key: 'ops-newsletter', label: 'Emails: Newsletter subscribers tab' },
     { key: 'settings-certificates', label: 'Certificates' } ] },
 ];

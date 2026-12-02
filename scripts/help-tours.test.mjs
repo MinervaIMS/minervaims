@@ -104,7 +104,9 @@ test('a tour points only at marks a page carries, and opens only pages the works
       if (s.go) {
         const section = sections.find((x) => x.key === s.go.section);
         assert.ok(section, `${t.id}/${s.id} opens section ${s.go.section}, which is not in the navigation`);
-        if (s.go.sub) assert.ok(section.subItems.some((si) => si.key === s.go.sub), `${t.id}/${s.id} opens page ${s.go.sub}, which ${s.go.section} does not have`);
+        // Step 116: a tab of a page (Sent Emails, of Settings, Emails) opens that page at the tab.
+        const tab = nav.MERGED_SUBSECTIONS[s.go.sub];
+        if (s.go.sub) assert.ok(section.subItems.some((si) => si.key === s.go.sub || (tab && tab.sectionKey === section.key && si.key === tab.key)), `${t.id}/${s.id} opens page ${s.go.sub}, which ${s.go.section} does not have`);
       }
     }
   }
@@ -135,7 +137,8 @@ test('the tours follow the role: each role is shown the parts of the workspace i
         if (written.readBody && !reader.canEdit(s.page)) assert.equal(s.body, written.readBody, `${role}/${t.id}/${s.id}: read-only wording for a reader`);
         if (written.readBody && reader.canEdit(s.page)) assert.equal(s.body, written.body, `${role}/${t.id}/${s.id}: the editor's wording`);
         // The page it opens is one this role's navigation offers.
-        if (s.go?.sub) assert.ok(visible.some((x) => x.key === s.go.section && x.subItems.some((si) => si.key === s.go.sub)), `${role}/${t.id}/${s.id} opens ${s.go.sub}, which ${role}'s navigation does not offer`);
+        const tab = s.go?.sub ? nav.MERGED_SUBSECTIONS[s.go.sub] : undefined;
+        if (s.go?.sub) assert.ok(visible.some((x) => x.key === s.go.section && x.subItems.some((si) => si.key === s.go.sub || (tab && tab.sectionKey === x.key && si.key === tab.key))), `${role}/${t.id}/${s.id} opens ${s.go.sub}, which ${role}'s navigation does not offer`);
       }
     }
     // An area tour is offered exactly when the role opens one of its pages.
@@ -263,7 +266,8 @@ test('How To Use leads with the tours and the emails, and folds the reference', 
   assert.equal(emails.title, 'How emails are sent');
   assert.equal(emails.requires, undefined, 'every member is told how the emails they receive are sent');
   assert.equal(emails.body.length, 6);
-  assert.match(emails.body.join(' '), /Website, Automatic Emails/);
+  // Step 116: the templates and the register are tabs of Settings, Emails.
+  assert.match(emails.body.join(' '), /Settings, Emails, in the Automatic Emails and Sent Emails tabs/);
   for (const p of ['src/lib/workspace-manual.ts', 'src/lib/workspace-guide.ts']) {
     assert.doesNotMatch(read(p), /Operations, Automatic emails/, `${p}: the page is in Website`);
   }

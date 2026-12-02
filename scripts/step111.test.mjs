@@ -219,8 +219,9 @@ test('who opens it: the Board, alumni and advisors; the President and the Vice-P
   };
   for (const src of [matrix, server]) {
     assert.equal(level(src, 'vice_president'), 'manage');
-    for (const r of ['head_of_asset_management', 'head_of_division', 'head_of_media', 'head_of_operations', 'alumni']) assert.equal(level(src, r), 'view', r);
-    for (const r of ['analyst', 'senior_analyst', 'team_leader', 'portfolio_manager', 'media_analyst', 'operations_analyst']) assert.equal(level(src, r), null, r);
+    // Step 116: Operations Analysts read it too.
+    for (const r of ['head_of_asset_management', 'head_of_division', 'head_of_media', 'head_of_operations', 'alumni', 'operations_analyst']) assert.equal(level(src, r), 'view', r);
+    for (const r of ['analyst', 'senior_analyst', 'team_leader', 'portfolio_manager', 'media_analyst']) assert.equal(level(src, r), null, r);
   }
   assert.match(matrix, /advisor: \{ '\*': 'view', 'my-role': 'manage' \},/);
   void permissionsForRoles;

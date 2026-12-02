@@ -229,7 +229,7 @@ export default function ApplicantFrame() {
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex h-20 shrink-0 items-center border-b border-separator bg-muted/40 px-6">
               <div className="min-w-0 max-w-[48rem] flex-1">
-                <WorkspaceIdentity name="Michael Burry" roleLabel="Candidate" email="michael.burry@example.com" photoUrl={null} />
+                <WorkspaceIdentity name="Michael Burry" roleLabel="Candidate" email="michael.burry@example.com" photoUrl={null} onOpenProfile={() => go('my-role')} />
               </div>
             </div>
             <main className="min-h-0 flex-1 overflow-y-auto px-8 py-6">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -6,7 +6,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { callFunction, friendlyError } from '@/lib/errors';
 import { useAuth } from '@/contexts/AuthContext';
-import { Save, Loader2, Lock, Unlock, Eye, ExternalLink } from 'lucide-react';
+import { Save, Loader2, Lock, Unlock, Eye, ExternalLink, Pencil, ArrowDown } from 'lucide-react';
+import { formatStamp } from '@/lib/event-time';
 import { Textarea } from '@/components/ui/textarea';
 import type { DivisionQuestions } from '@/components/admin/FormSettings';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
@@ -88,16 +89,18 @@ function windowState(startLocal: string, endLocal: string): { label: string; ton
 //                                      closed (beside the rest on a wide
 //                                      screen, below it on a narrow one)
 // ═══════════════════════════════════════════════════════════════════════
-function SetupSection({ n, id, title, description, children, aside }: {
+function SetupSection({ n, id, title, description, children, aside, flash = false }: {
   n: number; id: string; title: string; description?: React.ReactNode; children: React.ReactNode; aside?: React.ReactNode;
+  /** Step 116: just reached from the overview, so it shows which part it is. */
+  flash?: boolean;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-4 rounded-lg border border-separator bg-background p-4 sm:p-5" data-setup-section={n}>
+    <section id={id} aria-labelledby={`${id}-title`} className={`scroll-mt-4 rounded-lg border bg-background p-4 transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none max-lg:scroll-mt-[calc(var(--ws-mobile-top,0px)+1rem)] sm:p-5 ${flash ? 'border-accent ring-2 ring-accent/30' : 'border-separator'}`} data-setup-section={n}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm text-accent-foreground">{n}</span>
           <div className="min-w-0">
-            <h3 id={`${id}-title`} className="font-serif text-xl leading-tight text-accent">{title}</h3>
+            <h3 id={`${id}-title`} tabIndex={-1} className="font-serif text-xl leading-tight text-accent focus:outline-none">{title}</h3>
             {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
           </div>
         </div>
@@ -105,6 +108,45 @@ function SetupSection({ n, id, title, description, children, aside }: {
       </div>
       {children}
     </section>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// AT A GLANCE (Step 116). The four parts were drawn one under the other,
+// and the second (five divisions, each with its question open for
+// editing) pushed the declaration so far down that people never found
+// it. The page now opens on one row with every part, where it stands and
+// what can be done there; pressing a part goes to it. Each division's
+// question is shown as text with an Edit button, so the editor opens only
+// for the question being changed.
+// ═══════════════════════════════════════════════════════════════════════
+function OverviewTile({ n, title, status, tone = 'text-muted-foreground', detail, action, onGo, target }: {
+  n: number; title: string; status: string; tone?: string; detail?: string; action: string; onGo: () => void; target: string;
+}) {
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        data-ro
+        onClick={onGo}
+        aria-controls={target}
+        className="group flex h-full w-full flex-col items-start gap-2 rounded-lg border border-separator bg-background p-4 text-left transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        data-setup-jump={target}
+      >
+        <span className="flex w-full items-center gap-2">
+          <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-xs text-accent-foreground">{n}</span>
+          <span className="min-w-0 font-serif text-[17px] leading-tight text-accent">{title}</span>
+        </span>
+        <span className={`flex items-start gap-1.5 text-sm ${tone}`}>
+          <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          <span>{status}</span>
+        </span>
+        {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sm text-accent underline-offset-4 group-hover:underline">
+          {action}<ArrowDown aria-hidden className="h-3.5 w-3.5" />
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -157,6 +199,25 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
   const [decl, setDecl] = useState<DeclarationSwitches>(SWITCHES_OFF);
   const [savingSwitch, setSavingSwitch] = useState<keyof DeclarationSwitches | null>(null);
   const [confirmSwitch, setConfirmSwitch] = useState<{ key: keyof DeclarationSwitches; on: boolean } | null>(null);
+  // Step 116: the part just reached from the overview, and the one
+  // division question open for editing (with its text before the edit).
+  const [flash, setFlash] = useState<string | null>(null);
+  const flashTimer = useRef<number | undefined>(undefined);
+  const [editingQ, setEditingQ] = useState<OrgDivision | null>(null);
+  const questionBefore = useRef('');
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+
+  /** Goes to one part of the page and marks it for a moment. */
+  const goTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById(`${id}-title`)?.focus({ preventScroll: true });
+    setFlash(id);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(null), 1600);
+  };
 
   useEffect(() => {
     if (!session?.access_token) return;
@@ -273,6 +334,19 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
 
   const coreQuestion = (d: OrgDivision) => !!questions && (questions.divisions as string[]).includes(d);
 
+  // The overview's words: where each part stands.
+  const roundStatus = !form.start_local || !form.end_local ? 'Dates not set'
+    : e <= s ? 'The dates need fixing'
+      : isOpenNow ? 'Open now'
+        : now < s ? 'Scheduled' : 'Closed';
+  const roundDetail = !form.start_local || !form.end_local || e <= s ? (form.semester_label || undefined)
+    : isOpenNow ? `${form.semester_label ? `${form.semester_label}, closes` : 'Closes'} ${formatStamp(new Date(e))}`
+      : now < s ? `${form.semester_label ? `${form.semester_label}, opens` : 'Opens'} ${formatStamp(new Date(s))}`
+        : `${form.semester_label ? `${form.semester_label}, closed` : 'Closed'} ${formatStamp(new Date(e))}`;
+  const openCount = APPLY_DIVISIONS.length - closed.filter((d) => (APPLY_DIVISIONS as string[]).includes(d)).length;
+  const questionsSet = questions ? questions.divisions.filter((d) => (questions.questions[d] ?? '').trim()).length : 0;
+  const declOn = DECLARATION_ROWS.filter((r) => decl[r.key]);
+
   return (
     <div data-application-setup>
       {!embedded && (
@@ -282,10 +356,41 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
         />
       )}
 
+      <nav aria-label="Application Setup at a glance" className="mb-6 font-body" data-setup-overview>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <OverviewTile
+            n={1} title="The round" target="setup-round" onGo={() => goTo('setup-round')}
+            status={roundStatus} tone={isOpenNow ? 'text-green-700' : !form.start_local || !form.end_local || e <= s ? 'text-amber-700' : 'text-muted-foreground'}
+            detail={roundDetail}
+            action="Set the dates"
+          />
+          <OverviewTile
+            n={2} title={questions ? 'Divisions and questions' : 'Divisions'} target="setup-divisions" onGo={() => goTo('setup-divisions')}
+            status={openCount === 0 ? 'No division is taking applications' : `${openCount} of ${APPLY_DIVISIONS.length} divisions taking applications`}
+            tone={openCount === 0 ? 'text-amber-700' : 'text-green-700'}
+            detail={questions ? `${questionsSet} of ${questions.divisions.length} written questions set${questions.questionsLocked ? ', locked while open' : ''}` : undefined}
+            action={questions ? 'Open or close, edit questions' : 'Open or close divisions'}
+          />
+          <OverviewTile
+            n={3} title="One-association declaration" target="setup-declaration" onGo={() => goTo('setup-declaration')}
+            status={declOn.length === 0 ? 'Off: nobody is asked to sign it' : `On: ${declOn.map((r) => r.title.charAt(0).toLowerCase() + r.title.slice(1)).join('; ')}`}
+            tone={declOn.length ? 'text-green-700' : 'text-muted-foreground'}
+            detail={`${declOn.length} of ${DECLARATION_ROWS.length} switches on`}
+            action="Choose when it is signed"
+          />
+          <OverviewTile
+            n={4} title="What applicants see" target="setup-preview" onGo={() => goTo('setup-preview')}
+            status={isOpenNow ? 'Visitors see the open state' : 'Visitors see the closed state'}
+            detail="The form, the homepage and the Join page"
+            action="Preview the form and the website"
+          />
+        </ol>
+      </nav>
+
       <div className="grid grid-cols-1 items-start gap-6 font-body xl:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]">
       <div className="min-w-0 space-y-6">
         {/* 1. THE ROUND ═════════════════════════════════════════════ */}
-        <SetupSection n={1} id="setup-round" title="The round" description="When applications open and close. The website opens and closes them at these times by itself.">
+        <SetupSection n={1} id="setup-round" flash={flash === 'setup-round'} title="The round" description="When applications open and close. The website opens and closes them at these times by itself.">
           <div className={`mb-4 flex items-start gap-2 rounded-md bg-muted/40 px-3 py-2 text-sm ${state.tone}`} data-round-status>
             <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-current" />
             <span>{state.label}</span>
@@ -323,6 +428,7 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
         <SetupSection
           n={2}
           id="setup-divisions"
+          flash={flash === 'setup-divisions'}
           title={questions ? 'Divisions and their questions' : 'Divisions taking applications'}
           description={<>
             Switch a division off once its places are filled: it leaves the application form at once, and the Join page congratulates the students who got in. It can be switched back on at any time.
@@ -368,20 +474,34 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
                     </div>
                   </div>
                   {coreQuestion(d) && questions && (
-                    questions.editable(d) ? (
+                    questions.editable(d) && editingQ === d ? (
                       <div className="mt-3 space-y-2" data-question-edit>
                         <Label htmlFor={`setup-q-${d}`} className="text-xs uppercase tracking-wider text-muted-foreground">Written question</Label>
-                        <Textarea id={`setup-q-${d}`} rows={3} value={q} onChange={(e) => questions.setQuestion(d, e.target.value)} placeholder="The question applicants to this division answer" />
-                        <div className="flex justify-end">
-                          <Button size="sm" variant="outline" className="h-11 lg:h-9" onClick={() => questions.saveQuestion(d)} disabled={questions.savingQ === d}>
+                        <Textarea id={`setup-q-${d}`} rows={3} autoFocus value={q} onChange={(e) => questions.setQuestion(d, e.target.value)} placeholder="The question applicants to this division answer" />
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button size="sm" variant="ghost" className="h-11 lg:h-9" disabled={questions.savingQ === d}
+                            onClick={() => { questions.setQuestion(d, questionBefore.current); setEditingQ(null); }}>
+                            Cancel
+                          </Button>
+                          <Button size="sm" className="h-11 lg:h-9" disabled={questions.savingQ === d}
+                            onClick={() => { void questions.saveQuestion(d).then((ok) => { if (ok) setEditingQ(null); }); }}>
                             {questions.savingQ === d ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save question
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <div className="mt-2 border-l-2 border-separator pl-3" data-question-read>
-                        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Written question</div>
-                        <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/85">{questions.loading ? 'Reading the question' : (q || 'No question set yet.')}</p>
+                      <div className="mt-2 flex items-start gap-3 border-l-2 border-separator pl-3" data-question-read>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Written question</div>
+                          <p className={`mt-0.5 whitespace-pre-wrap text-sm ${q ? 'text-foreground/85' : 'text-amber-700'}`}>{questions.loading ? 'Reading the question' : (q || 'No question set yet.')}</p>
+                        </div>
+                        {questions.editable(d) && (
+                          <Button size="sm" variant="outline" className="h-11 shrink-0 lg:h-9" disabled={!!editingQ && editingQ !== d}
+                            onClick={() => { questionBefore.current = q; setEditingQ(d); }}
+                            aria-label={`Edit the ${applyDivisionLabel(d)} question`} data-question-edit-open>
+                            <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Edit
+                          </Button>
+                        )}
                       </div>
                     )
                   )}
@@ -422,6 +542,7 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
         <SetupSection
           n={3}
           id="setup-declaration"
+          flash={flash === 'setup-declaration'}
           title="One-association declaration"
           description={<>
             Members do not belong, at the same time, to another Bocconi student association that the University lists
@@ -480,7 +601,7 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
           Beside the rest on a wide screen, where it stays in view while the
           sections on the left are worked through. */}
       <div className="min-w-0 xl:sticky xl:top-0">
-        <SetupSection n={4} id="setup-preview" title="What applicants see" description="The form they fill in, and what the website shows them while the round is open or closed.">
+        <SetupSection n={4} id="setup-preview" flash={flash === 'setup-preview'} title="What applicants see" description="The form they fill in, and what the website shows them while the round is open or closed.">
           <FormPreviewButton />
 
           <div className="mt-5 border-t border-separator pt-4">

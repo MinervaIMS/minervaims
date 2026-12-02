@@ -129,7 +129,7 @@ export function MarqueeName({ text, className = '', children, fade }: {
 }
 
 export function WorkspaceIdentity({
-  name, roleLabel, email, photoUrl, variant = 'desktop',
+  name, roleLabel, email, photoUrl, variant = 'desktop', onOpenProfile,
 }: {
   /** The register's first name and surname, or null for an account without a member record. */
   name: string | null;
@@ -137,6 +137,11 @@ export function WorkspaceIdentity({
   email: string;
   photoUrl: string | null;
   variant?: 'desktop' | 'drawer';
+  /**
+   * Step 116: the picture opens the reader's own details (My Profile,
+   * Personal Information). Without it the picture is only a picture.
+   */
+  onOpenProfile?: () => void;
 }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [photoUrl]);
@@ -151,11 +156,27 @@ export function WorkspaceIdentity({
     // screen reader ("Name Surname, Role").
     return (
       <div className="flex min-w-0 items-center gap-4" title={email || undefined}>
-        <span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-separator bg-accent" aria-hidden="true">
-          {showPhoto
-            ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
-            : <span className="flex h-full w-full items-center justify-center font-serif text-2xl text-accent-foreground">{initials}</span>}
-        </span>
+        {onOpenProfile ? (
+          <button
+            type="button"
+            data-ro
+            data-open-profile
+            onClick={onOpenProfile}
+            aria-label="Open your personal information"
+            title="Your personal information"
+            className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-separator bg-accent transition-shadow hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            {showPhoto
+              ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+              : <span className="flex h-full w-full items-center justify-center font-serif text-2xl text-accent-foreground">{initials}</span>}
+          </button>
+        ) : (
+          <span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-separator bg-accent" aria-hidden="true">
+            {showPhoto
+              ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+              : <span className="flex h-full w-full items-center justify-center font-serif text-2xl text-accent-foreground">{initials}</span>}
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 items-center" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
           <MarqueeName text={`${shownName}, ${roleLabel}`} className="text-[28px] leading-[1.15]" >
             <span aria-hidden="true">
@@ -172,11 +193,26 @@ export function WorkspaceIdentity({
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-accent-foreground/25 bg-accent-foreground/10" aria-hidden="true">
-        {showPhoto
-          ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
-          : <span className="flex h-full w-full items-center justify-center font-serif text-lg text-accent-foreground">{initials}</span>}
-      </span>
+      {onOpenProfile ? (
+        <button
+          type="button"
+          data-ro
+          data-open-profile
+          onClick={onOpenProfile}
+          aria-label="Open your personal information"
+          className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-accent-foreground/25 bg-accent-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-foreground/70"
+        >
+          {showPhoto
+            ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+            : <span className="flex h-full w-full items-center justify-center font-serif text-lg text-accent-foreground">{initials}</span>}
+        </button>
+      ) : (
+        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-accent-foreground/25 bg-accent-foreground/10" aria-hidden="true">
+          {showPhoto
+            ? <img src={photoUrl!} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+            : <span className="flex h-full w-full items-center justify-center font-serif text-lg text-accent-foreground">{initials}</span>}
+        </span>
+      )}
       {/* The name and the role, centred on the picture (Step 112): the
           email address is not shown here, as nobody needs to read their own. */}
       {/* Step 113: the two lines close together, as one label. `text-lg`
