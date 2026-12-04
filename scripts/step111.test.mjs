@@ -291,7 +291,8 @@ test('help, manual, How To Use, tour and the Privacy Policy describe it', () => 
   assert.match(read('src/lib/workspace-tours.ts'), /onPage\('people', 'people-network', \{/);
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.match(policy, /<strong>Analysis of the community\.<\/strong> To understand how the Society&apos;s community of members and alumni develops over time, the Workspace analyses the records it already keeps about participation in the Society&apos;s activities and computes statistical indicators of how people are connected, updated regularly\. The results are visible only to persons the association authorises, are never published, and no decision about anyone is taken by automated means on their basis\. The legal basis is the association&apos;s legitimate interest in understanding and strengthening its community, article 6\(1\)\(f\) GDPR\. Anyone may object at any time \(section 17\) and is then left out of the analysis\./);
-  assert.match(policy, /lastUpdated="November 27th, 2026"/);
+  // Updated since (Step 117: the retention of the partner codes revealed).
+  assert.match(policy, /lastUpdated="[A-Z][a-z]+ \d{1,2}(st|nd|rd|th), 20\d\d"/);
 });
 
 test('the migration runs twice; input, store, read and leaving out work on the database', { skip: !PG && 'MIMS_PG not set' }, () => {

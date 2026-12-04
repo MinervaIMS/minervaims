@@ -263,6 +263,14 @@ for (const fund of Object.keys(fixture.records)) {
   });
 }
 
+// Step 117: the Diversified Passive Selection Fund's rebuilt record (a
+// closed fund, from April 2021 to November 2025), checked the same way.
+const dpsFixture = JSON.parse(readFileSync(join(ROOT, 'scripts/fixtures/fund-track-record-dps.json'), 'utf8'));
+test('dps (rebuilt from its reports): every figure of the database function, recomputed from the monthly returns', () => {
+  assert.equal(dpsFixture.records.dps.months_count, 56);
+  compareRecord('dps', dpsFixture.records.dps, recompute('dps', dpsFixture.inputs), { withInputs: true });
+});
+
 test('the fixture exercises every rule', () => {
   const ls = fixture.records['long-short'];
   assert.ok(ls.sharpe !== null, 'a Sharpe ratio with the €STR complete');

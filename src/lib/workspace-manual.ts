@@ -1479,6 +1479,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   },
   'reports-funds': {
     detail: [
+      "Step 117: the Diversified Passive Selection Fund's monthly returns, April 2021 to November 2025, are here, rebuilt from the daily portfolio values its semi-annual reports chart. Its record starts on 2 April 2021, the first day a report tracks its value (the fund was launched in April 2020), and ends on 25 November 2025. It is on its page and on the Track Record page; the homepage and Portfolio Management charts show the two active funds only.",
       "The monthly returns of the four virtual funds, typed here. Everything else the website shows about the funds (year to date, inception to date, volatility, Sharpe ratio on the €STR, maximum drawdown, best and worst month, beta and correlation to market indices) is computed from them by one function, so the fund pages, /track-record, the data files and the Dashboard always agree.",
       "Type each month as a percentage, for example +1.2 or -0.4. An active fund's months older than fifteen months are frozen; a closed fund's history can be typed in full, and its page shows the table once its start and end dates are set in Profiles.",
       "References holds the market indices (net total return, EUR) and the €STR, typed month by month with their source. The €STR fills itself from the ECB every morning; Fill the €STR from the ECB now fills any missing month at once. Neither replaces a value typed here.",

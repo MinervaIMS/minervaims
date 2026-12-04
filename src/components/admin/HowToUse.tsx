@@ -36,6 +36,7 @@ const AT_A_GLANCE = [
 // Newest first. Kept to what a person would actually notice: a change
 // nobody can see from a page does not belong in a manual about pages.
 const RECENT_IMPROVEMENTS = [
+  'The Diversified Passive Selection Fund, now closed, has its track record: monthly returns from April 2021 to November 2025, rebuilt from its reports, on its own page and on the Track Record page. The charts on the homepage and on Portfolio Management keep to the two active funds.',
   'The menu is shorter and every page has one place (Step 116). Recruiting: Interview Calendar is now Technical Interviews and Phone Calls is Phone Interviews. Upload report is a button at the top of the Report Archive, and New event a button at the top of the Event Archive, each with a way back. Division Pages moved to Website, Invites to Settings. Settings, Emails holds Automatic Emails, Sent Emails and Newsletter Subscribers (which was Website, Newsletter) as three tabs. Every old address still opens its page.',
   'Your round picture at the top left of every page (in the Menu on a phone) opens My Profile, Personal Information.',
   'My Profile, Membership: each partner company\'s code is covered like a scratch card. Scratch it, or press Reveal, and it stays revealed for you on every device. The certificate sits beside the fee on a computer (after it on a phone) as a small certificate with Download PDF; Your projects is now Your publications; Career inside Minerva opens with your path of roles; the welcome card\'s logo is centred on its right.',

@@ -323,9 +323,13 @@ test('the build reads only the public events\' short codes', { skip: !PG && 'MIM
   const sql = (q) => execFileSync('psql', [PG, '-At', '-c', q], { encoding: 'utf8' }).trim();
   assert.equal(sql("select prosecdef from pg_proc where proname = 'public_event_share_codes'"), 't');
   assert.equal(sql("select has_function_privilege('anon', 'public.public_event_share_codes()', 'execute')"), 't');
+  // A day soon that the calendar accepts: no public holiday, no exam break
+  // (five days ahead fell on 8 December, the Immaculate Conception).
+  const day = sql(`select d::date from generate_series(current_date + 5, current_date + 40, interval '1 day') d
+    where public.italian_holiday_on(d::date) is null and public.exam_break_on(d::date) is null order by d limit 1`);
   const out = sql(`begin;
-    insert into events (title, date, place, event_type, show_on_website, registration_enabled, registration_audience) values ('S109 members only', current_date + 5, 'Room 1', 'meeting', false, true, 'members');
-    insert into events (title, date, place, event_type, show_on_website, registration_enabled, registration_audience) values ('S109 open', current_date + 5, 'Room 2', 'guest', false, true, 'public');
+    insert into events (title, date, place, event_type, show_on_website, registration_enabled, registration_audience) values ('S109 members only', '${day}', 'Room 1', 'meeting', false, true, 'members');
+    insert into events (title, date, place, event_type, show_on_website, registration_enabled, registration_audience) values ('S109 open', '${day}', 'Room 2', 'guest', false, true, 'public');
     select string_agg(e.title || '=' || (c.id is not null), ',' order by e.title) from events e left join public_event_share_codes() c on c.id = e.id where e.title like 'S109%';
     rollback;`).split('\n').filter((l) => l.includes('='))[0];
   assert.equal(out, 'S109 members only=false,S109 open=true');

@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="November 27th, 2026"
+      lastUpdated="December 3rd, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -642,6 +642,9 @@ const PrivacyPolicy = () => (
           </li>
           <li>
             <strong>Workspace activity log:</strong> ninety days at most; older entries are deleted automatically.
+          </li>
+          <li>
+            <strong>Partner codes revealed in the Workspace:</strong> for as long as the account exists; deleted with it.
           </li>
           <li>
             <strong>Payoff Lab abuse-prevention record</strong> (IP address): a few minutes.
