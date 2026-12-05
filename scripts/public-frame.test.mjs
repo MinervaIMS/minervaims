@@ -22,11 +22,13 @@ test('the footer: the Track Record in The Society, Contacts in Explore', () => {
 test('every page that opens on a picture has the clear bar over it', () => {
   const header = read('src/components/layout/Header.tsx');
   const exact = header.match(/const HERO_ROUTES_EXACT = new Set\(\[([^\]]*)\]\);/)[1];
-  for (const r of ['/partnerships', '/company-relations', '/join/division-fit', '/sitemap', '/contacts', '/track-record']) {
+  for (const r of ['/partnerships', '/company-relations', '/sitemap', '/contacts', '/track-record']) {
     assert.ok(exact.includes(`"${r}"`), `${r} has the clear bar`);
   }
   // Every page component that draws a picture hero is on the list, by its route.
-  const ROUTES = { Partnerships: '/partnerships', CompanyRelations: '/company-relations', DivisionFit: '/join/division-fit', Sitemap: '/sitemap', Contacts: '/contacts', Readings: '/readings', About: '/about', Events: '/events', Archive: '/archive' };
+  // Division Fit left it in Step 118: it is a white card on the forms' stage,
+  // with the bar always clear over it, as a form's (scripts/step118.test.mjs).
+  const ROUTES = { Partnerships: '/partnerships', CompanyRelations: '/company-relations', Sitemap: '/sitemap', Contacts: '/contacts', Readings: '/readings', About: '/about', Events: '/events', Archive: '/archive' };
   for (const [page, route] of Object.entries(ROUTES)) {
     const src = read(`src/pages/${page}.tsx`);
     assert.match(src, /<div data-page-hero className="relative">/, `${page} marks its hero`);

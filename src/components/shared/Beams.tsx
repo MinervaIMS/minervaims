@@ -83,9 +83,18 @@ function webglAvailable(): boolean {
   return webglAnswer;
 }
 
+// =====================================================================
+// SMOOTHER ON A PHONE (Step 118). The beams are soft, noisy light: drawn
+// at 1.5 times the screen's pixels rather than 2 they look the same, and
+// a retina phone shades about 44% fewer pixels a frame, which is the
+// difference between the card's own animations keeping their pace and
+// stuttering beside a full-screen shader. No antialiasing, for the same
+// reason: there is no hard edge in the scene for it to smooth.
+// =====================================================================
 const CanvasWrapper = ({ children, onLost }: { children: ReactNode; onLost: () => void }) => (
   <Canvas
-    dpr={[1, 2]}
+    dpr={[1, 1.5]}
+    gl={{ antialias: false, powerPreference: 'low-power' }}
     frameloop="always"
     className="beams-container"
     // =================================================================

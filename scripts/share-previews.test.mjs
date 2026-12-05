@@ -144,7 +144,9 @@ test('every public page has a card of its own, and every page that uses a photog
   imports('src/pages/Alumni.tsx', photo('alumni'));
   imports('src/pages/Contacts.tsx', photo('contacts'));
   imports('src/pages/Partnerships.tsx', photo('partnerships'));
-  imports('src/pages/DivisionFit.tsx', photo('division-fit'));
+  // Division Fit shows no photograph since Step 118 (its own animated
+  // background); its card keeps the Milan photograph of the Join family.
+  assert.equal(photo('division-fit'), 'MIMS_Milan_Background-v2.webp.asset.json');
   imports('src/pages/Sitemap.tsx', photo('sitemap'));
   for (const f of ['long-short', 'multi-asset', 'dps', 'pir']) imports('src/pages/FundDetail.tsx', photo(`fund-${f}`));
   for (const d of ['equity', 'investment', 'macro', 'portfolio', 'quant']) imports('src/pages/DivisionDetail.tsx', photo(`division-${d}`));

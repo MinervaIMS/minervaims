@@ -1,32 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ArrowRight, Clock, Compass, Loader2, RotateCcw } from 'lucide-react';
 import { Seo } from '@/components/shared/Seo';
-import { PageIntroduction, PageLoader } from '@/components/shared';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useImagePreload } from '@/hooks/useImagePreload';
-import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
-import milanBgAsset from '@/assets/MIMS_Milan_Background-v2.webp.asset.json';
+import { useHideSiteFooter } from '@/components/layout/ChromeContext';
+import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
 import { friendlyError } from '@/lib/errors';
+import { FitShell } from '@/components/division-fit/FitShell';
+import { MotionToggle, useFitMotion } from '@/components/division-fit/FitBackdrop';
+import { markFitTaken } from '@/lib/division-fit-launcher';
+import { FitProgress } from '@/components/division-fit/FitProgress';
+import { FitOptions } from '@/components/division-fit/FitOptions';
+import { FitResultView } from '@/components/division-fit/FitResultView';
 import {
-  FIT_HEADINGS, FIT_PARTS, FIT_YEARS, explainEvidence, nextFitStep,
-  type FitAnswers, type FitPlace, type FitQuestion, type FitResult, type FitYear,
+  FIT_HEADINGS, FIT_YEARS, createFitReplies, fitProgress,
+  type FitAnswers, type FitAt, type FitQuestion, type FitResult, type FitStep, type FitYear,
 } from '@/lib/division-fit';
 
 // =====================================================================
-// THE DIVISION FIT TEST (Step 97).
+// THE DIVISION FIT TEST (Step 97), DRAWN AS AN APP (Step 118).
 // ---------------------------------------------------------------------
 // An orientation quiz, not a selection test: it suggests which research
 // division or fund may suit how a student likes to think and work. The
 // engine runs on the Society's server (see lib/division-fit.ts), so the
 // page shows one question at a time and never holds the scoring.
 //
+// THE LAYOUT IS THE FORMS' (Step 118): the site's header over the test's
+// own animated background (FitBackdrop: pure black, purple details), no
+// footer, and one white card (FitShell) opening on the full Minerva logo,
+// as a form or an event registration. From one screen to the next the card morphs in place (a
+// view transition where the browser has them, a short rise where not). Inside the card the test behaves like
+// an app's onboarding: one progress bar across all the questions, one
+// question per screen, Continue under the thumb on a phone, a warm word
+// on each screen, small rewards (an answer's tick, a bar that fills, one
+// question fewer when the engine needs no fourth situation) and a result
+// that arrives as a moment of its own. It speaks to the reader as a
+// welcome guest: thanks for each answer, and an invitation at the end.
+//
 // THE FLOW IS FORWARD ONLY, AS THE BRIEF ASKS: introduction, year, the
-// everyday situations (Part 1), the two interest questions (Part 2), the
-// result. There is no Back and no Skip, Next stays disabled until an
+// everyday situations, the topic and the class, the result. The reader
+// is never shown the engine's two parts: one count of questions is all
+// they need. There is no Back and no Skip, Continue stays disabled until an
 // answer is chosen, and the options of a question are fixed when it
-// appears: choosing one changes only the selection, and the next set is
-// worked out when Next is pressed. Nothing is stored, so a refresh
+// appears: choosing one changes only the selection. The reply to a chosen
+// answer is asked for at once, so Continue moves on without a wait, and
+// shown only when Continue is pressed. Nothing is stored, so a refresh
 // starts the test again.
 // =====================================================================
 
@@ -34,11 +52,34 @@ type Phase =
   | { kind: 'intro' }
   | { kind: 'year' }
   | { kind: 'question'; question: FitQuestion }
+  | { kind: 'matching'; from: FitQuestion }
   | { kind: 'result'; result: FitResult };
 
+/** How long the matching moment lasts at least, so it reads as a moment. */
+const MATCHING_MS = 1400;
+/** How long a choice rests before its reply is asked for. */
+const PREFETCH_MS = 180;
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const pause = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+type TransitionDoc = Document & { startViewTransition?: (update: () => void) => unknown };
+/** Whether the browser morphs the card between screens; otherwise each screen rises in. */
+const canMorph = () => typeof document !== 'undefined' && typeof (document as TransitionDoc).startViewTransition === 'function';
+/** A change of screen, morphed where the browser can and motion is welcome. */
+function morph(update: () => void) {
+  const doc = document as TransitionDoc;
+  if (!canMorph() || reducedMotion()) { update(); return; }
+  try { doc.startViewTransition!(() => { flushSync(update); }); } catch { update(); }
+}
+
 export default function DivisionFit() {
-  const milanBg = milanBgAsset.url;
-  const imagesLoaded = useImagePreload([milanBg, HERO_OVERLAY_URL]);
+  useHideSiteFooter();
+  const motion = useFitMotion();
+  const morphs = useMemo(() => canMorph(), []);
+
+  // Opening the test stops the lion's invitations for this visit.
+  useEffect(() => { markFitTaken(); }, []);
 
   const [phase, setPhase] = useState<Phase>({ kind: 'intro' });
   const [year, setYear] = useState<FitYear | null>(null);
@@ -48,238 +89,295 @@ export default function DivisionFit() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const replies = useMemo(() => createFitReplies(), []);
+  const busyRef = useRef(false);
+  // Each sitting has a number: Start again begins a new one, and a reply
+  // that arrives for an older sitting is dropped rather than shown.
+  const sitting = useRef(0);
 
-  // A new screen moves the focus to its heading, so a keyboard or screen
-  // reader user starts from the question rather than from the old button.
+  // A new screen starts at its top, and moves the focus to its heading, so
+  // a keyboard or screen reader user starts from the question rather than
+  // from the old button.
   useEffect(() => {
-    if (phase.kind !== 'intro') headingRef.current?.focus();
+    if (phase.kind === 'intro') return;
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
   }, [phase]);
 
-  const restart = () => {
-    setPhase({ kind: 'intro' }); setYear(null); setAnswers({}); setTopic(undefined);
-    setSelected(''); setError(null);
-  };
+  const restart = useCallback(() => {
+    sitting.current += 1;
+    busyRef.current = false; setBusy(false);
+    replies.clear();
+    morph(() => {
+      setPhase({ kind: 'intro' }); setYear(null); setAnswers({}); setTopic(undefined);
+      setSelected(''); setError(null);
+    });
+  }, [replies]);
 
-  const go = async (y: FitYear, a: FitAnswers, t?: string, c?: string) => {
-    setBusy(true); setError(null);
-    try {
-      const step = await nextFitStep(y, a, t, c);
-      setSelected('');
-      setPhase(step.step === 'result' ? { kind: 'result', result: step } : { kind: 'question', question: step });
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally { setBusy(false); }
-  };
-
-  const next = async () => {
-    if (!selected || busy) return;
-    if (phase.kind === 'year') {
-      const y = selected as FitYear;
-      setYear(y);
-      await go(y, {});
-      return;
-    }
-    if (phase.kind !== 'question' || !year) return;
+  /** What the server is asked for when the chosen answer is confirmed. */
+  const request = useCallback((choice: string): [FitYear, FitAnswers, string | undefined, string | undefined] | null => {
+    if (!choice) return null;
+    if (phase.kind === 'year') return [choice as FitYear, {}, undefined, undefined];
+    if (phase.kind !== 'question' || !year) return null;
     const q = phase.question;
-    if (q.key === 'topic') {
-      setTopic(selected);
-      await go(year, answers, selected);
-    } else if (q.key === 'classes') {
-      await go(year, answers, topic, selected);
-    } else {
-      const a = { ...answers, [q.key]: selected };
-      setAnswers(a);
-      await go(year, a);
+    if (q.key === 'topic') return [year, answers, choice, undefined];
+    if (q.key === 'classes') return [year, answers, topic, choice];
+    return [year, { ...answers, [q.key]: choice }, undefined, undefined];
+  }, [phase, year, answers, topic]);
+
+  // Ask for the reply to a choice as soon as it settles, so Continue is
+  // instant. The same answers always give the same reply; an error here is
+  // ignored, and Continue asks again.
+  useEffect(() => {
+    const args = request(selected);
+    if (!args) return;
+    const t = window.setTimeout(() => { replies.get(...args).catch(() => undefined); }, PREFETCH_MS);
+    return () => window.clearTimeout(t);
+  }, [selected, request, replies]);
+
+  const advance = useCallback(async () => {
+    if (busyRef.current) return;
+    const args = request(selected);
+    if (!args) return;
+    const from = phase.kind === 'question' ? phase.question : null;
+    const final = from?.key === 'classes';
+    busyRef.current = true; setBusy(true); setError(null);
+    const mine = sitting.current;
+    const started = performance.now();
+    if (final && from) morph(() => setPhase({ kind: 'matching', from }));
+    try {
+      const step: FitStep = await replies.get(...args);
+      if (final && !reducedMotion()) {
+        const left = MATCHING_MS - (performance.now() - started);
+        if (left > 0) await pause(left);
+      }
+      if (mine !== sitting.current) return;
+      // The answer counts only once its reply has arrived.
+      const [y, a, t] = args;
+      morph(() => {
+        if (phase.kind === 'year') setYear(y);
+        else if (from?.key === 'topic') setTopic(t);
+        else if (from && from.part === 1) setAnswers(a);
+        setSelected('');
+        if (step.step === 'result') setPhase({ kind: 'result', result: step });
+        else setPhase({ kind: 'question', question: step });
+      });
+    } catch (e) {
+      if (mine !== sitting.current) return;
+      setError(friendlyError(e));
+      if (final && from) setPhase({ kind: 'question', question: from });
+    } finally {
+      if (mine === sitting.current) { busyRef.current = false; setBusy(false); }
     }
-  };
+  }, [phase, request, selected, replies]);
 
-  if (!imagesLoaded) return <PageLoader />;
+  const options = phase.kind === 'year'
+    ? FIT_YEARS.map((y) => ({ id: y.value, text: y.label }))
+    : phase.kind === 'question' ? phase.question.options : [];
 
-  const part = phase.kind === 'question' ? phase.question.part : phase.kind === 'year' ? 1 : null;
+  // The keys: a number chooses that answer, Enter continues.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (/^[1-9]$/.test(e.key) && options.length && !busyRef.current) {
+        const o = options[Number(e.key) - 1];
+        if (o) { e.preventDefault(); setSelected(o.id); }
+        return;
+      }
+      if (e.key !== 'Enter') return;
+      // A link or an ordinary button answers Enter itself.
+      if (el && (el.tagName === 'A' || (el.tagName === 'BUTTON' && el.getAttribute('role') !== 'radio'))) return;
+      if (phase.kind === 'intro') { e.preventDefault(); morph(() => setPhase({ kind: 'year' })); return; }
+      if (selected) { e.preventDefault(); void advance(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [options, phase, selected, advance]);
+
+  // ── Where the reader is among the questions ───────────────────────
+  const situations = Object.keys(answers).length;
+  const at: FitAt | null = phase.kind === 'year' ? 'year' : phase.kind === 'question' ? phase.question.key : null;
+  const progress = at
+    ? fitProgress(at, situations)
+    : { index: 4 + situations, total: 3 + situations };
+
+  const asking = phase.kind === 'year' || phase.kind === 'question';
   const isLastQuestion = phase.kind === 'question' && phase.question.key === 'classes';
+  const screenKey = phase.kind === 'question' ? `q-${phase.question.key}` : phase.kind;
 
   return (
     <>
       <Seo page="/join/division-fit" />
-
-      <div data-page-hero className="relative">
-        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${milanBg})` }} />
-        <div className="absolute inset-0 hero-overlay" />
-        <div className="relative z-10">
-          <PageIntroduction
-            title="Division Fit"
-            description="A three-minute guide to which of our research divisions and funds may suit the way you like to think and work."
-            transparentBackground
-          />
-        </div>
-      </div>
-
-      <section aria-labelledby="fit-heading" className="py-section-sm md:py-section bg-background">
-        <div className="container">
-          <div className="max-w-3xl">
-            {/* THE TWO PARTS, not a question count: the fourth everyday
-                question appears only when the answers call for it, so a
-                count would promise a length the test may not have. */}
-            {part && (
-              <div className="mb-8" aria-label={`Part ${part} of 2: ${FIT_PARTS[part]}`}>
-                <div className="flex gap-2" aria-hidden="true">
-                  <span className="h-1 flex-1 bg-accent" />
-                  <span className={`h-1 flex-1 ${part === 2 ? 'bg-accent' : 'bg-separator'}`} />
-                </div>
-                <p className="mt-3 font-body text-sm text-muted-foreground">
-                  Part {part} of 2: {FIT_PARTS[part]}
-                </p>
-              </div>
-            )}
-
-            {phase.kind === 'intro' && (
-              <div>
-                <h2 id="fit-heading" className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-                  Not sure which division suits you?
-                </h2>
-                <p className="font-body text-body-lg text-muted-foreground">
-                  Answer a few questions about everyday situations and about what interests you, and the test suggests
-                  which of our four research divisions or two funds may suit you.
-                </p>
-                <ul className="mt-6 space-y-3 font-body text-foreground">
-                  <li className="pl-5 relative before:content-['·'] before:absolute before:left-0 before:text-accent">It is guidance, not selection: it has no effect on an application, and you can apply to any division whatever it suggests.</li>
-                  <li className="pl-5 relative before:content-['·'] before:absolute before:left-0 before:text-accent">There are no right or wrong answers, and you need no knowledge of finance.</li>
-                  <li className="pl-5 relative before:content-['·'] before:absolute before:left-0 before:text-accent">It asks for no personal details and stores nothing. Refreshing the page starts it again.</li>
-                  <li className="pl-5 relative before:content-['·'] before:absolute before:left-0 before:text-accent">Media &amp; Communication and Operations are not part of the test: read about them on the Join page.</li>
-                </ul>
-                <div className="mt-8">
-                  <button type="button" className="cta-link-invert disabled:pointer-events-none disabled:opacity-50" onClick={() => setPhase({ kind: 'year' })}>Start the test</button>
-                </div>
-              </div>
-            )}
-
-            {(phase.kind === 'year' || phase.kind === 'question') && (
-              <fieldset disabled={busy}>
-                {phase.kind === 'question' && phase.question.label && (
-                  <p className="font-body text-xs uppercase tracking-wider text-accent mb-2">{phase.question.label}</p>
-                )}
-                <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-subheading text-accent outline-none">
-                  {phase.kind === 'year'
-                    ? FIT_HEADINGS.year
-                    : phase.question.title ?? FIT_HEADINGS[phase.question.key as 'topic' | 'classes']}
-                </h2>
-                {phase.kind === 'year' && (
-                  <p className="mt-2 font-body text-sm text-muted-foreground">It changes only the wording of the questions.</p>
-                )}
-
-                <RadioGroup value={selected} onValueChange={setSelected} aria-labelledby="fit-heading" className="mt-6 gap-3">
-                  {(phase.kind === 'year'
-                    ? FIT_YEARS.map((y) => ({ id: y.value, text: y.label }))
-                    : phase.question.options
-                  ).map((o) => {
-                    const on = selected === o.id;
-                    return (
-                      <label
-                        key={o.id}
-                        htmlFor={`fit-${o.id}`}
-                        className={`flex cursor-pointer items-start gap-3 border p-4 font-body text-foreground transition-colors ${on ? 'border-accent bg-accent/5' : 'border-separator hover:border-accent/50'}`}
-                      >
-                        <RadioGroupItem id={`fit-${o.id}`} value={o.id} className="mt-1 border-accent text-accent" />
-                        <span className="leading-relaxed">{o.text}</span>
-                      </label>
-                    );
-                  })}
-                </RadioGroup>
-
-                {error && <p role="alert" className="mt-4 font-body text-sm text-destructive">{error}</p>}
-
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <button type="button" className="cta-link-invert disabled:pointer-events-none disabled:opacity-50 inline-flex items-center gap-2" disabled={!selected || busy} onClick={next}>
-                    {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {isLastQuestion ? 'See my result' : 'Next'}
-                  </button>
-                  {error && <button type="button" className="cta-link" onClick={restart}>Start again</button>}
-                </div>
-              </fieldset>
-            )}
-
-            {phase.kind === 'result' && <Result result={phase.result} headingRef={headingRef} onRestart={restart} />}
+      <FitShell paused={motion.paused}>
+        {phase.kind === 'intro' ? (
+          <div key="intro" className={`relative px-6 pb-9 pt-10 sm:px-12 sm:pb-12 sm:pt-12${morphs ? '' : ' df-screen'}`}>
+            <MotionToggle paused={motion.paused} onToggle={motion.toggle} className="absolute right-3 top-3" />
+            <Intro onStart={() => morph(() => setPhase({ kind: 'year' }))} />
           </div>
-        </div>
-      </section>
+        ) : (
+          <>
+            {/* The card's head: the test's name, the pause, the way to start again, the progress. */}
+            <div className="px-6 pt-6 sm:px-12 sm:pt-8">
+              <div className="mb-4 flex items-center gap-2">
+                <h1 className="font-serif text-lg text-accent">Division Fit</h1>
+                <div className="ml-auto flex items-center gap-1">
+                  <MotionToggle paused={motion.paused} onToggle={motion.toggle} />
+                  {phase.kind !== 'result' && (
+                    <button
+                      type="button"
+                      onClick={restart}
+                      data-fit-restart
+                      className="inline-flex h-8 items-center gap-1.5 px-1.5 font-body text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start again
+                    </button>
+                  )}
+                </div>
+              </div>
+              <FitProgress index={progress.index} total={progress.total} />
+            </div>
+
+            <section aria-labelledby="fit-heading" className="px-6 pb-6 pt-8 sm:px-12 sm:pb-8 sm:pt-10">
+              <div key={screenKey} className={morphs ? '' : 'df-screen'} data-fit-screen={screenKey}>
+                {asking && (
+                  <fieldset disabled={busy} className="min-w-0">
+                    {/* A warm word first, and the situation's theme beside it. */}
+                    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-fit-cheer>
+                      {at && <p className="font-body text-sm text-accent">{cheer(at, progress.total)}</p>}
+                      {phase.kind === 'question' && phase.question.label && (
+                        <span className="border border-separator px-2 py-0.5 font-body text-[11px] uppercase tracking-wider text-muted-foreground">{phase.question.label}</span>
+                      )}
+                    </div>
+                    <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-[1.375rem] leading-snug text-accent outline-none text-balance sm:text-[1.75rem] sm:leading-tight">
+                      {phase.kind === 'year'
+                        ? FIT_HEADINGS.year
+                        : phase.question.title ?? FIT_HEADINGS[phase.question.key as 'topic' | 'classes']}
+                    </h2>
+                    {phase.kind === 'year' && (
+                      <p className="mt-2 font-body text-sm text-muted-foreground">It only changes how we word the questions for you.</p>
+                    )}
+                    <div className="mt-6">
+                      <FitOptions options={options} value={selected} onChange={setSelected} labelledBy="fit-heading" disabled={busy} />
+                    </div>
+                  </fieldset>
+                )}
+
+                {phase.kind === 'matching' && <Matching headingRef={headingRef} />}
+                {phase.kind === 'result' && (
+                  <FitResultView result={phase.result} situations={Math.max(3, situations)} headingRef={headingRef} onRestart={restart} />
+                )}
+              </div>
+
+              {error && (
+                <div role="alert" className="mt-6 border border-destructive/40 bg-destructive/[0.04] p-4 font-body text-sm text-foreground" data-fit-error>
+                  <p>{error}</p>
+                  <div className="mt-3 flex flex-wrap gap-4">
+                    {(asking || phase.kind === 'matching') && selected && (
+                      <button type="button" className="font-body text-sm text-accent underline underline-offset-4" onClick={() => void advance()}>Try again</button>
+                    )}
+                    <button type="button" className="font-body text-sm text-accent underline underline-offset-4" onClick={restart}>Start the test again</button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Continue, at the foot of the card; on a phone it stays at the
+                bottom of the screen while the card is in view (sticky in
+                the page's flow, never fixed). */}
+            {asking && (
+              <div className="df-bar sticky bottom-0 z-10 bg-background/95 px-6 pt-3 backdrop-blur-sm sm:px-12 sm:pb-8 sm:pt-4" data-fit-continue-bar>
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    data-fit-continue
+                    className="cta-link-invert ml-auto inline-flex w-full items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-40 sm:w-auto"
+                    disabled={!selected || busy}
+                    onClick={() => void advance()}
+                  >
+                    {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {isLastQuestion ? 'See my match' : 'Continue'}
+                    {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </FitShell>
     </>
   );
 }
 
-function Place({ place, kicker, note, badge }: { place: FitPlace; kicker: string; note?: string; badge?: string | null }) {
+// ── A warm word for each screen ──────────────────────────────────────
+
+/** The word over each question: a thank-you, and how close the end is. */
+function cheer(at: FitAt, total: number): string {
+  switch (at) {
+    case 'year': return 'First, a little about you.';
+    case 'music': return 'Thank you. Now, picture this:';
+    case 'f1': return 'Nice choice. Here’s another one:';
+    case 'espresso': return 'You’re doing great.';
+    case 'hike': return 'Thanks. Just one more situation:';
+    case 'topic': return total < 7 ? 'Good news: one question fewer than we thought.' : 'Lovely. Now, what interests you?';
+    case 'classes': return 'Last one. You’re nearly there!';
+  }
+}
+
+// ── The welcome screen ───────────────────────────────────────────────
+
+function Intro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="border border-separator p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="font-body text-xs uppercase tracking-wider text-accent">{kicker}</p>
-        {badge && <span className="border border-accent/40 px-2 py-0.5 font-body text-xs text-accent">{badge}</span>}
+    <div data-fit-intro className="text-center">
+      <div className="df-rise flex justify-center">
+        <img src={fullLogoAsset.url} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
       </div>
-      <h3 className="mt-2 font-serif text-subheading text-accent">{place.name}</h3>
-      <p className="mt-3 font-body text-foreground leading-relaxed">{place.description}</p>
-      {note && <p className="mt-3 font-body text-sm text-muted-foreground">{note}</p>}
-      <Link to={place.href} className="mt-4 inline-block font-body text-sm text-accent underline underline-offset-4">
-        Read about {place.name}
-      </Link>
+      <p className="df-rise mt-7 font-body text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground" style={{ animationDelay: '80ms' }}>Welcome</p>
+      <h1 className="df-rise mt-2 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>Division Fit</h1>
+      <p className="df-rise mx-auto mt-4 max-w-[30rem] font-body text-base leading-relaxed text-muted-foreground" style={{ animationDelay: '170ms' }}>
+        We’re glad you’re here. Answer a few quick questions and we’ll suggest which of our four research
+        divisions or two funds might suit the way you think.
+      </p>
+      <p className="df-rise mt-5 inline-flex items-center gap-1.5 font-body text-sm text-foreground" style={{ animationDelay: '220ms' }}>
+        <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> About three minutes
+      </p>
+      <div className="df-rise mt-9" style={{ animationDelay: '280ms' }}>
+        <button type="button" data-fit-start className="cta-link-invert inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={onStart}>
+          Let’s begin <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="df-rise mx-auto mt-7 max-w-[30rem] font-body text-xs leading-relaxed text-muted-foreground" style={{ animationDelay: '340ms' }}>
+        It’s a friendly guide, not a selection: it has no effect on your application, and you’re welcome to apply to any
+        division whatever it suggests. Media &amp; Communication and Operations aren’t part of the test: <Link to="/join" className="text-accent underline underline-offset-4">read about them on the Join page</Link>.
+      </p>
     </div>
   );
 }
 
-function Result({ result, headingRef, onRestart }: { result: FitResult; headingRef: React.RefObject<HTMLHeadingElement>; onRestart: () => void }) {
-  if (result.noMatch || !result.first) {
-    return (
-      <div>
-        <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent outline-none">
-          No clear match
-        </h2>
-        <p className="font-body text-body-lg text-muted-foreground">
-          Your answers point in several different directions, so the test cannot suggest one division with confidence.
-          That is a perfectly good outcome: it often means more than one kind of work appeals to you.
-        </p>
-        <p className="mt-4 font-body text-foreground">
-          Read what each division and fund does on the Join page, or come and meet the members at one of our events,
-          then choose the division you would most like to join.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/join" className="cta-link-invert disabled:pointer-events-none disabled:opacity-50">Read about the divisions</Link>
-          <button type="button" className="cta-link" onClick={onRestart}>Take the test again</button>
-        </div>
-      </div>
-    );
-  }
+// ── The matching moment ──────────────────────────────────────────────
 
-  const first = result.first;
-  const firstWhy = explainEvidence(result.firstEvidence);
+const MATCH_LINES = ['Reading your everyday choices', 'Weighing the topic you picked', 'Adding the class you’d enjoy'];
+
+function Matching({ headingRef }: { headingRef: React.RefObject<HTMLHeadingElement> }) {
   return (
-    <div>
-      <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent outline-none">
-        Your result
+    <div data-fit-matching aria-busy="true">
+      <span className="mb-6 flex h-14 w-14 items-center justify-center border border-accent text-accent" aria-hidden="true">
+        <Compass className="h-7 w-7 motion-safe:animate-[spin_3s_linear_infinite]" />
+      </span>
+      <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-accent outline-none sm:text-[1.75rem]" aria-live="polite">
+        Thank you. Finding your match
       </h2>
-      <div className="space-y-5">
-        <Place place={first} kicker="Your first choice" note={firstWhy ? `Why it may fit: ${firstWhy}` : undefined} />
-        {result.second && (
-          <Place
-            place={result.second}
-            kicker="Your second choice"
-            badge={result.secondStrength}
-            note={result.secondStrength === 'Supported'
-              ? `Your answers support it too. ${explainEvidence(result.secondEvidence)}`
-              : `The evidence for it is lighter. ${explainEvidence(result.secondEvidence)}`}
-          />
-        )}
-        {result.secondOmitted && (
-          <p className="font-body text-sm text-muted-foreground">
-            Your answers do not support a reliable second suggestion, so only your first choice is shown.
-          </p>
-        )}
-      </div>
-
-      <p className="mt-8 font-body text-sm text-muted-foreground">
-        This is guidance, not selection. On the application form your first choice is filled in for you, and you can
-        change it to any division.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link to={`/apply?fit=${first.id}`} className="cta-link-invert disabled:pointer-events-none disabled:opacity-50">Apply with this choice</Link>
-        <button type="button" className="cta-link" onClick={onRestart}>Take the test again</button>
-      </div>
+      <ul className="mt-6 grid gap-2">
+        {MATCH_LINES.map((l, i) => (
+          <li key={l} className="df-shine df-tick flex items-center gap-3 border border-separator px-4 py-3 font-body text-sm text-foreground" style={{ animationDelay: `${i * 350}ms` }}>
+            <span className="df-pop flex h-5 w-5 items-center justify-center bg-accent text-accent-foreground" style={{ animationDelay: `${250 + i * 350}ms` }} aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" /></svg>
+            </span>
+            {l}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

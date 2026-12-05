@@ -4,6 +4,7 @@ import { Footer } from './Footer';
 import { WORKSPACE_BASE, LEGACY_WORKSPACE_BASE } from '@/lib/workspace-base';
 import { ChromeProvider, useChrome } from './ChromeContext';
 import { LAYOUT_FRAME_CLASS, LAYOUT_MAIN_CLASS } from './layout-frame';
+import { FitLauncher } from '@/components/division-fit/FitLauncher';
 
 const CHROMELESS_ROUTES = [
   // The workspace, at its current address and at the one it used to have:
@@ -34,6 +35,9 @@ function LayoutFrame() {
         <Outlet />
       </main>
       {!isChromeless && !footerHidden && <Footer />}
+      {/* The lion that opens the Division Fit test (Step 118): on every
+          public page except those it would get in the way of. */}
+      {!isChromeless && <FitLauncher />}
     </div>
   );
 }

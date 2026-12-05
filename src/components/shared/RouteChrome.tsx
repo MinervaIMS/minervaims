@@ -49,6 +49,8 @@ const AUTH_LIKE = [
   '/check-email', '/application-check-email', '/verify-email',
   '/session-expired', '/access-denied', '/pending-approval', '/apply',
   '/unsubscribe',
+  // The Division Fit test (Step 118) sits on the forms' stage.
+  '/join/division-fit',
 ];
 
 /**

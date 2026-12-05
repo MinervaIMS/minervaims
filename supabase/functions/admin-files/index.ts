@@ -428,9 +428,13 @@ Deno.serve(audited('admin-files', async (req, audit) => {
           )
         }
         
-        // Generate safe filename
+        // Generate safe filename. The bucket is public, so a report saved
+        // as a draft must not have an address anyone could work out from
+        // its name and the time it was sent: a random part goes in the
+        // middle (Step 118). The report's public address, its download
+        // name and its citations do not come from this name.
         const originalName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_')
-        const fileName = `${Date.now()}-${originalName}`
+        const fileName = `${Date.now()}-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}-${originalName}`
         
         // Upload to storage using service role
         const arrayBuffer = await file.arrayBuffer()

@@ -175,7 +175,10 @@ export default function WorkspaceTour({ tour, onClose }: { tour: FittedTour; onC
         el.style.scrollMarginBottom = before.bottom;
       }
       const r = el.getBoundingClientRect();
-      setBox({ left: r.left, top: r.top, width: r.width, height: r.height });
+      // Unchanged, the same box: no new render for a scroll that moved nothing.
+      setBox((prev) => (prev && prev.left === r.left && prev.top === r.top && prev.width === r.width && prev.height === r.height
+        ? prev
+        : { left: r.left, top: r.top, width: r.width, height: r.height }));
       return true;
     };
     const tick = () => {
@@ -213,13 +216,20 @@ export default function WorkspaceTour({ tour, onClose }: { tour: FittedTour; onC
     };
     // One frame for the navigation to take effect before looking.
     timer = window.setTimeout(tick, step.go ? 220 : 30);
-    const follow = () => { if (selectors.length) measure(); };
+    // Once a frame at most (Step 118): a scroll fires many events in one
+    // frame, and each used to measure the page and draw the spotlight again.
+    let frame = 0;
+    const follow = () => {
+      if (!selectors.length || frame) return;
+      frame = window.requestAnimationFrame(() => { frame = 0; measure(); });
+    };
     window.addEventListener('scroll', follow, true);
     window.addEventListener('resize', follow);
     const keep = window.setInterval(follow, 400);
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(keep);
+      if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', follow, true);
       window.removeEventListener('resize', follow);
     };

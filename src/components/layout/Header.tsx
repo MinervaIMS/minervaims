@@ -50,8 +50,9 @@ const NAV_LINKS: NavItem[] = [
 
 // Every page that opens on a dark picture has the clear bar over it (Step
 // 107 added the four that still drew the white bar over their picture:
-// Partnerships, Company relations, Division Fit and the Sitemap).
-const HERO_ROUTES_EXACT = new Set(["/", "/about", "/join", "/events", "/archive", "/readings", "/contacts", "/track-record", "/partnerships", "/company-relations", "/join/division-fit", "/sitemap"]);
+// Partnerships, Company relations, Division Fit and the Sitemap; Step 118
+// moved Division Fit to the card layouts below, as a form).
+const HERO_ROUTES_EXACT = new Set(["/", "/about", "/join", "/events", "/archive", "/readings", "/contacts", "/track-record", "/partnerships", "/company-relations", "/sitemap"]);
 const HERO_ROUTE_PREFIXES = ["/divisions/", "/funds/", "/people/"];
 
 // Pages whose hero is LIGHT (Step 105): a report's own page, on the light
@@ -83,6 +84,8 @@ const CARD_ROUTES_EXACT = new Set([
   "/apply",
   "/application-check-email",
   "/verify",
+  // The Division Fit test (Step 118): one white card on the forms' stage.
+  "/join/division-fit",
 ]);
 // Card layouts on dynamic paths (cannot live in the exact set above):
 // the event registration form shares the same white-card-over-beams layout,

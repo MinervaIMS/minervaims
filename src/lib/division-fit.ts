@@ -120,3 +120,16 @@ export function explainEvidence(e: FitEvidence | null): string {
   if (interests) return `It matches ${interests}.`;
   return '';
 }
+
+// =====================================================================
+// THE APP'S OWN LOGIC (Step 118): the progress across all the questions
+// and the replies kept for one sitting, in a module of their own with no
+// network or browser access, so the tests can run them as they are.
+// =====================================================================
+export { FIT_MOST_QUESTIONS, fitProgress, fitStepKey, createFitReplyCache, type FitAt } from './division-fit-progress';
+import { createFitReplyCache } from './division-fit-progress';
+
+/** The replies of one sitting, asked of the `division-fit` function. */
+export function createFitReplies(ask: typeof nextFitStep = nextFitStep) {
+  return createFitReplyCache(ask);
+}
