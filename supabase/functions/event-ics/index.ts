@@ -88,9 +88,17 @@ Deno.serve(async (req) => {
     } else if (UUID.test(id)) {
       const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
       const { data } = await supabase.from('events')
-        .select('id, title, start_at, end_at, date, place, online, description, updated_at')
+        .select('id, title, start_at, end_at, date, place, online, description, updated_at, event_type, show_on_website, registration_enabled, registration_audience')
         .eq('id', id).maybeSingle();
-      ev = (data as CalendarEvent | null) ?? null;
+      if (data) {
+        const d = data as Record<string, unknown>;
+        const isPublic = d.event_type !== 'alumni_call'
+          && (d.show_on_website === true || (d.registration_enabled === true && d.registration_audience !== 'members'));
+        ev = {
+          id: d.id, title: d.title, start_at: d.start_at, end_at: d.end_at, date: d.date, updated_at: d.updated_at,
+          place: isPublic ? d.place : null, online: isPublic ? d.online : false, description: isPublic ? d.description : null,
+        } as unknown as CalendarEvent;
+      }
     }
     if (!ev) return notFound();
     ev.title = (ev.title || '').trim() || 'Minerva IMS event';

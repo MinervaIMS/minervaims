@@ -228,7 +228,8 @@ Deno.serve(audited('admin-team', async (req, audit) => {
         }
         
         // Generate safe filename
-        const fileExt = file.name.split('.').pop() || 'jpg';
+        const rawExt = (file.name.split('.').pop() || '').toLowerCase();
+        const fileExt = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'].includes(rawExt) ? rawExt : 'jpg';
         const fileName = `${Date.now()}.${fileExt}`;
         
         // Upload to storage using service role

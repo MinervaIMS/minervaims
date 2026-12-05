@@ -227,6 +227,20 @@ const STAMP_BATCH = 4
 const REPORT_FIELDS = 'id, title, date, division, fund, status, description, report_type, tags, authors, file_url, slug, pdf_metadata, pdf_metadata_at, pdf_original_path, deleted_at'
 
 /** The object path inside `archive-files`, or null for a file stored anywhere else. */
+const ARCHIVE_URL_PREFIX = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/archive-files/`
+function archiveUrlOk(u: string): boolean {
+  if (!u.startsWith(ARCHIVE_URL_PREFIX)) return false
+  const rest = u.slice(ARCHIVE_URL_PREFIX.length)
+  return !!rest && !/\.\.|%2e%2e|%2f|\\/i.test(rest)
+}
+async function urlTakenByOther(supabase: any, u: string, selfId: string | null): Promise<boolean> {
+  let q = supabase.from('archive_files').select('id').eq('file_url', u).limit(1)
+  if (selfId) q = q.neq('id', selfId)
+  const { data } = await q
+  return !!(data && data.length)
+}
+const badUrl = (msg: string) => new Response(JSON.stringify({ error: msg }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+
 function storagePath(fileUrl: string | null | undefined): string | null {
   const parts = String(fileUrl || '').split('/archive-files/')
   if (parts.length < 2 || !parts[1]) return null
@@ -526,6 +540,8 @@ Deno.serve(audited('admin-files', async (req, audit) => {
         }
 
         const validatedFile = fileResult.data
+        if (!archiveUrlOk(validatedFile.file_url)) return badUrl('The PDF must be uploaded to the report archive.')
+        if (await urlTakenByOther(supabase, validatedFile.file_url, null)) return badUrl('This PDF already belongs to another report.')
         
         // Check division restriction for non-full-access users
         if (allowedDivisions && !allowedDivisions.includes(validatedFile.division)) {
@@ -628,12 +644,16 @@ Deno.serve(audited('admin-files', async (req, audit) => {
 
         // The STORED row decides too: a report outside the caller's division
         // cannot be moved into it, and only heads publish, only senior roles block.
-        const { data: storedRow } = await supabase.from('archive_files').select('division, status').eq('id', validatedFile.id).maybeSingle()
+        const { data: storedRow } = await supabase.from('archive_files').select('division, status, file_url').eq('id', validatedFile.id).maybeSingle()
         if (!storedRow || (allowedDivisions && !allowedDivisions.includes(storedRow.division))) {
           return new Response(
             JSON.stringify({ error: 'You can only update files for your division' }),
             { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           )
+        }
+        if (validatedFile.file_url !== storedRow.file_url) {
+          if (!archiveUrlOk(validatedFile.file_url)) return badUrl('The PDF must be uploaded to the report archive.')
+          if (await urlTakenByOther(supabase, validatedFile.file_url, validatedFile.id)) return badUrl('This PDF already belongs to another report.')
         }
         if (validatedFile.status && validatedFile.status !== storedRow.status
           && ((validatedFile.status === 'blocked' || storedRow.status === 'blocked') ? !canBlock : !(isHead || hasFullAccess))) {

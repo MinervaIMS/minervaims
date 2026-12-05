@@ -135,6 +135,8 @@ Deno.serve(audited('admin-event-reminders', async (req, audit) => {
     if (action === 'send-test') {
       const to = (optionalTextOf(body, 'to') || user.email || '').trim();
       if (!EMAIL_RE.test(to) || to.length > 255) return json({ error: 'Enter a valid email address for the test.' }, 400);
+      const allowedTo = [String(user.email || '').toLowerCase(), 'as.minerva@unibocconi.it'];
+      if (!allowedTo.includes(to.toLowerCase())) return json({ error: 'Tests can be sent only to your own address or the Society mailbox.' }, 403);
       // The registration emails: confirmation, waiting list, a place that
       // opened up, cancellation. All four at once, with sample links, built
       // exactly as the real ones (send_event_notice_tests).

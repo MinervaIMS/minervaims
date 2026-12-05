@@ -386,6 +386,13 @@
       "when": 1796458084057,
       "tag": "0054_step118_security",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796459123106,
+      "tag": "0055_members_full_read_self_only",
+      "breakpoints": true
     }
   ]
 }

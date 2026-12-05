@@ -67,8 +67,13 @@ Deno.serve(async (req) => {
 
     // Stream the stored object straight through, forwarding Range so the
     // PDF viewers that fetch page by page keep working.
+    const ARCHIVE_PREFIX = `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/archive-files/`;
+    const fileUrl = String(file.file_url);
+    if (!fileUrl.startsWith(ARCHIVE_PREFIX) || /\.\.|%2e%2e/i.test(fileUrl.slice(ARCHIVE_PREFIX.length))) {
+      return new Response('Report not found', { status: 404, headers: corsHeaders });
+    }
     const range = req.headers.get('range');
-    const upstream = await fetch(file.file_url, range ? { headers: { range } } : undefined);
+    const upstream = await fetch(fileUrl, range ? { headers: { range } } : undefined);
     if (!upstream.ok && upstream.status !== 206) {
       return new Response('Report unavailable', { status: 502, headers: corsHeaders });
     }

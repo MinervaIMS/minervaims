@@ -443,7 +443,7 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
           if (!path) continue;
           const fileName = `${app.surname}_${app.first_name}_${which}.pdf`;
           const { data: signed } = await supabase.storage.from('applications')
-            .createSignedUrl(path, 600, { download: fileName });
+            .createSignedUrl(path, 180, { download: fileName });
           if (signed) out.push({ name: fileName, url: signed.signedUrl, folder: person, kind: which });
         }
       }
