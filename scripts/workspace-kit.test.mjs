@@ -247,7 +247,8 @@ test('Social Media and Operations work in full on a phone; the forms people fill
   // Registers read as cards on a phone.
   for (const p of ['AdsRegister.tsx', 'Treasury.tsx']) {
     const src = read(`${A}${p}`);
-    assert.ok(src.includes('<RecordList') && src.includes('<RecordCard') && src.includes('hidden lg:block max-w-full'), p);
+    // Step 119: the Treasury's table sits in the kit's RegisterFrame (hidden on a phone), with its filters.
+    assert.ok(src.includes('<RecordList') && src.includes('<RecordCard') && (src.includes('hidden lg:block max-w-full') || src.includes('<RegisterFrame>')), p);
   }
   // Membership Fees is a full register since Step 105: a card per member
   // on a phone, its Paid box at the card's foot, and the kit's frame.

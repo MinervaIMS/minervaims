@@ -393,6 +393,20 @@
       "when": 1796459123106,
       "tag": "0055_members_full_read_self_only",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796467938044,
+      "tag": "0056_step119_fund_treasury_expulsion",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796468171586,
+      "tag": "0057_step119_email_hours_reports",
+      "breakpoints": true
     }
   ]
 }

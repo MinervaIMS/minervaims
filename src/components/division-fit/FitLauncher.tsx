@@ -11,8 +11,8 @@ import {
 // THE LION (Step 118): the Division Fit test, one tap away on every page
 // of the public website. A round button in the bottom right corner, with
 // the workspace help button's purple halo and shadow (no white rim, a
-// tenth larger), that now and then opens into one warm line ("Which
-// division is yours?") and closes again.
+// third larger since Step 119), that now and then opens into one warm
+// line ("Which division is yours?") and closes again, its ends round.
 //
 // Following the extended floating button's guidance: one per screen, a
 // label that says what it does on one line, no bounce, closed while the
@@ -108,7 +108,7 @@ export function FitLauncher() {
           <span className="fit-launcher__text">{FIT_LAUNCHER_LINES[line]}</span>
         </span>
       </span>
-      <img src={lion} alt="" width={62} height={62} decoding="async" className={`fit-launcher__lion${visible ? ' is-lit' : ''}`} />
+      <img src={lion} alt="" width={82} height={82} decoding="async" className={`fit-launcher__lion${visible ? ' is-lit' : ''}`} />
     </Link>
   );
 }

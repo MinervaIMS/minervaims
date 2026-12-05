@@ -1,3 +1,5 @@
+import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
+import { semesterLabelOf } from '@/lib/expulsion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -159,6 +161,7 @@ export default function TimeMachine() {
       division: rosterDivisionLabel(r.division), team: rosterTeamLabel(r.team) ?? '',
       board: r.office_rank === null ? '' : isOfficer(r.role) ? 'Officer' : 'Head',
       ...(fullScope ? { register: r.in_register ? 'Yes' : '' } : {}),
+      expelled: r.expelled ? semesterLabelOf(r.expelled) : '',
     })));
     downloadCSV(rows, [
       { key: 'semester', header: 'Semester' }, { key: 'first_name', header: 'First name' },
@@ -166,6 +169,7 @@ export default function TimeMachine() {
       { key: 'division', header: 'Division' }, { key: 'team', header: 'Team' },
       { key: 'board', header: 'Board of Directors' },
       ...(fullScope ? [{ key: 'register' as const, header: 'In the official register' }] : []),
+      { key: 'expelled', header: 'Expelled in' },
     ], 'MIMS Time Machine.csv');
   };
 
@@ -231,11 +235,16 @@ export default function TimeMachine() {
     return () => window.clearTimeout(timer);
   }, [edit, session]);
 
+  // The expulsion mark (Step 119) beside the name, in every semester the
+  // person appears in, for every reader of the semester.
   const nameCell = (r: RosterRow) => (
-    fullScope && r.person_id
-      // `data-ro`: opening a record is a read, for every reader of this page.
-      ? <button type="button" data-ro className="text-left text-accent underline-offset-2 hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center" onClick={() => setPerson({ kind: 'person', id: r.person_id!, name: `${r.first_name} ${r.surname}` })}>{r.first_name} {r.surname}</button>
-      : <span>{r.first_name} {r.surname}</span>
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      {fullScope && r.person_id
+        // `data-ro`: opening a record is a read, for every reader of this page.
+        ? <button type="button" data-ro className="text-left text-accent underline-offset-2 hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center" onClick={() => setPerson({ kind: 'person', id: r.person_id!, name: `${r.first_name} ${r.surname}` })}>{r.first_name} {r.surname}</button>
+        : <span>{r.first_name} {r.surname}</span>}
+      <ExpelledTag semester={r.expelled} />
+    </span>
   );
 
   // The person's LinkedIn profile, where the records hold one: the

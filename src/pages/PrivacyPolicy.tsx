@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="December 3rd, 2026"
+      lastUpdated="December 5th, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -347,7 +347,8 @@ const PrivacyPolicy = () => (
           roster, the heads of division can see every division, and members from Analyst upward can see the past
           rosters of their own division. The roster of the current semester is the source of the public Members page,
           and the past rosters are the source of the past Boards it lists; the page shows only what section 9
-          describes.
+          describes. Where it applies, the roster also records that a member was expelled under Article 9 of the
+          Statute, and in which semester; it is visible only to those who can see that person's past semesters.
         </p>
         <p>
           <strong>Internal reference code.</strong> Each person who is or was a member receives a random internal

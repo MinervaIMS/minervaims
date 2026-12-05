@@ -1328,6 +1328,8 @@ html[data-ws-scale] [data-radix-select-viewport] {
    a zoom. Safari draws a frame inside a zoom smaller than its box, so the
    showcase gives the 90% back and draws itself at the 90% sizes instead. */
 html[data-ws-scale] [data-device-showcase] { zoom: calc(1 / var(--ws-scale)); }
+/* Step 119: the partner code's pack opens on a stage as large as the screen. */
+html[data-ws-scale] .mpack-stage { width: calc(100vw / var(--ws-scale)) !important; height: calc(100dvh / var(--ws-scale)) !important; }
 html[data-ws-scale] [class~="h-[70vh]"]:not([class~="lg:h-auto"]) { height: calc(70vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="h-[72vh]"] { height: calc(72vh / var(--ws-scale)); }
 html[data-ws-scale] [class~="h-[92vh]"] { height: calc(92vh / var(--ws-scale)); }
@@ -2290,8 +2292,20 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 .df-tick { animation: df-tick 260ms ease-out both; }
 .df-draw { stroke-dasharray: var(--len); animation: df-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 
-/* The fill of a station: a bar scaled from its left edge. */
-.df-fill { transform-origin: left center; transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+/* THE PROGRESS BAR (Step 119): one continuous track; the fill slides in
+   from the left (translate, so what moves inside it keeps its shape) and
+   a soft light passes along the filled part every few seconds. */
+@keyframes df-sheen { 0% { transform: translate3d(-120%, 0, 0); } 55%, 100% { transform: translate3d(320%, 0, 0); } }
+.df-track { position: relative; height: 6px; overflow: hidden; background: hsl(var(--separator) / 0.7); }
+.df-track__fill { position: absolute; inset: 0; overflow: hidden; background: hsl(var(--accent)); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+.df-track__sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: linear-gradient(90deg, transparent, hsl(var(--accent-soft) / 0.75), transparent); animation: df-sheen 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.6s infinite; }
+
+/* THE TYPE OF THE TEST (Step 119), one scale through every screen: the
+   card's title 20px, the small print (progress, Start again) 12px, the
+   warm word 14px, each question and the result 24px (28px on a
+   computer), the answers 15px, and the buttons a size smaller than the
+   site's large call to action, so no line outweighs the question. */
+.df-cta { padding: 0.8125rem 2rem; font-size: 1.0625rem; line-height: 1.4; }
 
 /* An answer card: lifts a hair under the pointer, presses in when tapped. */
 .df-option { transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; -webkit-tap-highlight-color: transparent; }
@@ -2316,19 +2330,19 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
   .df-screen, .df-rise, .df-pop, .df-tick, .df-draw, .df-burst i { animation: none !important; }
   .df-ring, .df-shine::after { animation: none !important; display: none; }
   .df-burst { display: none; }
-  .df-fill, .df-option { transition: none !important; }
+  .df-track__fill, .df-option { transition: none !important; }
+  .df-track__sheen { animation: none !important; display: none; }
   .df-option:hover, .df-option:active { transform: none; }
 }
 
 /* =====================================================================
    THE DIVISION FIT BACKGROUND (Step 118, FitBackdrop.tsx): pure black,
    the Society's purple only in the details. Drawn once and moved only
-   with transform on its own layers, slow and dark; a pause button stops
-   it (WCAG 2.2.2) and nothing moves under reduced motion.
+   with transform on its own layers, slow and dark; nothing moves under
+   reduced motion (no pause button since Step 119, as asked).
    ===================================================================== */
 .fitbg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; }
 .fitbg > span { position: absolute; display: block; will-change: transform; }
-.fitbg[data-paused] > span { animation-play-state: paused !important; }
 
 @keyframes fitbg-drift-a { to { transform: translate3d(16vw, 10vh, 0) scale(1.12); } }
 @keyframes fitbg-drift-b { to { transform: translate3d(-14vw, -9vh, 0) scale(1.1); } }
@@ -2338,49 +2352,74 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 
 /* Two deep purple glows drifting slowly at the edges. */
 .fitbg__glow { width: 72vmax; height: 72vmax; border-radius: 50%; }
-.fitbg__glow--a { top: -40vmax; left: -32vmax; background: radial-gradient(circle, hsl(252 68% 34% / 0.40) 0%, hsl(252 68% 34% / 0) 62%); animation: fitbg-drift-a 36s ease-in-out infinite alternate; }
-.fitbg__glow--b { bottom: -44vmax; right: -34vmax; background: radial-gradient(circle, hsl(252 68% 28% / 0.36) 0%, hsl(252 68% 28% / 0) 62%); animation: fitbg-drift-b 44s ease-in-out infinite alternate; }
+.fitbg__glow--a { top: -38vmax; left: -30vmax; background: radial-gradient(circle, hsl(252 68% 40% / 0.62) 0%, hsl(252 68% 40% / 0) 64%); animation: fitbg-drift-a 36s ease-in-out infinite alternate; }
+.fitbg__glow--b { bottom: -42vmax; right: -32vmax; background: radial-gradient(circle, hsl(252 68% 36% / 0.58) 0%, hsl(252 68% 36% / 0) 64%); animation: fitbg-drift-b 44s ease-in-out infinite alternate; }
 
 /* Fine points, some in the accent's soft tint, rising very slowly: each
    layer one tile taller than the screen and moved up by one tile, so the
    loop has no seam and the layer stays as small as it can be. */
 .fitbg__stars { left: 0; right: 0; background-repeat: repeat; }
-.fitbg__stars--far { top: 0; height: calc(100% + 480px); opacity: 0.3; background-size: 480px 480px; animation: fitbg-rise 130s linear infinite;
+.fitbg__stars--far { top: 0; height: calc(100% + 480px); opacity: 0.4; background-size: 480px 480px; animation: fitbg-rise 130s linear infinite;
   background-image: radial-gradient(1px 1px at 370px 329px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 99px 165px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 56px 365px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 191px 156px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 399px 15px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 161px 175px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 459px 19px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 317px 258px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 266px 317px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 181px 297px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 415px 270px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 80px 422px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1px 1px at 304px 356px, #fff 50%, transparent 55%), radial-gradient(1px 1px at 375px 269px, hsl(var(--accent-soft)) 50%, transparent 55%); }
-.fitbg__stars--near { top: 0; height: calc(100% + 640px); opacity: 0.5; background-size: 640px 640px; animation: fitbg-rise-near 90s linear infinite;
+.fitbg__stars--near { top: 0; height: calc(100% + 640px); opacity: 0.62; background-size: 640px 640px; animation: fitbg-rise-near 90s linear infinite;
   background-image: radial-gradient(1.5px 1.5px at 11px 220px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1.5px 1.5px at 583px 141px, #fff 50%, transparent 55%), radial-gradient(1.5px 1.5px at 392px 295px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1.5px 1.5px at 71px 69px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1.5px 1.5px at 575px 374px, #fff 50%, transparent 55%), radial-gradient(1.5px 1.5px at 345px 599px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1.5px 1.5px at 471px 450px, hsl(var(--accent-soft)) 50%, transparent 55%), radial-gradient(1.5px 1.5px at 94px 466px, #fff 50%, transparent 55%); }
 
 /* A faint purple horizon at the foot. */
-.fitbg__horizon { left: -10%; right: -10%; bottom: -46vh; height: 74vh; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, hsl(252 68% 32% / 0.38) 0%, hsl(252 68% 32% / 0) 65%); animation: fitbg-breathe 12s ease-in-out infinite alternate; }
+.fitbg__horizon { left: -10%; right: -10%; bottom: -44vh; height: 76vh; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, hsl(252 68% 38% / 0.6) 0%, hsl(252 68% 38% / 0) 66%); animation: fitbg-breathe 12s ease-in-out infinite alternate; }
 
 /* The card on black, lit from below by the purple. */
-.fit-card { box-shadow: 0 0 0 1px hsl(252 68% 40% / 0.22), 0 36px 100px -36px hsl(252 68% 42% / 0.65), 0 24px 60px -30px rgba(0, 0, 0, 0.9); }
+.fit-card { box-shadow: 0 0 0 1px hsl(252 68% 42% / 0.34), 0 0 70px -10px hsl(252 68% 40% / 0.45), 0 40px 110px -34px hsl(252 68% 42% / 0.85), 0 24px 60px -30px rgba(0, 0, 0, 0.9); }
+
+/* KEPT FOR LATER (Step 119): look B, "Abstract", chosen by the President as
+   the alternative, a little less saturated than first drawn. Not in use:
+   FIT_BACKDROP_LOOK in src/lib/division-fit-launcher.ts says 'black'; one
+   word there brings this in. Soft light drifting on deep navy, grain on top. */
+@keyframes fitbg-orb-a { to { transform: translate3d(22vw, 14vh, 0) scale(1.15); } }
+@keyframes fitbg-orb-b { to { transform: translate3d(-18vw, -12vh, 0) scale(1.12); } }
+@keyframes fitbg-orb-c { to { transform: translate3d(-20vw, 10vh, 0) scale(0.9); } }
+.fitbg[data-look='abstract'] { background-color: #07051A; }
+.fitbg__orb { width: 75vmax; height: 75vmax; border-radius: 50%; }
+.fitbg__orb--a { top: -30vmax; left: -25vmax; background: radial-gradient(circle, hsl(252 56% 42% / 0.52) 0%, hsl(252 56% 42% / 0) 65%); animation: fitbg-orb-a 28s ease-in-out infinite alternate; }
+.fitbg__orb--b { bottom: -35vmax; right: -25vmax; background: radial-gradient(circle, hsl(252 32% 73% / 0.28) 0%, hsl(252 32% 73% / 0) 62%); animation: fitbg-orb-b 34s ease-in-out infinite alternate; }
+.fitbg__orb--c { top: 20%; left: 35%; width: 55vmax; height: 55vmax; background: radial-gradient(circle, hsl(252 45% 30% / 0.48) 0%, hsl(252 45% 30% / 0) 60%); animation: fitbg-orb-c 40s ease-in-out infinite alternate; }
+.fitbg__grain { inset: 0; opacity: 0.05; will-change: auto !important; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
 
 @media (prefers-reduced-motion: reduce) {
   .fitbg > span { animation: none !important; }
-  .fit-motion-toggle { display: none !important; }
 }
 
 /* =====================================================================
    THE LION ON EVERY PAGE (Step 118, FitLauncher.tsx): the Division Fit
    test one tap away. The workspace help button's purple halo and shadow,
-   without its white rim, the button and its shadow a tenth larger. It
-   opens into one line by uncovering a pill behind it (clip-path, the
-   round ends kept) and closes the same way. Under the header (50), the
-   phone menu (60) and the search (80).
+   without its white rim; since Step 119 the button and its shadow are a
+   third larger. It opens into one line by uncovering a pill behind it
+   and closes the same way. Under the header (50), the phone menu (60) and
+   the search (80).
+
+   ROUND, NEVER SQUARE (Step 119). The pill is uncovered with clip-path,
+   and its round ends come from the clip's own radius. Safari draws a
+   clip whose radius is larger than half the pill's height as a plain
+   rectangle (it does not scale the radius down, as it does for
+   border-radius), which is how the pill opened square: the radius is
+   therefore exactly half the button's height (--lion / 2, a hair less to
+   absorb rounding), never 9999px. The text wraps never; on a narrow
+   phone the pill is capped at the screen's width and the text is set a
+   size smaller.
    ===================================================================== */
 @keyframes fit-lion-ignite {
-  0%   { box-shadow: 0 0 0 0 hsl(var(--accent) / 0), 0 11px 31px hsl(var(--accent) / 0), 0 4.4px 15.4px hsl(0 0% 0% / 0.28); }
-  60%  { box-shadow: 0 0 0 15.4px hsl(var(--accent) / 0.18), 0 11px 31px hsl(var(--accent) / 0.35), 0 4.4px 15.4px hsl(0 0% 0% / 0.28); }
-  100% { box-shadow: 0 0 0 6.6px hsl(var(--accent) / 0.10), 0 11px 31px hsl(var(--accent) / 0.30), 0 4.4px 15.4px hsl(0 0% 0% / 0.28); }
+  0%   { box-shadow: 0 0 0 0 hsl(var(--accent) / 0), 0 14.6px 41.2px hsl(var(--accent) / 0), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
+  60%  { box-shadow: 0 0 0 20.5px hsl(var(--accent) / 0.18), 0 14.6px 41.2px hsl(var(--accent) / 0.35), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
+  100% { box-shadow: 0 0 0 8.8px hsl(var(--accent) / 0.10), 0 14.6px 41.2px hsl(var(--accent) / 0.30), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
 }
 .fit-launcher {
+  --lion: 4.75rem;
+  --lion-r: calc(var(--lion) / 2 - 0.5px);
   position: fixed;
   right: calc(1.25rem + env(safe-area-inset-right));
   bottom: calc(1.25rem + env(safe-area-inset-bottom));
   z-index: 45;
-  width: 3.575rem;
-  height: 3.575rem;
+  width: var(--lion);
+  height: var(--lion);
   border-radius: 9999px;
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale(0.88);
@@ -2396,42 +2435,54 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
   height: 100%;
   border-radius: 9999px;
   box-shadow:
-    0 0 0 6.6px hsl(var(--accent) / 0.10),
-    0 11px 31px hsl(var(--accent) / 0.30),
-    0 4.4px 15.4px hsl(0 0% 0% / 0.28);
+    0 0 0 8.8px hsl(var(--accent) / 0.10),
+    0 14.6px 41.2px hsl(var(--accent) / 0.30),
+    0 5.85px 20.5px hsl(0 0% 0% / 0.28);
   transition: transform 0.2s ease;
 }
 .fit-launcher__lion.is-lit { animation: fit-lion-ignite 0.9s ease-out both; }
 @media (hover: hover) { .fit-launcher:hover .fit-launcher__lion { transform: scale(1.05); } }
 .fit-launcher:focus-visible { outline: none; }
 .fit-launcher:focus-visible .fit-launcher__lion { outline: 2px solid hsl(var(--accent)); outline-offset: 4px; }
-.fit-launcher__shade { position: absolute; right: 0; top: 0; bottom: 0; pointer-events: none; filter: drop-shadow(0 9px 20px hsl(var(--accent) / 0.35)); }
+.fit-launcher__shade { position: absolute; right: 0; top: 0; bottom: 0; pointer-events: none; filter: drop-shadow(0 12px 26px hsl(var(--accent) / 0.35)); }
 .fit-launcher__pill {
   display: flex;
   align-items: center;
   height: 100%;
-  padding: 0 4.6rem 0 1.35rem;
-  border-radius: 9999px;
+  max-width: calc(100vw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  padding: 0 calc(var(--lion) + 1.1rem) 0 1.6rem;
+  border-radius: var(--lion-r);
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
   white-space: nowrap;
+  overflow: hidden;
   pointer-events: auto;
-  clip-path: inset(0 0 0 calc(100% - 3.575rem) round 9999px);
-  transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-clip-path: inset(0 0 0 calc(100% - var(--lion)) round var(--lion-r));
+  clip-path: inset(0 0 0 calc(100% - var(--lion)) round var(--lion-r));
+  transition: clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), -webkit-clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.fit-launcher.is-open .fit-launcher__pill { clip-path: inset(0 0 0 0 round 9999px); }
+.fit-launcher.is-open .fit-launcher__pill {
+  -webkit-clip-path: inset(0 0 0 0 round var(--lion-r));
+  clip-path: inset(0 0 0 0 round var(--lion-r));
+}
 .fit-launcher__text {
   font-family: 'EB Garamond', 'Times New Roman', Times, Georgia, serif;
-  font-size: 1.0625rem;
+  font-size: 1.1875rem;
   opacity: 0;
   transform: translate3d(10px, 0, 0);
   transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.fit-launcher.is-open .fit-launcher__text { opacity: 1; transform: none; transition-delay: 0.12s; }
+.fit-launcher.is-open .fit-launcher__text { opacity: 1; transform: none; transition-delay: 0.14s; }
+@media (max-width: 639px) {
+  .fit-launcher__pill { padding-left: 1.25rem; padding-right: calc(var(--lion) + 0.8rem); }
+  .fit-launcher__text { font-size: 1.0625rem; }
+}
+@media (max-width: 389px) {
+  .fit-launcher__text { font-size: 1rem; }
+}
 @media (min-width: 1024px) {
-  .fit-launcher { right: 2rem; bottom: 2rem; width: 3.85rem; height: 3.85rem; }
-  .fit-launcher__pill { padding-right: 4.95rem; clip-path: inset(0 0 0 calc(100% - 3.85rem) round 9999px); }
-  .fit-launcher__text { font-size: 1.125rem; }
+  .fit-launcher { --lion: 5.125rem; right: 2rem; bottom: 2rem; }
+  .fit-launcher__text { font-size: 1.3125rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fit-launcher, .fit-launcher__pill, .fit-launcher__text, .fit-launcher__lion { transition: none !important; }
@@ -2453,4 +2504,76 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 @keyframes df-vt-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(fit-card), ::view-transition-old(fit-card), ::view-transition-new(fit-card) { animation: none !important; }
+}
+
+/* =====================================================================
+   A PARTNER CODE'S PACK (Step 119, profile/ScratchCode.tsx): a sealed
+   pack in the tile, opened on a stage of its own as a card pack opens in
+   a football video game, drawn simply as the President asked: the full
+   Minerva logo on the pack, no borders, no light rays, no sparks. The
+   pack lifts while one soft glow gathers, opens with a flash, and the
+   code's card turns over with one shine across it. Only the Society's
+   purple and white; transform and opacity only; nothing moves under
+   reduced motion.
+   ===================================================================== */
+@keyframes mpack-in { from { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.86); } to { opacity: 1; transform: none; } }
+@keyframes mpack-lift {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0); }
+  35% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(-1.2deg); }
+  70% { transform: translate3d(0, -10px, 0) scale(1.045) rotate(1.2deg); }
+  100% { transform: translate3d(0, -12px, 0) scale(1.07) rotate(0); }
+}
+@keyframes mpack-glow { from { opacity: 0.3; transform: scale(0.85); } to { opacity: 1; transform: scale(1.12); } }
+@keyframes mpack-flash { 0% { opacity: 0; } 35% { opacity: 0.75; } 100% { opacity: 0; } }
+@keyframes mpack-top { to { transform: translate3d(0, -60%, 0); opacity: 0; } }
+@keyframes mpack-bottom { to { transform: translate3d(0, 60%, 0); opacity: 0; } }
+@keyframes mpack-card { 0% { transform: perspective(1000px) rotateY(80deg) scale(0.86); opacity: 0; } 100% { transform: perspective(1000px) rotateY(0) scale(1); opacity: 1; } }
+@keyframes mpack-card-shine { from { transform: translate3d(-160%, 0, 0) skewX(-20deg); } to { transform: translate3d(260%, 0, 0) skewX(-20deg); } }
+@keyframes mpack-up { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+
+/* The sealed pack in the tile: the Society's colour, no border. */
+.mpack-tile { background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(252 68% 24%) 100%); transition: transform 180ms ease; }
+.mpack-tile:active { transform: scale(0.985); }
+@media (hover: hover) { .mpack-tile:hover { transform: translate3d(0, -1px, 0); } }
+
+/* The stage: the whole screen, dark, the pack in the middle. */
+.mpack-stage { left: 0 !important; top: 0 !important; transform: none !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; display: flex !important; align-items: center; justify-content: center; border-radius: 0 !important; overflow: hidden; }
+.mpack-stage > button[class*='absolute'] { color: #fff; opacity: 0.8; }
+.mpack { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; padding: 1.5rem; background: radial-gradient(ellipse at 50% 45%, hsl(252 68% 16%) 0%, hsl(252 68% 7%) 60%, #000 100%); }
+.mpack__glow { position: absolute; left: 50%; top: 45%; width: 64vmin; height: 64vmin; margin: -32vmin 0 0 -32vmin; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, hsl(252 68% 50% / 0.5) 0%, hsl(252 68% 40% / 0) 66%); opacity: 0.3; }
+.mpack[data-phase='charge'] .mpack__glow { animation: mpack-glow 950ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='burst'] .mpack__glow, .mpack[data-phase='card'] .mpack__glow { opacity: 1; transform: scale(1.12); transition: opacity 400ms ease; }
+
+/* The pack: one colour, the full logo, two halves that part at the opening. */
+.mpack__pack { position: relative; width: min(58vw, 14rem); aspect-ratio: 3 / 4.2; animation: mpack-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); }
+.mpack[data-phase='charge'] .mpack__pack { animation: mpack-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both, mpack-lift 530ms cubic-bezier(0.45, 0, 0.55, 1) 420ms both; }
+.mpack__half { position: absolute; left: 0; right: 0; overflow: hidden; }
+.mpack__half--top { top: 0; height: 50%; }
+.mpack__half--bottom { bottom: 0; height: 50%; }
+.mpack__face { position: absolute; left: 0; right: 0; height: 200%; background: linear-gradient(160deg, hsl(252 68% 28%) 0%, hsl(var(--accent)) 55%, hsl(252 68% 13%) 100%); }
+.mpack__half--top .mpack__face { top: 0; }
+.mpack__half--bottom .mpack__face { bottom: 0; }
+.mpack__logo { position: absolute; left: 50%; top: 50%; width: 72%; height: auto; transform: translate(-50%, -50%); opacity: 0.96; }
+.mpack[data-phase='burst'] .mpack__half--top { animation: mpack-top 380ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='burst'] .mpack__half--bottom { animation: mpack-bottom 380ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='burst'] .mpack__logo { opacity: 0; transition: opacity 160ms ease; }
+
+/* The flash. */
+.mpack__flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, #fff 0%, hsl(var(--accent-soft) / 0.7) 28%, transparent 66%); opacity: 0; }
+.mpack[data-phase='burst'] .mpack__flash { animation: mpack-flash 560ms ease-out both; }
+
+/* The card turns over with one shine across it; a soft glow, no border. */
+.mpack__card { position: relative; width: min(84vw, 22rem); animation: mpack-card 720ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mpack__cardinner { position: relative; overflow: hidden; padding: 1.75rem 1.25rem 1.375rem; text-align: center; background: hsl(var(--background)); box-shadow: 0 0 70px hsl(252 68% 55% / 0.45), 0 30px 80px -20px rgba(0, 0, 0, 0.8); }
+.mpack__cardshine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, hsl(var(--accent-soft) / 0.4), transparent); animation: mpack-card-shine 1s cubic-bezier(0.4, 0, 0.2, 1) 500ms both; }
+.mpack__actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; min-height: 2.75rem; }
+.mpack[data-phase='card'] .mpack__actions { animation: mpack-up 400ms ease-out 520ms both; }
+@media (min-width: 1024px) {
+  .mpack__pack { width: 17rem; }
+  .mpack__card { width: 27rem; }
+  .mpack__cardinner { padding: 2rem 1.75rem 1.5rem; }
+  .mpack__cardinner [data-pack-code] { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mpack *, .mpack { animation: none !important; transition: none !important; }
 }

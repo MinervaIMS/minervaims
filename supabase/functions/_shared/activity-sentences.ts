@@ -168,6 +168,11 @@ const SENTENCES: Record<string, Sentence> = {
   'admin-rosters:pdf': ['Downloaded the PDF of {n}', 'Downloaded a semester’s PDF'],
   'admin-rosters:set-public-hidden': ['Changed whether {n} is listed on the website', 'Changed whether a person is listed on the website'],
   'admin-rosters:pending-dismiss': ['Set aside {n} from the former members to complete', 'Set aside a former member to complete'],
+  'admin-rosters:set-expelled': (n, d) => {
+    const who = n ?? 'a person';
+    const what = str(d.expelled);
+    return what === 'mark removed' ? `Removed the expulsion mark of ${who}` : `Recorded that ${who} was expelled${what ? ` in ${what}` : ''}`;
+  },
   // People > Network (Step 111).
   // No longer an action since Step 112 (the page has no button): kept so
   // that the entries recorded before are still read in these words.
@@ -216,6 +221,7 @@ const SENTENCES: Record<string, Sentence> = {
   'admin-fees:set-paid': ['Recorded a fee payment: {n}', 'Recorded a fee payment'],
   'admin-fees:set-exempt': ['Changed a fee exemption: {n}', 'Changed a fee exemption'],
   'admin-treasury:add': ['Added the treasury entry {n}', 'Added a treasury entry'],
+  'admin-treasury:receipt-attach': ['Attached a receipt to the treasury entry {n}', 'Attached a receipt to a treasury entry'],
   'internal-forms:save': ['Saved the form {n}', 'Saved a form'],
   'internal-forms:delete': ['Deleted the form {n}', 'Deleted a form'],
   'internal-forms:duplicate': ['Duplicated the form {n}', 'Duplicated a form'],
@@ -231,6 +237,8 @@ const SENTENCES: Record<string, Sentence> = {
   'admin-auto-emails:save-template': ['Edited the automatic email {n}', 'Edited an automatic email'],
   'admin-auto-emails:sync-fee-emails': 'Brought the fee emails up to date',
   'admin-auto-emails:test-fee-email': ['Sent themselves a test of {n}', 'Sent themselves a test fee email'],
+  'admin-auto-emails:set-send-window': (n, d) => `Set when ${n ?? 'an automatic email'} goes out${str(d.send_window) ? `: ${str(d.send_window).toLowerCase()}` : ''}`,
+  'admin-auto-emails:test-report-emails': 'Sent a test of the report emails to the Society mailbox',
   // Website.
   'admin-readings:create': ['Added the reading {n}', 'Added a reading'],
   'admin-readings:update': ['Edited the reading {n}', 'Edited a reading'],

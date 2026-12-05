@@ -34,7 +34,7 @@ export function fitLauncherShown(pathname: string): boolean {
 /** What the lion says when it opens, in turn: short, warm, one line, and always about the division. */
 export const FIT_LAUNCHER_LINES = [
   'Which division is yours?',
-  'Find your division in three minutes!',
+  'Your division in three minutes!',
   'Which division suits you best?',
 ];
 
@@ -70,3 +70,17 @@ export function noteFitLauncherOpened(): number { visit.opened += 1; return visi
 /** Whether the test has been opened in this visit. */
 export const fitTaken = () => visit.taken;
 export function markFitTaken() { visit.taken = true; }
+
+// =====================================================================
+// THE TEST'S BACKGROUND (Step 119). The President keeps the pure black
+// look ('black', with stronger purple accents since Step 119) and keeps
+// the Abstract look ('abstract', a little less saturated) in the code for
+// later: one word here changes it for everybody (FitBackdrop.tsx draws
+// both; their styles are in the Step 118 block of index.css).
+// =====================================================================
+export type FitBackdropLook = 'black' | 'abstract';
+export const FIT_BACKDROP_LOOKS: FitBackdropLook[] = ['black', 'abstract'];
+export const FIT_BACKDROP_LOOK: FitBackdropLook = 'black';
+
+/** The colour under each look, for the overscroll. */
+export const FIT_BACKDROP_BASE: Record<FitBackdropLook, string> = { black: '#000000', abstract: '#07051A' };

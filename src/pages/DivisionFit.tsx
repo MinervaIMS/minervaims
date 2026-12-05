@@ -7,13 +7,12 @@ import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
 import { friendlyError } from '@/lib/errors';
 import { FitShell } from '@/components/division-fit/FitShell';
-import { MotionToggle, useFitMotion } from '@/components/division-fit/FitBackdrop';
 import { markFitTaken } from '@/lib/division-fit-launcher';
 import { FitProgress } from '@/components/division-fit/FitProgress';
 import { FitOptions } from '@/components/division-fit/FitOptions';
 import { FitResultView } from '@/components/division-fit/FitResultView';
 import {
-  FIT_HEADINGS, FIT_YEARS, createFitReplies, fitProgress,
+  FIT_HEADINGS, FIT_RESULT_TITLE, FIT_YEARS, createFitReplies, fitProgress,
   type FitAnswers, type FitAt, type FitQuestion, type FitResult, type FitStep, type FitYear,
 } from '@/lib/division-fit';
 
@@ -75,7 +74,6 @@ function morph(update: () => void) {
 
 export default function DivisionFit() {
   useHideSiteFooter();
-  const motion = useFitMotion();
   const morphs = useMemo(() => canMorph(), []);
 
   // Opening the test stops the lion's invitations for this visit.
@@ -210,54 +208,47 @@ export default function DivisionFit() {
   return (
     <>
       <Seo page="/join/division-fit" />
-      <FitShell paused={motion.paused}>
+      <FitShell>
         {phase.kind === 'intro' ? (
           <div key="intro" className={`relative px-6 pb-9 pt-10 sm:px-12 sm:pb-12 sm:pt-12${morphs ? '' : ' df-screen'}`}>
-            <MotionToggle paused={motion.paused} onToggle={motion.toggle} className="absolute right-3 top-3" />
             <Intro onStart={() => morph(() => setPhase({ kind: 'year' }))} />
           </div>
         ) : (
           <>
-            {/* The card's head: the test's name, the pause, the way to start again, the progress. */}
+            {/* The card's head: the test's name, the way to start again and
+                the progress; on the result, only the question it answers. */}
             <div className="px-6 pt-6 sm:px-12 sm:pt-8">
-              <div className="mb-4 flex items-center gap-2">
-                <h1 className="font-serif text-lg text-accent">Division Fit</h1>
+              <div className={`flex items-center gap-2${phase.kind === 'result' ? '' : ' mb-4'}`}>
+                <h1 className="font-serif text-xl leading-tight text-accent" data-fit-title>{phase.kind === 'result' ? FIT_RESULT_TITLE : 'Division Fit'}</h1>
                 <div className="ml-auto flex items-center gap-1">
-                  <MotionToggle paused={motion.paused} onToggle={motion.toggle} />
                   {phase.kind !== 'result' && (
                     <button
                       type="button"
                       onClick={restart}
                       data-fit-restart
-                      className="inline-flex h-8 items-center gap-1.5 px-1.5 font-body text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="inline-flex h-8 items-center gap-1.5 px-1.5 font-body text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start again
                     </button>
                   )}
                 </div>
               </div>
-              <FitProgress index={progress.index} total={progress.total} />
+              {phase.kind !== 'result' && <FitProgress index={progress.index} total={progress.total} />}
             </div>
 
             <section aria-labelledby="fit-heading" className="px-6 pb-6 pt-8 sm:px-12 sm:pb-8 sm:pt-10">
               <div key={screenKey} className={morphs ? '' : 'df-screen'} data-fit-screen={screenKey}>
                 {asking && (
                   <fieldset disabled={busy} className="min-w-0">
-                    {/* A warm word first, and the situation's theme beside it. */}
-                    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-fit-cheer>
+                    {/* A warm word first; the situation's theme is never shown (Step 119). */}
+                    <div className="mb-3" data-fit-cheer>
                       {at && <p className="font-body text-sm text-accent">{cheer(at, progress.total)}</p>}
-                      {phase.kind === 'question' && phase.question.label && (
-                        <span className="border border-separator px-2 py-0.5 font-body text-[11px] uppercase tracking-wider text-muted-foreground">{phase.question.label}</span>
-                      )}
                     </div>
-                    <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-[1.375rem] leading-snug text-accent outline-none text-balance sm:text-[1.75rem] sm:leading-tight">
+                    <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-[1.5rem] leading-snug text-accent outline-none text-balance sm:text-[1.75rem] sm:leading-tight">
                       {phase.kind === 'year'
                         ? FIT_HEADINGS.year
                         : phase.question.title ?? FIT_HEADINGS[phase.question.key as 'topic' | 'classes']}
                     </h2>
-                    {phase.kind === 'year' && (
-                      <p className="mt-2 font-body text-sm text-muted-foreground">It only changes how we word the questions for you.</p>
-                    )}
                     <div className="mt-6">
                       <FitOptions options={options} value={selected} onChange={setSelected} labelledBy="fit-heading" disabled={busy} />
                     </div>
@@ -266,7 +257,7 @@ export default function DivisionFit() {
 
                 {phase.kind === 'matching' && <Matching headingRef={headingRef} />}
                 {phase.kind === 'result' && (
-                  <FitResultView result={phase.result} situations={Math.max(3, situations)} headingRef={headingRef} onRestart={restart} />
+                  <FitResultView result={phase.result} headingRef={headingRef} onRestart={restart} />
                 )}
               </div>
 
@@ -292,7 +283,7 @@ export default function DivisionFit() {
                   <button
                     type="button"
                     data-fit-continue
-                    className="cta-link-invert ml-auto inline-flex w-full items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-40 sm:w-auto"
+                    className="cta-link-invert df-cta ml-auto inline-flex w-full items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-40 sm:w-auto"
                     disabled={!selected || busy}
                     onClick={() => void advance()}
                   >
@@ -333,8 +324,7 @@ function Intro({ onStart }: { onStart: () => void }) {
       <div className="df-rise flex justify-center">
         <img src={fullLogoAsset.url} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
       </div>
-      <p className="df-rise mt-7 font-body text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground" style={{ animationDelay: '80ms' }}>Welcome</p>
-      <h1 className="df-rise mt-2 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>Division Fit</h1>
+      <h1 className="df-rise mt-7 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>Division Fit</h1>
       <p className="df-rise mx-auto mt-4 max-w-[30rem] font-body text-base leading-relaxed text-muted-foreground" style={{ animationDelay: '170ms' }}>
         We’re glad you’re here. Answer a few quick questions and we’ll suggest which of our four research
         divisions or two funds might suit the way you think.
@@ -343,7 +333,7 @@ function Intro({ onStart }: { onStart: () => void }) {
         <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> About three minutes
       </p>
       <div className="df-rise mt-9" style={{ animationDelay: '280ms' }}>
-        <button type="button" data-fit-start className="cta-link-invert inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={onStart}>
+        <button type="button" data-fit-start className="cta-link-invert df-cta inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={onStart}>
           Let’s begin <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -365,7 +355,7 @@ function Matching({ headingRef }: { headingRef: React.RefObject<HTMLHeadingEleme
       <span className="mb-6 flex h-14 w-14 items-center justify-center border border-accent text-accent" aria-hidden="true">
         <Compass className="h-7 w-7 motion-safe:animate-[spin_3s_linear_infinite]" />
       </span>
-      <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-accent outline-none sm:text-[1.75rem]" aria-live="polite">
+      <h2 id="fit-heading" ref={headingRef} tabIndex={-1} className="font-serif text-[1.5rem] leading-snug text-accent outline-none sm:text-[1.75rem]" aria-live="polite">
         Thank you. Finding your match
       </h2>
       <ul className="mt-6 grid gap-2">

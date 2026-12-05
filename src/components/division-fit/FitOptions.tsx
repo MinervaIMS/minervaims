@@ -37,13 +37,13 @@ export function FitOptions({ options, value, onChange, labelledBy, disabled }: P
             value={o.id}
             data-fit-option={i + 1}
             style={{ animationDelay: `${40 + i * 45}ms` }}
-            className={`df-option df-rise group flex w-full items-center gap-3.5 border px-4 py-3.5 text-left font-body text-[15px] leading-snug text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait sm:gap-4 sm:px-5 sm:py-4 sm:text-base ${
+            className={`df-option df-rise group flex w-full items-center gap-3.5 border px-4 py-3.5 text-left font-body text-[15px] leading-snug text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait sm:gap-4 sm:px-5 sm:py-4 ${
               on ? 'border-accent bg-accent/[0.045]' : 'border-separator/80 bg-background'
             }`}
           >
             <span
               aria-hidden="true"
-              className={`w-4 flex-none text-center font-body text-sm tabular-nums transition-colors duration-150 ${on ? 'text-accent' : 'text-muted-foreground/70 group-hover:text-accent/70'}`}
+              className={`w-4 flex-none text-center font-body text-xs tabular-nums transition-colors duration-150 ${on ? 'text-accent' : 'text-muted-foreground/70 group-hover:text-accent/70'}`}
             >
               {i + 1}
             </span>

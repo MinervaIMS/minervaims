@@ -14,13 +14,13 @@ import { FitBackdrop } from '@/components/division-fit/FitBackdrop';
 // it from one screen to the next (index.css, Step 118 block).
 // =====================================================================
 
-export function FitShell({ paused, children }: { paused: boolean; children: ReactNode }) {
+export function FitShell({ children }: { children: ReactNode }) {
   return (
     <div
       data-fit-stage
       className="relative flex min-h-screen w-full items-start justify-center overflow-x-clip px-3 pb-16 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.6))] sm:px-4 sm:pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.10))]"
     >
-      <FitBackdrop paused={paused} />
+      <FitBackdrop />
       {/* z-[55]: over the navigation, under the overlay layer at z-[70], as
           the forms' card (see the layer scale at the top of index.css). */}
       <div data-fit-card className="fit-card relative z-[55] w-full max-w-[620px] bg-background">

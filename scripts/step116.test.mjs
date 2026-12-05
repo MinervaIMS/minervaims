@@ -364,11 +364,10 @@ ROLLBACK;
 });
 
 test('Membership: scratch cards, the certificate beside the fee, Your publications, the path, the logo', () => {
+  // Step 119: the scratch card became a sealed pack (checked in step119.test.mjs);
+  // the button, the reduced motion and the covered code stay as they were.
   const scratch = read('src/components/admin/profile/ScratchCode.tsx');
-  assert.match(scratch, /ctx\.globalCompositeOperation = 'destination-out';/);
-  assert.match(scratch, /const CLEARED = 0\.5;/);
-  assert.match(scratch, /aria-label=\{`Reveal the code for \$\{name\}`\}/, 'a button for those who do not scratch');
-  assert.match(scratch, /if \(e\.key === 'Enter' \|\| e\.key === ' '\)/, 'and the keyboard');
+  assert.match(scratch, /aria-label=\{`Reveal the code for \$\{name\}`\}/, 'one button opens it, by pointer or keyboard');
   assert.match(scratch, /prefers-reduced-motion: reduce/);
   assert.match(scratch, /aria-hidden=\{!revealed\}/, 'a covered code is not read out');
   const ben = read('src/components/admin/profile/MemberBenefits.tsx');

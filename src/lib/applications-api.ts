@@ -45,6 +45,12 @@ export interface ApplicationRow {
   answer_path: string | null;
   first_choice: OrgDivision;
   second_choice: OrgDivision | null;
+  /**
+   * The fund a Portfolio Management applicant would join (Step 119), or
+   * null when Portfolio Management is not among their choices. Optional
+   * in the type for the same reason as `evaluation_division` below.
+   */
+  portfolio_fund?: 'long-short' | 'multi-asset' | null;
   status: ApplicationStatus;
   /** Division the candidate was invited to interview for (set on invitation). */
   interview_division: OrgDivision | null;

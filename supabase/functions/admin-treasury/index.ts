@@ -6,8 +6,19 @@ import { allows, rolesOf } from '../_shared/access.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 
 // =====================================================================
-// admin-treasury — append-only cash-flow register (report 12.2).
+// admin-treasury: append-only cash-flow register (report 12.2).
 // No deletes or edits: mistakes are corrected with a new entry.
+//
+// RECEIPTS (Step 119). An entry can carry its receipt, a PDF of at most
+// 10 MB kept in the private `treasury-receipts` bucket:
+//   receipt-upload-url  a one-time link to put the PDF in the bucket
+//                       (prepares an upload; the attach records it)
+//   receipt-attach      the file, checked to be a real PDF, becomes the
+//                       entry's receipt (a receipt attached by mistake is
+//                       replaced the same way; the earlier file is kept)
+//   receipt-url         a link to read it, valid for five minutes
+// Attaching is for the roles that record entries; reading is for every
+// role that reads the register. The amounts never change.
 // =====================================================================
 
 const corsHeaders = {
@@ -46,6 +57,12 @@ function json(body: unknown, status = 200) {
 // and says so - see `treasury_readonly` in SPECIAL_RULES.
 // =====================================================================
 const RESOURCE = 'ops-treasury';
+const RECEIPTS = 'treasury-receipts';
+const RECEIPT_MAX = 10 * 1024 * 1024;
+const RECEIPT_PATH = /^receipts\/[0-9a-f-]{36}\.pdf$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A file name kept to plain characters, for the register and the download. */
+const plainFileName = (v: unknown) => String(v ?? '').replace(/[^\p{L}\p{N} ._()-]+/gu, '').trim().slice(0, 200) || 'receipt.pdf';
 const MANAGE = ['admin', 'president', 'vice_president', 'head_of_operations'];
 
 const EntrySchema = z.object({
@@ -106,6 +123,55 @@ Deno.serve(audited('admin-treasury', async (req, audit) => {
       }).select().single();
       if (error) throw error;
       return json({ success: true, entry: data });
+    }
+
+    if (action === 'receipt-upload-url') {
+      if (!canManage) return json({ error: 'Attaching a receipt is reserved for the Board and Operations.' }, 403);
+      const path = `receipts/${crypto.randomUUID()}.pdf`;
+      const { data, error } = await supabase.storage.from(RECEIPTS).createSignedUploadUrl(path);
+      if (error || !data) throw error ?? new Error('No upload link');
+      return json({ bucket: RECEIPTS, path, token: data.token });
+    }
+
+    if (action === 'receipt-attach') {
+      if (!canManage) return json({ error: 'Attaching a receipt is reserved for the Board and Operations.' }, 403);
+      const id = String(body.entry_id ?? '');
+      const path = String(body.path ?? '');
+      if (!UUID.test(id) || !RECEIPT_PATH.test(path)) return json({ error: 'Unknown entry or file.' }, 400);
+      const { data: entry, error: readErr } = await supabase.from('treasury_entries')
+        .select('id, description, receipt_path').eq('id', id).maybeSingle();
+      if (readErr) throw readErr;
+      if (!entry) return json({ error: 'This entry no longer exists. Reload the page.' }, 404);
+      // The file itself decides: present, small enough, and a real PDF
+      // (every PDF starts with "%PDF-"), whatever the browser called it.
+      const { data: blob, error: dlErr } = await supabase.storage.from(RECEIPTS).download(path);
+      if (dlErr || !blob) return json({ error: 'The receipt did not upload. Please try again.' }, 400);
+      const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+      const isPdf = String.fromCharCode(...head) === '%PDF-';
+      if (!isPdf || blob.size > RECEIPT_MAX || blob.size === 0) {
+        await supabase.storage.from(RECEIPTS).remove([path]);
+        return json({ error: blob.size > RECEIPT_MAX ? 'A receipt must be under 10 MB.' : 'A receipt must be a PDF.' }, 400);
+      }
+      const name = plainFileName(body.name);
+      const { data: updated, error: upErr } = await supabase.from('treasury_entries').update({
+        receipt_path: path, receipt_name: name, receipt_added_at: new Date().toISOString(), receipt_added_by: user.id,
+      }).eq('id', id).select().single();
+      if (upErr) throw upErr;
+      audit.subject(entry.description, id);
+      audit.note({ receipt: name, replaced: !!entry.receipt_path });
+      return json({ success: true, entry: updated });
+    }
+
+    if (action === 'receipt-url') {
+      const id = String(body.entry_id ?? '');
+      if (!UUID.test(id)) return json({ error: 'Unknown entry.' }, 400);
+      const { data: entry, error } = await supabase.from('treasury_entries')
+        .select('receipt_path, receipt_name').eq('id', id).maybeSingle();
+      if (error) throw error;
+      if (!entry?.receipt_path) return json({ error: 'This entry has no receipt.' }, 404);
+      const { data: signed, error: signErr } = await supabase.storage.from(RECEIPTS).createSignedUrl(entry.receipt_path, 5 * 60);
+      if (signErr || !signed) throw signErr ?? new Error('No link');
+      return json({ url: signed.signedUrl });
     }
 
     return json({ error: 'Invalid action' }, 400);

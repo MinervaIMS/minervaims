@@ -17,6 +17,9 @@ import { renderRoster, type RosterPdfRow } from './pdf.ts';
 //   set-public-hidden leave a person out of the public past Boards (an
 //                     objection under the Privacy Policy, section 9);
 //   pending-dismiss   a former member in "to complete" is not an alumnus.
+//   set-expelled      record (or remove) that a person was expelled, and in
+//                     which semester (Step 119; Statute, Art. 9). Kept on the
+//                     person, so it outlives the member record.
 //   search-people     find a person to add (a read).
 //
 // Changes are the President's and the Vice-President's only (and the
@@ -33,7 +36,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const ACTIONS = ['pdf', 'update', 'delete', 'add', 'set-public-hidden', 'pending-dismiss', 'search-people', 'match-proposals', 'match-decide'] as const;
+const ACTIONS = ['pdf', 'update', 'delete', 'add', 'set-public-hidden', 'pending-dismiss', 'search-people', 'match-proposals', 'match-decide', 'set-expelled'] as const;
 type Action = (typeof ACTIONS)[number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -247,6 +250,26 @@ Deno.serve(audited('admin-rosters', async (req, audit) => {
       audit.subject(`${pair.a.name} and ${pair.b.name}`, keep);
       audit.note({ decision: 'the same person', kept: kept ? `${kept.first_name} ${kept.surname}` : null });
       return json({ success: true, person_id: keep });
+    }
+
+    // THE EXPULSION MARK (Step 119). The member record of an expelled
+    // member is deleted after thirty days, so the fact is kept on the
+    // person: the semester of the expulsion, set or removed here by the
+    // President or the Vice-President (the gate above). Setting a member
+    // to Expelled in People > Members marks the person by itself.
+    if (action === 'set-expelled') {
+      const id = String(body.person_id ?? '');
+      if (!UUID.test(id)) return json({ error: 'Unknown person.' }, 400);
+      const on = body.expelled !== false;
+      const key = on ? String(body.semester_key ?? '') : null;
+      if (on && !SEMESTER_KEY.test(key as string)) return json({ error: 'Choose the semester of the expulsion.' }, 400);
+      const { data, error } = await supabase.rpc('person_set_expelled', { p_person: id, p_semester: key, p_by: user.id });
+      if (error) return json({ error: error.message }, 400);
+      if (!data) return json({ error: 'This person no longer exists. Reload the page.' }, 404);
+      const d = data as { first_name: string; surname: string; expelled: string | null };
+      audit.subject(`${d.first_name} ${d.surname}`, id);
+      audit.note({ expelled: on ? semesterLabel(key as string) : 'mark removed' });
+      return json({ success: true, expelled: d.expelled });
     }
 
     if (action === 'pending-dismiss') {

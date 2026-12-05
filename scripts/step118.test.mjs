@@ -54,7 +54,8 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   const page = read('src/pages/DivisionFit.tsx');
   assert.match(page, /<Seo page="\/join\/division-fit" \/>/);
   assert.match(page, /useHideSiteFooter\(\);/);
-  assert.match(page, /<FitShell paused=\{motion\.paused\}>/);
+  // Step 119: no pause button, so the shell takes no pause.
+  assert.match(page, /<FitShell>/);
   assert.doesNotMatch(page, /data-page-hero|PageIntroduction/, 'no website page hero');
   assert.doesNotMatch(page, /MIMS_Milan_Background/, 'no photograph in the card');
   assert.match(page, /import fullLogoAsset from '@\/assets\/mims-full-logo-color\.png\.asset\.json';/, 'the full Minerva logo');
@@ -63,7 +64,7 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   assert.match(page, /About three minutes/);
   assert.doesNotMatch(page, /No finance knowledge needed|Nothing stored/);
   const shell = read('src/components/division-fit/FitShell.tsx');
-  assert.match(shell, /<FitBackdrop paused=\{paused\} \/>/);
+  assert.match(shell, /<FitBackdrop \/>/);
   assert.doesNotMatch(shell, /Beams/, 'its own background, not the forms\' beams');
   assert.match(shell, /overflow-x-clip/, 'clipped, not a scroll container, so Continue can stay sticky');
   // The header stays (not a chromeless route), clear over the stage as on a form.
@@ -78,21 +79,22 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   assert.match(read('src/lib/seo/share-cards.ts'), /card\('division-fit', 'Division Fit', 'MIMS_Milan_Background-v2\.webp\.asset\.json'\)/);
 });
 
-test('the background: pure black with purple details, darker, paused on request, still under reduced motion', () => {
+test('the background: pure black with purple details, still under reduced motion', () => {
   const bd = read('src/components/division-fit/FitBackdrop.tsx');
   for (const layer of ['fitbg__glow--a', 'fitbg__glow--b', 'fitbg__stars--far', 'fitbg__stars--near', 'fitbg__horizon']) assert.ok(bd.includes(layer), layer);
-  assert.match(bd, /root\.style\.backgroundColor = '#000000';/);
-  assert.match(bd, /aria-pressed=\{paused\}/, 'a way to pause it (WCAG 2.2.2)');
-  assert.match(bd, /let pausedThisVisit = false;/, 'held in memory: nothing stored in the browser');
+  // Step 119: the colour under each look comes from FIT_BACKDROP_BASE (black for the look in use); no pause button.
+  assert.match(bd, /root\.style\.backgroundColor = FIT_BACKDROP_BASE\[look\];/);
+  assert.doesNotMatch(bd, /aria-pressed|pausedThisVisit/, 'no pause button since Step 119');
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('THE DIVISION FIT BACKGROUND (Step 118'), css.indexOf('THE LION ON EVERY PAGE (Step 118'));
   assert.match(block, /\.fitbg \{ position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; \}/);
   // Only the accent's hue (252) or its soft tint for colour; nothing brighter than a third of the way up.
-  for (const m of block.matchAll(/hsl\((\d+) (\d+)% (\d+)%/g)) {
+  // (Step 119 keeps the Abstract look for later after the card's rule, with its soft tint: checked in step119.test.mjs.)
+  const black = block.slice(0, block.indexOf('KEPT FOR LATER (Step 119)'));
+  for (const m of black.matchAll(/hsl\((\d+) (\d+)% (\d+)%/g)) {
     assert.equal(m[1], '252', `the accent's hue: ${m[0]}`);
     assert.ok(Number(m[3]) <= 42, `dark: ${m[0]}`);
   }
-  assert.match(block, /\.fitbg\[data-paused\] > span \{ animation-play-state: paused !important; \}/);
   assert.match(block, /@media \(prefers-reduced-motion: reduce\) \{\s*\.fitbg > span \{ animation: none !important; \}/);
 });
 
@@ -127,14 +129,12 @@ test('the lion on every public page: opens the test, waits for the cookie answer
   L.markFitTaken();
   assert.equal(L.fitTaken(), true);
   assert.equal(L.noteFitLauncherOpened(), L.fitLauncherOpened());
-  // The help button's purple halo and shadow, a tenth larger, without the white rim; under the header and the menus.
+  // The help button's purple halo and shadow, without the white rim; under the header and the menus.
+  // Step 119: a third larger (sizes checked in step119.test.mjs).
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('THE LION ON EVERY PAGE (Step 118'));
   const lion = block.match(/\.fit-launcher__lion \{[\s\S]*?\n\}/)[0];
-  assert.match(lion, /0 0 0 6\.6px hsl\(var\(--accent\) \/ 0\.10\),\s*0 11px 31px hsl\(var\(--accent\) \/ 0\.30\),\s*0 4\.4px 15\.4px hsl\(0 0% 0% \/ 0\.28\);/);
   assert.doesNotMatch(lion, /hsl\(0 0% 100%/, 'no white rim');
-  assert.match(block, /width: 3\.575rem;\s*height: 3\.575rem;/, 'a tenth larger than the help button on a phone (3.25rem)');
-  assert.match(block, /width: 3\.85rem; height: 3\.85rem;/, 'and on a computer (3.5rem)');
   assert.match(block, /z-index: 45;/);
   assert.ok(readFileSync(join(ROOT, 'src/assets/division-fit-lion.webp')).length < 12000, 'a small picture');
 });
@@ -146,7 +146,8 @@ test('one progress bar across all the questions, never the two parts', async () 
   const bar = read('src/components/division-fit/FitProgress.tsx');
   assert.match(bar, /role="progressbar"/);
   assert.match(bar, /`Question \$\{index\} of \$\{total\}`/);
-  assert.match(bar, /scaleX\(\$\{fill\}\)/, 'filled with transform');
+  // Step 119: one continuous bar, moved with transform (checked in step119.test.mjs).
+  assert.match(bar, /translate3d\(/, 'filled with transform');
 
   const { fitProgress, FIT_MOST_QUESTIONS } = await load('src/lib/division-fit-progress.ts', 'progress');
   assert.equal(FIT_MOST_QUESTIONS, 7);
@@ -226,12 +227,13 @@ test('the voice is personal: welcomed, thanked, invited', () => {
     assert.ok(page.includes(words), words);
   }
   const result = read('src/components/division-fit/FitResultView.tsx');
-  for (const words of ['Here’s where we think you’d feel at home', 'We’d love to meet you.', 'What led us here', 'Apply with this choice']) {
+  // Step 119: less is more; no "What led us here", and the closing line is plain.
+  for (const words of ['Here’s where we think you’d feel at home', 'We’d love to meet you.', 'Apply with this choice']) {
     assert.ok(result.includes(words), words);
   }
   // Guidance, not selection, said at the start and at the end.
   assert.match(page, /friendly guide, not a selection/);
-  assert.match(result, /friendly suggestion, not a selection/);
+  assert.match(result, /not a selection criterion: it is purely guidance for prospective applicants/);
 });
 
 test('motion with transform and opacity only, none under reduced motion', () => {

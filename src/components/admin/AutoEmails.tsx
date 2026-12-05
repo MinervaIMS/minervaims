@@ -16,7 +16,12 @@ import {
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { FilterSheet, type FilterGroup } from '@/components/admin/kit/Filters';
 import { RecordCard, RecordList } from '@/components/admin/kit/RecordCard';
-import { getAutoEmails, type AutoTemplate, type EmailLogRow } from '@/lib/ops-api';
+import { getAutoEmails, setEmailSendWindow, testReportEmails, type AutoTemplate, type EmailLogRow } from '@/lib/ops-api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { useAccess } from '@/hooks/useAccess';
+import { friendlyError } from '@/lib/errors';
+import { SEND_WINDOW_LABELS, WORKING_HOURS, type SendWindow } from '@/lib/email-send-window';
 
 /** Rows a page in the sent register: the workspace's own figure. */
 const LOG_PER_PAGE = 25;
@@ -55,6 +60,28 @@ export default function AutoEmails({ view = 'catalogue' }: { view?: 'catalogue' 
   const [templates, setTemplates] = useState<AutoTemplate[]>([]);
   const [log, setLog] = useState<EmailLogRow[]>([]);
   const [preview, setPreview] = useState<AutoTemplate | null>(null);
+  // Step 119: when each email goes out, and a test of the report emails.
+  const { canManage } = useAccess();
+  const manageEmails = canManage('ops-auto-emails');
+  const [windowBusy, setWindowBusy] = useState<string | null>(null);
+  const [testBusy, setTestBusy] = useState(false);
+  const changeWindow = async (t: AutoTemplate, next: SendWindow) => {
+    setWindowBusy(t.key);
+    try {
+      await setEmailSendWindow(session, t.key, next);
+      setTemplates((prev) => prev.map((x) => (x.key === t.key ? { ...x, send_window: next } : x)));
+      toast({ title: `${t.name}: ${SEND_WINDOW_LABELS[next].toLowerCase()}` });
+    } catch (e) { toast({ title: 'Not changed', description: friendlyError(e), variant: 'destructive' }); }
+    finally { setWindowBusy(null); }
+  };
+  const sendReportTest = async () => {
+    setTestBusy(true);
+    try {
+      await testReportEmails(session);
+      toast({ title: 'Test sent to the Society mailbox', description: 'Both report emails, with sample details, at once.' });
+    } catch (e) { toast({ title: 'The test was not sent', description: friendlyError(e), variant: 'destructive' }); }
+    finally { setTestBusy(false); }
+  };
   const [q, setQ] = useState('');
   const [logPage, setLogPage] = useState(1);
   const [logTotal, setLogTotal] = useState(0);
@@ -243,6 +270,27 @@ export default function AutoEmails({ view = 'catalogue' }: { view?: 'catalogue' 
                         {t.schedule_description || <span className="text-muted-foreground italic">not yet configured</span>}
                       </div>
                     </div>
+
+                    {/* WHEN IT GOES OUT (Step 119): at once, or held for working hours. */}
+                    {t.send_window && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" data-send-window={t.send_window}>
+                        <span className="text-muted-foreground">Goes out:</span>
+                        {manageEmails ? (
+                          <Select value={t.send_window} onValueChange={(v) => void changeWindow(t, v as SendWindow)} disabled={windowBusy === t.key}>
+                            <SelectTrigger className="h-11 w-[13.5rem] font-body text-sm lg:h-8" aria-label={`When ${t.name} goes out`}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {(Object.keys(SEND_WINDOW_LABELS) as SendWindow[]).map((w) => <SelectItem key={w} value={w}>{SEND_WINDOW_LABELS[w]}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        ) : <span>{SEND_WINDOW_LABELS[t.send_window]}</span>}
+                        {t.send_window === 'working_hours' && <span className="text-xs text-muted-foreground">{WORKING_HOURS.summary}</span>}
+                        {manageEmails && (t.key === 'ws_report_media_coverage' || t.key === 'ws_report_upload_thanks') && (
+                          <Button type="button" variant="outline" size="sm" className="h-11 lg:h-8" disabled={testBusy} onClick={() => void sendReportTest()}>
+                            {testBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send a test to the Society mailbox'}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <button

@@ -42,6 +42,8 @@ export interface RosterRow {
   in_register: boolean;
   /** The person's LinkedIn profile, from their member or alumni record (Step 110). */
   linkedin_url?: string | null;
+  /** The semester the person was expelled in, when they were (Step 119). */
+  expelled?: string | null;
 }
 
 export interface TimeMachineSemester {
@@ -94,6 +96,8 @@ export interface PersonRecord {
   first_name: string;
   surname: string;
   public_hidden: boolean;
+  /** Recorded as expelled (Step 119; Statute, Art. 9): the semester, and when it was recorded. */
+  expelled?: { semester: string; label: string; at: string | null } | null;
   /** Ever on the Board, so ever in the public past Boards. */
   held_office: boolean;
   current: string;
@@ -112,6 +116,8 @@ export interface PeopleOverviewItem {
   since: string | null;
   semesters: number;
   reports: number;
+  /** The semester the person was expelled in, when they were (Step 119). */
+  expelled?: string | null;
 }
 
 export type PeopleOverview =
@@ -120,6 +126,10 @@ export type PeopleOverview =
 
 export interface PendingAlumnus {
   id: string;
+  /** The person behind the entry (Step 119). */
+  person_id?: string;
+  /** "2025-fall": the semester they were last seen (Step 119). */
+  last_semester_key?: string;
   first_name: string;
   surname: string;
   last_semester: string;
@@ -176,6 +186,11 @@ export function addRosterEntry(
 
 export function setPublicHidden(session: Session | null, personId: string, hidden: boolean) {
   return invokeFunction('admin-rosters', { body: { action: 'set-public-hidden', person_id: personId, hidden }, session });
+}
+
+/** Records (or, with null, removes) that a person was expelled, and in which semester (Step 119). */
+export function setExpelled(session: Session | null, personId: string, semesterKey: string | null) {
+  return invokeFunction('admin-rosters', { body: { action: 'set-expelled', person_id: personId, expelled: !!semesterKey, semester_key: semesterKey }, session });
 }
 
 export function dismissPendingAlumnus(session: Session | null, pendingId: string) {

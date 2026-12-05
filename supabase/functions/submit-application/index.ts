@@ -47,6 +47,8 @@ const corsHeaders = {
 
 /** Everything the form offers as a first choice. */
 const DIVISIONS = ['equity', 'investment', 'macro', 'portfolio', 'quant', 'media'];
+/** The two funds of Portfolio Management (Step 119), as src/lib/portfolio-fund.ts names them. */
+const PORTFOLIO_FUNDS = ['long-short', 'multi-asset'];
 
 /** The five a candidate ranks. Only these can be a SECOND choice. */
 const RANKED_DIVISIONS = ['equity', 'investment', 'macro', 'portfolio', 'quant'];
@@ -115,6 +117,7 @@ Deno.serve(audited('submit-application', async (req, audit) => {
       email: get('email'), phone: get('phone'), linkedin_url: get('linkedin_url'),
       degree_course: get('degree_course'), academic_year: get('academic_year'),
       first_choice: get('first_choice'), second_choice: get('second_choice'),
+      portfolio_fund: get('portfolio_fund'),
     };
     if (!fields.email) return json({ error: 'Missing email.' }, 400);
 
@@ -238,6 +241,14 @@ Deno.serve(audited('submit-application', async (req, audit) => {
     if (!DIVISIONS.includes(fields.first_choice)) return json({ error: 'Invalid first-choice division.' }, 400);
     if (fields.second_choice && !RANKED_DIVISIONS.includes(fields.second_choice)) return json({ error: 'Invalid second-choice division.' }, 400);
     if (fields.second_choice && fields.second_choice === fields.first_choice) return json({ error: 'Choose two different divisions.' }, 400);
+    // WHICH FUND (Step 119). Both funds belong to Portfolio Management; an
+    // applicant who names it, first or second, says which fund they would
+    // join (src/lib/portfolio-fund.ts). Kept only when it applies.
+    const namesPortfolio = fields.first_choice === 'portfolio' || fields.second_choice === 'portfolio';
+    if (namesPortfolio && !PORTFOLIO_FUNDS.includes(fields.portfolio_fund)) {
+      return json({ error: 'Please choose which Portfolio Management fund you would like to join.' }, 400);
+    }
+    const portfolioFund = namesPortfolio ? fields.portfolio_fund : null;
     if (closedDivisions.includes(fields.first_choice)) {
       return json({ error: 'That division has filled its places and is no longer taking applications. Please choose another first choice.' }, 409);
     }
@@ -283,6 +294,7 @@ Deno.serve(audited('submit-application', async (req, audit) => {
       degree_course: fields.degree_course, academic_year: fields.academic_year,
       cv_path: cvPath, answer_path: answerPath,
       first_choice: fields.first_choice, second_choice: fields.second_choice || null,
+      portfolio_fund: portfolioFund,
       status: 'received',
     }).select('id').single();
     if (insErr) throw insErr;

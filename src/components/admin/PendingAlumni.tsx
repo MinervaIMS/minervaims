@@ -4,7 +4,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { friendlyError } from '@/lib/errors';
-import { dismissPendingAlumnus, fetchPendingAlumni, type PendingAlumnus } from '@/lib/rosters-api';
+import { dismissPendingAlumnus, fetchPendingAlumni, setExpelled, type PendingAlumnus } from '@/lib/rosters-api';
 
 // =====================================================================
 // People > Alumni: former members to complete (Step 94).
@@ -30,6 +30,9 @@ export function PendingAlumni({ onAdd, refreshKey }: Props) {
   const [items, setItems] = useState<PendingAlumnus[]>([]);
   const [open, setOpen] = useState(false);
   const [dismissing, setDismissing] = useState<PendingAlumnus | null>(null);
+  // Step 119: somebody who left because they were expelled is marked so,
+  // in the semester they were last seen, and leaves the list.
+  const [expelling, setExpelling] = useState<PendingAlumnus | null>(null);
 
   const load = useCallback(() => {
     fetchPendingAlumni().then(setItems).catch(() => setItems([]));
@@ -49,6 +52,20 @@ export function PendingAlumni({ onAdd, refreshKey }: Props) {
       toast({ title: 'Not changed', description: friendlyError(e), variant: 'destructive' });
     } finally {
       setDismissing(null);
+    }
+  };
+
+  const expel = async () => {
+    const p = expelling;
+    if (!p?.person_id || !p.last_semester_key) return;
+    try {
+      await setExpelled(session, p.person_id, p.last_semester_key);
+      toast({ title: `${p.first_name} ${p.surname} recorded as expelled in ${p.last_semester}` });
+      load();
+    } catch (e) {
+      toast({ title: 'Not changed', description: friendlyError(e), variant: 'destructive' });
+    } finally {
+      setExpelling(null);
     }
   };
 
@@ -75,6 +92,9 @@ export function PendingAlumni({ onAdd, refreshKey }: Props) {
               <div className="flex gap-2 shrink-0">
                 {onAdd && <Button size="sm" onClick={() => onAdd(p.first_name, p.surname, p.last_semester)}>Add</Button>}
                 <Button size="sm" variant="outline" onClick={() => setDismissing(p)}>Not an alumnus</Button>
+                {p.person_id && p.last_semester_key && (
+                  <Button size="sm" variant="outline" className="text-destructive" onClick={() => setExpelling(p)}>Expelled</Button>
+                )}
               </div>
             </div>
           ))}
@@ -91,6 +111,20 @@ export function PendingAlumni({ onAdd, refreshKey }: Props) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={dismiss}>Confirm</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!expelling} onOpenChange={(o) => { if (!o) setExpelling(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Record the expulsion?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {expelling ? `${expelling.first_name} ${expelling.surname} is recorded as expelled in ${expelling.last_semester} (Statute, Art. 9), leaves this list and does not join the alumni directory. The mark stays with their history and can be removed from their record.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={expel}>Record</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

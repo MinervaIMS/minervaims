@@ -15,6 +15,9 @@ import type { FitAnswers, FitQuestion, FitStep, FitYear } from './division-fit';
 // on: it can only ever get shorter, never longer.
 export const FIT_MOST_QUESTIONS = 7;
 
+/** The card's title once the result is shown (Step 119). */
+export const FIT_RESULT_TITLE = 'What division in Minerva suits you best?';
+
 export type FitAt = 'year' | FitQuestion['key'];
 
 /** The question the reader is on, and how many there are, given the situations already answered. */

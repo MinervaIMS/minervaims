@@ -19,10 +19,23 @@ export interface TreasuryEntry {
   id: string; amount: number; flow: 'in' | 'out'; description: string; source: string | null;
   execution_date: string; registration_date: string; academic_semester: string | null;
   is_auto: boolean; locked: boolean; created_at: string;
+  /** Step 119: the receipt, a PDF in the private `treasury-receipts` bucket, when one is attached. */
+  receipt_path?: string | null; receipt_name?: string | null; receipt_added_at?: string | null;
 }
 export interface TreasuryInput { amount: number; flow: 'in' | 'out'; description: string; source?: string | null; execution_date: string; }
 
-export interface AutoTemplate { id: string; key: string; name: string; subject: string; body: string; description: string | null; file_url: string | null; connected: boolean; updated_at: string; trigger_description: string | null; recipient_description: string | null; schedule_description: string | null; }
+export interface AutoTemplate { id: string; key: string; name: string; subject: string; body: string; description: string | null; file_url: string | null; connected: boolean; updated_at: string; trigger_description: string | null; recipient_description: string | null; schedule_description: string | null;
+  /** Step 119: at once, or held for working hours. Missing on a template with no stored copy yet. */
+  send_window?: 'immediate' | 'working_hours' | null; }
+
+/** Step 119: when an automatic email goes out. */
+export function setEmailSendWindow(session: Session | null, key: string, sendWindow: 'immediate' | 'working_hours') {
+  return invoke('admin-auto-emails', session, { action: 'set-send-window', key, send_window: sendWindow });
+}
+/** Step 119: the two report emails, to the Society mailbox, at once. */
+export function testReportEmails(session: Session | null) {
+  return invoke('admin-auto-emails', session, { action: 'test-report-emails' });
+}
 export interface EmailLogRow {
   id: string;
   /** The template KEY, as the log stores it. */
@@ -98,8 +111,43 @@ export async function feeHistory(session: Session | null): Promise<FeePeriod[]> 
 export async function listTreasury(session: Session | null): Promise<TreasuryEntry[]> {
   return (await invoke('admin-treasury', session, { action: 'list' })).entries;
 }
-export function addTreasuryEntry(session: Session | null, entry: TreasuryInput) {
+export function addTreasuryEntry(session: Session | null, entry: TreasuryInput): Promise<{ success: boolean; entry: TreasuryEntry }> {
   return invoke('admin-treasury', session, { action: 'add', entry });
+}
+
+// =====================================================================
+// RECEIPTS (Step 119). A receipt is a PDF of at most 10 MB, kept in the
+// private `treasury-receipts` bucket. It goes up through a one-time link
+// (admin-treasury `receipt-upload-url`), and only then is it attached to
+// its entry (`receipt-attach`), which checks that the file is a real PDF.
+// It opens through a link that lasts five minutes (`receipt-url`).
+// =====================================================================
+export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Why a file cannot be a receipt, or null when it can. */
+export function receiptProblem(file: File | null | undefined): string | null {
+  if (!file) return 'Choose a PDF.';
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!isPdf) return 'A receipt must be a PDF.';
+  if (file.size === 0) return 'That file is empty.';
+  if (file.size > RECEIPT_MAX_BYTES) return 'A receipt must be under 10 MB.';
+  return null;
+}
+
+export async function attachTreasuryReceipt(session: Session | null, entryId: string, file: File): Promise<TreasuryEntry> {
+  const problem = receiptProblem(file);
+  if (problem) throw new Error(problem);
+  const link = await invoke('admin-treasury', session, { action: 'receipt-upload-url', entry_id: entryId }) as { bucket: string; path: string; token: string };
+  const { error } = await supabase.storage.from(link.bucket).uploadToSignedUrl(link.path, link.token, file, { contentType: 'application/pdf' });
+  if (error) throw new Error('The receipt did not upload. Please try again.');
+  const done = await invoke('admin-treasury', session, { action: 'receipt-attach', entry_id: entryId, path: link.path, name: file.name.slice(0, 200) }) as { entry: TreasuryEntry };
+  return done.entry;
+}
+
+/** A link to read an entry's receipt, valid for five minutes. */
+export async function treasuryReceiptUrl(session: Session | null, entryId: string): Promise<string> {
+  const res = await invoke('admin-treasury', session, { action: 'receipt-url', entry_id: entryId }) as { url: string };
+  return res.url;
 }
 
 // Auto emails

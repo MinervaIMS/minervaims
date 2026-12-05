@@ -1,194 +1,99 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Sparkles } from 'lucide-react';
+import { Check, Copy, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import logoMark from '@/assets/logo-white.svg';
+import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 
 // =====================================================================
-// A MEMBER CODE UNDER A SCRATCH CARD (Step 116), in My Profile >
-// Membership > Member exclusive benefits.
+// A MEMBER CODE IN A SEALED PACK (Step 119; a scratch card in Step 116),
+// in My Profile > Membership > Member exclusive benefits.
 // ---------------------------------------------------------------------
-// Each partner company's code is covered by a panel in the Society's
-// colour, as on a scratch card. The member scratches it with the pointer
-// or a finger; once about half is cleared the rest falls away and the
-// code is theirs. The Reveal button beside it (and Enter or Space on the
-// panel) scratches it for them in one stroke, so nobody needs a mouse.
+// Each partner company's code waits in a sealed pack in the Society's
+// colour, with the full Minerva logo. Opening it is a moment of its own,
+// as a card pack opens in a football video game, drawn simply: the pack
+// comes forward on a dark stage, lifts while a soft light gathers behind
+// it, opens with a flash, and the code's card turns over into view with
+// one shine across it. Then it is the member's: Copy, and Done. Skip, or
+// Esc, goes straight to the card. Since the President's review: no
+// borders, no light rays, no sparks, one glow.
 //
 // IT IS REMEMBERED for each member and each code, on every device
-// (member_benefit_reveals, written by reveal_member_benefit): a scratched
-// code is shown uncovered the next time. A new code from the same
-// company is covered again.
+// (member_benefit_reveals, written by reveal_member_benefit, called at
+// the burst): an opened code is shown uncovered the next time. A new code
+// from the same company comes sealed again.
 //
-// The motion is transform and opacity only, and none of it plays under
-// reduced motion: the panel simply goes.
+// The stage is a dialog in a portal (focus kept inside it, Esc closes
+// it), rendered only while open. Every movement is transform and opacity
+// (index.css, Step 119 block), and none of it plays under reduced
+// motion: the card is simply there.
 // =====================================================================
 
-const BRUSH = 16;          // the scratch's radius, in CSS pixels
-const CLEARED = 0.5;       // the share of the panel that uncovers the rest
+/** The moments of the opening, in milliseconds from the tap. */
+export const PACK_TIMING = { charge: 950, burst: 380, settle: 700 } as const;
 
-function accentColour(el: Element, name: string, alpha = 1): string {
-  const v = getComputedStyle(el).getPropertyValue(name).trim();
-  return v ? `hsl(${v} / ${alpha})` : `rgba(28, 16, 77, ${alpha})`;
-}
+type Phase = 'sealed' | 'charge' | 'burst' | 'card';
 
-export function ScratchCode({ code, name, revealed: initiallyRevealed, onReveal }: {
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onReveal }: {
   code: string;
   /** The company, for the labels a screen reader hears. */
   name: string;
-  /** Scratched before (the database remembers it). */
+  /** The company's logo, on the card once it turns over. */
+  logo?: string | null;
+  /** Opened before (the database remembers it). */
   revealed: boolean;
-  /** Remember that it has been scratched. */
+  /** Remember that it has been opened. */
   onReveal: () => void;
 }) {
   const { toast } = useToast();
   const [revealed, setRevealed] = useState(initiallyRevealed);
-  const [fading, setFading] = useState(false);
-  const [justRevealed, setJustRevealed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>('sealed');
   const [copied, setCopied] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
-  const moves = useRef(0);
-  const done = useRef(initiallyRevealed);
+  const timers = useRef<number[]>([]);
+  const remembered = useRef(initiallyRevealed);
 
-  // A new code (or one scratched on another device) arrives with the list.
+  // A new code (or one opened on another device) arrives with the list.
   useEffect(() => {
-    if (initiallyRevealed) { done.current = true; setRevealed(true); }
+    if (initiallyRevealed) { remembered.current = true; setRevealed(true); }
   }, [initiallyRevealed]);
+  useEffect(() => () => { timers.current.forEach((t) => window.clearTimeout(t)); }, []);
 
-  const still = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  /** The panel, drawn at the box's size. */
-  const paint = useCallback(() => {
-    const canvas = canvasRef.current;
-    const box = boxRef.current;
-    if (!canvas || !box || done.current) return;
-    const w = box.clientWidth;
-    const h = box.clientHeight;
-    if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    // The Society's colour, with a sheen across it and fine diagonal lines,
-    // as the foil of a scratch card.
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, accentColour(box, '--accent', 1));
-    g.addColorStop(0.5, accentColour(box, '--accent', 0.88));
-    g.addColorStop(1, accentColour(box, '--accent', 1));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
-    ctx.lineWidth = 1;
-    for (let x = -h; x < w; x += 6) {
-      ctx.beginPath();
-      ctx.moveTo(x, h);
-      ctx.lineTo(x + h, 0);
-      ctx.stroke();
-    }
-    const font = getComputedStyle(box).fontFamily || 'sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.font = `600 11px ${font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SCRATCH TO REVEAL', w / 2, h / 2);
-    moves.current = 0;
-  }, []);
-
-  useEffect(() => {
-    if (revealed) return undefined;
-    paint();
-    const box = boxRef.current;
-    if (!box || typeof ResizeObserver === 'undefined') return undefined;
-    let width = box.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (box.clientWidth === width) return;
-      width = box.clientWidth;
-      paint();
-    });
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [revealed, paint]);
-
-  /** Uncovered: the panel falls away and the choice is remembered. */
-  const finish = useCallback(() => {
-    if (done.current) return;
-    done.current = true;
+  const remember = useCallback(() => {
+    if (remembered.current) return;
+    remembered.current = true;
     onReveal();
-    if (still()) { setRevealed(true); setJustRevealed(true); return; }
-    setFading(true);
-    window.setTimeout(() => { setRevealed(true); setJustRevealed(true); setFading(false); }, 320);
   }, [onReveal]);
 
-  /** How much of the panel is cleared, sampled. */
-  const cleared = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !canvas.width || !canvas.height) return 0;
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let clear = 0;
-    let all = 0;
-    for (let i = 3; i < data.length; i += 4 * 8) { all += 1; if (data[i] < 128) clear += 1; }
-    return all ? clear / all : 0;
+  const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
+
+  /** The pack opens: the stage, the charge, the burst, the card. */
+  const openPack = () => {
+    if (open) return;
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+    setOpen(true);
+    if (reducedMotion()) { remember(); setPhase('card'); setRevealed(true); return; }
+    setPhase('charge');
+    later(PACK_TIMING.charge, () => { remember(); setPhase('burst'); });
+    later(PACK_TIMING.charge + PACK_TIMING.burst, () => { setPhase('card'); setRevealed(true); });
   };
 
-  const scratch = (x: number, y: number) => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = BRUSH * 2;
-    ctx.beginPath();
-    const from = last.current ?? { x, y };
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(x + 0.01, y);
-    ctx.stroke();
-    last.current = { x, y };
-    moves.current += 1;
-    if (moves.current % 6 === 0 && cleared() >= CLEARED) finish();
+  /** Straight to the card. */
+  const skip = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+    remember();
+    setPhase('card');
+    setRevealed(true);
   };
 
-  /** The pointer's place on the panel, in its own CSS pixels (correct under the workspace's zoom too). */
-  const at = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = e.currentTarget;
-    const r = canvas.getBoundingClientRect();
-    const box = boxRef.current;
-    const w = box?.clientWidth || r.width;
-    const h = box?.clientHeight || r.height;
-    return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * h };
-  };
-
-  /** One stroke across the panel, for the button and the keyboard. */
-  const autoScratch = () => {
-    if (done.current) return;
-    const box = boxRef.current;
-    if (!box || still()) { finish(); return; }
-    const w = box.clientWidth;
-    const h = box.clientHeight;
-    const rows = Math.max(2, Math.ceil(h / (BRUSH * 1.4)));
-    const points: { x: number; y: number }[] = [];
-    for (let i = 0; i <= rows; i += 1) {
-      const y = (i / rows) * h;
-      points.push(i % 2 === 0 ? { x: -BRUSH, y } : { x: w + BRUSH, y });
-    }
-    const start = performance.now();
-    const length = 520;
-    last.current = points[0];
-    const step = (t: number) => {
-      if (done.current) return;
-      const p = Math.min(1, (t - start) / length);
-      const pos = p * (points.length - 1);
-      const i = Math.min(points.length - 2, Math.floor(pos));
-      const f = pos - i;
-      scratch(points[i].x + (points[i + 1].x - points[i].x) * f, points[i].y + (points[i + 1].y - points[i].y) * f);
-      if (p < 1) requestAnimationFrame(step);
-      else finish();
-    };
-    requestAnimationFrame(step);
+  const close = () => {
+    if (phase !== 'card') skip();
+    setOpen(false);
   };
 
   const copy = async () => {
@@ -203,40 +108,85 @@ export function ScratchCode({ code, name, revealed: initiallyRevealed, onReveal 
 
   return (
     <div className="flex items-center gap-2" data-scratch-code={revealed ? 'revealed' : 'covered'}>
-      <div ref={boxRef} className="relative min-w-0 flex-1 overflow-hidden rounded-lg font-body">
-        <code
-          aria-hidden={!revealed}
-          className={`block truncate rounded-lg border border-dashed border-accent/40 bg-accent/5 px-3 py-2 text-center font-body text-base font-semibold tracking-wider text-accent ${revealed ? 'select-all' : 'select-none'} ${justRevealed ? 'animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none' : ''}`}
-        >
-          {code}
-        </code>
-        {!revealed && (
-          <canvas
-            ref={canvasRef}
-            role="button"
-            tabIndex={0}
-            data-ro
-            aria-label={`Scratch to reveal the code for ${name}`}
-            className={`absolute inset-0 h-full w-full cursor-pointer touch-none rounded-lg transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 motion-reduce:transition-none ${fading ? 'opacity-0' : 'opacity-100'}`}
-            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); last.current = null; const p = at(e); scratch(p.x, p.y); }}
-            onPointerMove={(e) => { if (e.buttons === 0 && e.pointerType === 'mouse') return; if (!e.currentTarget.hasPointerCapture(e.pointerId)) return; const p = at(e); scratch(p.x, p.y); }}
-            onPointerUp={(e) => { last.current = null; if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); if (cleared() >= CLEARED) finish(); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoScratch(); } }}
-          />
-        )}
-      </div>
-      {revealed ? (
-        <Button data-ro type="button" size="sm" variant="outline" className="h-11 shrink-0 lg:h-10" onClick={() => void copy()} aria-label={`Copy the code for ${name}`}>
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
+      {revealed && !open ? (
+        <>
+          <code className="block min-w-0 flex-1 select-all truncate rounded-lg border border-dashed border-accent/40 bg-accent/5 px-3 py-2 text-center font-body text-base font-semibold tracking-wider text-accent">
+            {code}
+          </code>
+          <Button data-ro type="button" size="sm" variant="outline" className="h-11 shrink-0 lg:h-10" onClick={() => void copy()} aria-label={`Copy the code for ${name}`}>
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        </>
       ) : (
-        <Button data-ro type="button" size="sm" variant="outline" className="h-11 shrink-0 lg:h-10" onClick={autoScratch} disabled={fading} aria-label={`Reveal the code for ${name}`}>
-          <Sparkles aria-hidden="true" />
-          Reveal
-        </Button>
+        // The sealed pack, in the tile. The code is not in the page until
+        // the pack is opened (aria-hidden={!revealed} on the card below).
+        <button
+          type="button"
+          data-ro
+          data-pack-open
+          onClick={openPack}
+          aria-label={`Reveal the code for ${name}`}
+          className="mpack-tile group relative flex h-14 min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg px-3 text-left font-body text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2"
+        >
+          <img src={logoMark} alt="" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] uppercase tracking-[0.16em] opacity-80">Member code</span>
+            <span className="block truncate font-serif text-base leading-tight">Tap to open your pack</span>
+          </span>
+          <Gift className="h-5 w-5 shrink-0 opacity-90" aria-hidden="true" />
+        </button>
       )}
-      <span className="sr-only" aria-live="polite">{justRevealed ? `The code for ${name} is ${code}.` : ''}</span>
+
+      <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
+        <DialogContent className="mpack-stage max-w-none border-0 bg-transparent p-0 shadow-none sm:max-w-none" data-pack-phase={phase}>
+          <DialogTitle className="sr-only">Your member code for {name}</DialogTitle>
+          <DialogDescription className="sr-only">{phase === 'card' ? `The code is ${code}.` : 'Opening your pack.'}</DialogDescription>
+          <div className="mpack" data-phase={phase}>
+            <span className="mpack__glow" aria-hidden="true" />
+
+            {phase !== 'card' && (
+              <div className="mpack__pack" aria-hidden="true">
+                <span className="mpack__half mpack__half--top"><span className="mpack__face" /></span>
+                <span className="mpack__half mpack__half--bottom"><span className="mpack__face" /></span>
+                <img className="mpack__logo" src={fullLogoWhite.url} alt="" width={160} height={160} />
+              </div>
+            )}
+
+            <span className="mpack__flash" aria-hidden="true" />
+
+            {phase === 'card' && (
+              <div className="mpack__card" aria-hidden={!revealed}>
+                <div className="mpack__cardinner">
+                  <div className="flex h-14 items-center justify-center">
+                    {logo
+                      ? <img src={logo} alt="" className="max-h-12 max-w-[70%] object-contain" />
+                      : <span className="flex items-center gap-2 text-accent"><Gift className="h-5 w-5" aria-hidden="true" /><span className="font-serif text-xl">{name}</span></span>}
+                  </div>
+                  <p className="mt-3 font-body text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Your member code</p>
+                  <p className="mt-2 break-all font-body text-2xl font-semibold tracking-wider text-accent select-all" data-pack-code>{code}</p>
+                  <p className="mt-3 font-body text-xs text-muted-foreground">For you alone: please keep it within Minerva.</p>
+                  <span className="mpack__cardshine" aria-hidden="true" />
+                </div>
+              </div>
+            )}
+
+            <div className="mpack__actions">
+              {phase === 'card' ? (
+                <>
+                  <Button data-ro type="button" className="h-11" onClick={() => void copy()} aria-label={`Copy the code for ${name}`}>
+                    {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                    {copied ? 'Copied' : 'Copy code'}
+                  </Button>
+                  <Button data-ro type="button" variant="outline" className="h-11 border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={close}>Done</Button>
+                </>
+              ) : (
+                <Button data-ro type="button" variant="ghost" className="h-11 text-white/80 hover:bg-white/10 hover:text-white" onClick={skip}>Skip</Button>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

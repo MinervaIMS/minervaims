@@ -131,7 +131,8 @@ test('the homepage and Portfolio Management charts show the two active funds onl
 test('the Privacy Policy keeps the partner codes revealed for as long as the account exists', () => {
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.match(policy, /<strong>Partner codes revealed in the Workspace:<\/strong> for as long as the account exists; deleted with it\./);
-  assert.match(policy, /lastUpdated="December 3rd, 2026"/);
+  // Updated again since (Step 119: the expulsion line in section 8).
+  assert.match(policy, /lastUpdated="December (3rd|5th), 2026"/);
 });
 
 // ── Help, manual, How To Use ────────────────────────────────────────

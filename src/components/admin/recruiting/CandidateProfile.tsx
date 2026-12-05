@@ -11,6 +11,7 @@ import {
   isSystemNote,
   type ApplicationEmail,
 } from '@/lib/applications-api';
+import { fundLabel, needsFund } from '@/lib/portfolio-fund';
 import type { CandidateDetail } from './useCandidateDetail';
 import { documentFileName } from './document-title';
 import { safeLinkedInUrl } from '@/lib/linkedin';
@@ -245,6 +246,8 @@ export function CandidateProfile({
                 on the form, where "Media and Operations" is one intake. */}
             <Info label="First choice" value={applyDivisionLabel(app.first_choice)} />
             <Info label="Second choice" value={app.second_choice ? applyDivisionLabel(app.second_choice) : '-'} />
+            {/* The fund a Portfolio Management applicant chose (Step 119). */}
+            {needsFund(app.first_choice, app.second_choice) && <Info label="Fund" value={fundLabel(app.portfolio_fund)} />}
             {priorityControl}
           </div>
 

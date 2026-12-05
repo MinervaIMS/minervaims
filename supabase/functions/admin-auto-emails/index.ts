@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { allows, rolesOf } from '../_shared/access.ts';
 import { LEGACY_KEYS_TO_DISCONNECT, TRANSACTIONAL_TEMPLATES } from '../_shared/transactional-emails.ts';
+import { SEND_WINDOW_LABELS, type SendWindow } from '../_shared/email-send-window.ts';
 import { normalizeEmailLinks } from '../_shared/email-links.ts';
 import { withResponsiveShell } from '../_shared/email-responsive.ts';
 import { readFileField } from '../_shared/form-file.ts';
@@ -320,6 +321,37 @@ Deno.serve(audited('admin-auto-emails', async (req, audit) => {
         out[email] = { received: items.filter((m) => m.status === 'sent').length, items };
       }
       return json({ emails: out });
+    }
+
+    // WHEN AN EMAIL GOES OUT (Step 119): at once, or in working hours
+    // (_shared/email-send-window.ts). Changed per email, by the roles that
+    // manage the automatic emails.
+    if (action === 'set-send-window') {
+      const key = String(body.key ?? '');
+      const win = String(body.send_window ?? '');
+      if (!/^[a-z0-9_]{2,80}$/.test(key) || !['immediate', 'working_hours'].includes(win)) return json({ error: 'Unknown email or window.' }, 400);
+      const { data: row, error } = await supabase.from('auto_email_templates')
+        .update({ send_window: win, updated_by: user.id }).eq('key', key).select('name').maybeSingle();
+      if (error) throw error;
+      if (!row) return json({ error: 'This email has no stored copy yet. Reload the page.' }, 404);
+      audit.subject(row.name, null);
+      audit.note({ send_window: SEND_WINDOW_LABELS[win as SendWindow] });
+      return json({ success: true });
+    }
+
+    // A TEST OF THE TWO REPORT EMAILS (Step 119), to the Society's mailbox
+    // and at once, whatever the hour (enqueue_app_email_now).
+    if (action === 'test-report-emails') {
+      const sample = {
+        first_name: 'Test recipient', report_title: 'TEST: Sample Equity Research Report',
+        report_url: 'https://minervaims.org/archive', division_name: 'Equity Research', cover_by: 'TEST ONLY',
+      };
+      for (const key of ['ws_report_media_coverage', 'ws_report_upload_thanks']) {
+        const { error } = await supabase.rpc('enqueue_app_email_now', { p_key: key, p_to: 'as.minerva@unibocconi.it', p_vars: sample });
+        if (error) throw error;
+      }
+      audit.subject('the report emails', null);
+      return json({ success: true });
     }
 
     if (action === 'save-template') {

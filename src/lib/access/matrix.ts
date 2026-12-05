@@ -188,7 +188,11 @@ export type SpecialRule =
   | 'alumni_import'
   // Step 114: the partner companies' codes, in My Profile > Membership,
   // for the members on the register (member_benefits() answers nobody else).
-  | 'member_benefits';
+  | 'member_benefits'
+  // Step 119: the expulsion mark (Statute, Art. 9), kept on the person.
+  | 'expulsion_mark'
+  // Step 119: a PDF receipt on a Treasury entry.
+  | 'treasury_receipts';
 
 export interface SpecialEntry {
   rule: SpecialRule;
@@ -239,7 +243,7 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     rule: 'treasury_readonly',
     resource: 'ops-treasury',
     roles: ['head_of_asset_management', 'head_of_division'],
-    label: 'Reads the whole cash-flow register, including the balance and every semester, but cannot record an entry or export the register. Membership Fees is a separate subsection and is not open to these roles.',
+    label: 'Reads the whole cash-flow register, including the balance, every semester and each entry\'s receipt, but cannot record an entry, attach a receipt or export the register. Membership Fees is a separate subsection and is not open to these roles.',
   },
   {
     rule: 'attendance_semester_close',
@@ -288,6 +292,18 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     resource: 'people-members',
     roles: ['vice_president', 'head_of_asset_management', 'head_of_division', 'head_of_media', 'head_of_operations'],
     label: "Sees each member's semester commitment (Confirmed, Pending, Declined), filters and exports it, and reads the completion by division above the register. Every other member sees only their own, in My Profile.",
+  },
+  {
+    rule: 'expulsion_mark',
+    resource: 'people-rosters',
+    roles: ['vice_president'],
+    label: "Records or removes, with the President, that a person was expelled (Statute, Art. 9) and in which semester, from the person's record or from Alumni, To complete. Everybody who can see that person's past semesters sees the mark; it never reaches the website.",
+  },
+  {
+    rule: 'treasury_receipts',
+    resource: 'ops-treasury',
+    roles: ['vice_president', 'head_of_operations'],
+    label: 'Attaches a PDF receipt to an entry, when it is recorded or later, and replaces one attached by mistake (the earlier file is kept). The amounts never change. Every reader of the register can open the receipts.',
   },
 ];
 

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
@@ -9,7 +11,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { friendlyError } from '@/lib/errors';
 import { rosterTeamShort } from '@/lib/rosters';
 import { careerSummary, stretchLabel } from '@/lib/career';
-import { fetchPersonRecord, setPublicHidden, type PersonRecord, type PersonRecordKind } from '@/lib/rosters-api';
+import { fetchPersonRecord, setExpelled, setPublicHidden, type PersonRecord, type PersonRecordKind } from '@/lib/rosters-api';
+import { expulsionSemesters, semesterLabelOf } from '@/lib/expulsion';
+import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
 
 // =====================================================================
 // One person's record (Step 94B): the same person whether they are a
@@ -19,6 +23,9 @@ import { fetchPersonRecord, setPublicHidden, type PersonRecord, type PersonRecor
 //   Career in Minerva   each step up, then every semester's role
 //   Reports             every published report that carries their name
 //   After Minerva       their alumni entry
+//   Expulsion           (Step 119) the semester a person was expelled in,
+//                       marked beside the name; the President and the
+//                       Vice-President record or remove it at the foot
 //
 // Opened from a name in People > Time Machine, Members and Alumni, by the
 // readers who see every division (the database refuses anybody else).
@@ -54,6 +61,9 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
   const { toast } = useToast();
   const [record, setRecord] = useState<PersonRecord | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [expelKey, setExpelKey] = useState('');
+  const [expelBusy, setExpelBusy] = useState(false);
+  const [expelOpen, setExpelOpen] = useState(false);
 
   useEffect(() => {
     setRecord(null);
@@ -67,6 +77,20 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
   }, [target]);
 
   const summary = useMemo(() => (record ? careerSummary(record.career) : null), [record]);
+  const expelChoices = useMemo(() => (record ? expulsionSemesters(record.career, record.current) : []), [record]);
+
+  const saveExpulsion = async (key: string | null) => {
+    if (!record) return;
+    setExpelBusy(true);
+    try {
+      await setExpelled(session, record.person_id, key);
+      setRecord({ ...record, expelled: key ? { semester: key, label: semesterLabelOf(key), at: new Date().toISOString() } : null });
+      setExpelOpen(false);
+      toast({ title: key ? `Recorded as expelled in ${semesterLabelOf(key)}` : 'Expulsion mark removed' });
+    } catch (e) {
+      toast({ title: 'Not changed', description: friendlyError(e), variant: 'destructive' });
+    } finally { setExpelBusy(false); }
+  };
 
   const togglePublic = async (hidden: boolean) => {
     if (!record) return;
@@ -98,7 +122,10 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
     <Dialog open={!!target} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif">{record ? `${record.first_name} ${record.surname}` : target?.name}</DialogTitle>
+          <DialogTitle className="font-serif">
+            {record ? `${record.first_name} ${record.surname}` : target?.name}
+            {record?.expelled && <ExpelledTag semester={record.expelled.semester} className="ml-2" />}
+          </DialogTitle>
           <DialogDescription className="font-body">
             {record ? standing(record) : failed ? '' : 'Opening the record'}
             {record?.code ? <span className="ml-2 font-mono text-xs text-muted-foreground/80">{record.code}</span> : null}
@@ -197,6 +224,45 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
                   )}
                 </dl>
               </section>
+            )}
+
+            {/* THE EXPULSION MARK (Step 119): recorded or removed by the
+                President and the Vice-President; everybody who opens the
+                record reads it beside the name. */}
+            {record.can_edit && (
+              <div className="border-t border-separator pt-4" data-expulsion-control>
+                {record.expelled ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-small leading-snug">
+                      Recorded as expelled in {record.expelled.label} (Statute, Art. 9).
+                      <span className="block text-xs text-muted-foreground">Shown wherever this person's past semesters show, never on the website.</span>
+                    </p>
+                    <Button type="button" variant="outline" className="h-11 lg:h-9" disabled={expelBusy} onClick={() => void saveExpulsion(null)}>
+                      {expelBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Remove the mark'}
+                    </Button>
+                  </div>
+                ) : expelOpen ? (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-[12rem] flex-1 space-y-1">
+                      <Label className="text-small">Semester of the expulsion</Label>
+                      <Select value={expelKey || expelChoices[0] || ''} onValueChange={setExpelKey}>
+                        <SelectTrigger className="h-11 lg:h-9" aria-label="Semester of the expulsion"><SelectValue placeholder="Choose a semester" /></SelectTrigger>
+                        <SelectContent>{expelChoices.map((k) => <SelectItem key={k} value={k}>{semesterLabelOf(k)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <Button type="button" variant="destructive" className="h-11 lg:h-9" disabled={expelBusy || !(expelKey || expelChoices[0])} onClick={() => void saveExpulsion(expelKey || expelChoices[0])}>
+                      {expelBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Record the expulsion'}
+                    </Button>
+                    <Button type="button" variant="ghost" className="h-11 lg:h-9" onClick={() => setExpelOpen(false)}>Cancel</Button>
+                    <p className="basis-full text-xs text-muted-foreground">Kept on the person after their member record is deleted, and shown to everybody who can see their past semesters.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-small text-muted-foreground leading-snug">Expelled under Article 9 of the Statute? Record it here so it stays with this person's history.</p>
+                    <Button type="button" variant="outline" className="h-11 lg:h-9" onClick={() => { setExpelKey(''); setExpelOpen(true); }}>Record an expulsion</Button>
+                  </div>
+                )}
+              </div>
             )}
 
             {record.can_edit && record.held_office && (

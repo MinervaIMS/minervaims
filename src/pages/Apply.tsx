@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { callFunction, friendlyError } from '@/lib/errors';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
 import { FIT_NAMES, FIT_TO_DIVISION, isFitDestination } from '@/lib/division-fit';
+import { FIT_TO_FUND, PORTFOLIO_FUNDS, PORTFOLIO_FUND_LABELS, needsFund, type PortfolioFund } from '@/lib/portfolio-fund';
 import { ApplyBackground } from '@/components/shared/ApplyBackground';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import { PasswordStrengthIndicator } from '@/components/shared/PasswordStrengthIndicator';
@@ -201,6 +202,7 @@ export default function Apply() {
   const [f, setF] = useState({
     first_name: '', surname: '', bocconi_id: '', email: '', phone: '', linkedin_url: '',
     degree_course: '', academic_year: '' as AcademicYear | '', first_choice: '' as OrgDivision | '', second_choice: '' as OrgDivision | '',
+    portfolio_fund: '' as PortfolioFund | '',
   });
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -222,7 +224,9 @@ export default function Apply() {
     const division = FIT_TO_DIVISION[fitDestination];
     setFitApplied(fitDestination);
     if (!settings.openDivisions.includes(division)) return;
-    setF((cur) => (cur.first_choice ? cur : { ...cur, first_choice: division }));
+    // A fund result fills in the fund too (Step 119), as a suggestion.
+    const fund = FIT_TO_FUND[fitDestination] ?? '';
+    setF((cur) => (cur.first_choice ? cur : { ...cur, first_choice: division, portfolio_fund: fund }));
   }, [fitDestination, fitApplied, isLoading, settings.openDivisions]);
   const fitShown = fitDestination && f.first_choice === FIT_TO_DIVISION[fitDestination];
 
@@ -267,6 +271,13 @@ export default function Apply() {
     // and the auth email hook refuses to post a confirmation to an
     // address outside the list whatever asked it to.
     // =====================================================================
+    // Portfolio Management, as first or second choice, asks which fund
+    // (Step 119): information for the recruiters, checked again by the
+    // endpoint.
+    if (needsFund(f.first_choice, f.second_choice) && !f.portfolio_fund) {
+      toast({ title: 'Please choose a fund', description: 'Tell us which of the two Portfolio Management funds you would like to join.', variant: 'destructive' });
+      return;
+    }
     if (!isAllowedBocconiEmail(f.email)) {
       toast({
         title: 'That address is not a Bocconi one',
@@ -516,7 +527,8 @@ export default function Apply() {
                 // Switching to a division with no second choice clears any
                 // second choice already made, so nothing unreachable is
                 // ever submitted.
-                setF({ ...f, first_choice: first, second_choice: hasSecondChoice(first) ? f.second_choice : '' });
+                const second = hasSecondChoice(first) ? f.second_choice : '';
+                setF({ ...f, first_choice: first, second_choice: second, portfolio_fund: needsFund(first, second) ? f.portfolio_fund : '' });
                 if (!hasWrittenAnswer(first)) setAnswer(null);
               }}
             >
@@ -532,13 +544,28 @@ export default function Apply() {
           </Field>
           {hasSecondChoice(f.first_choice) && (
             <Field label="Second-choice division (optional)">
-              <Select value={f.second_choice} onValueChange={(v) => setF({ ...f, second_choice: v as OrgDivision })}>
+              <Select value={f.second_choice} onValueChange={(v) => setF({ ...f, second_choice: v as OrgDivision, portfolio_fund: needsFund(f.first_choice, v) ? f.portfolio_fund : '' })}>
                 <SelectTrigger><SelectValue placeholder="Optional" /></SelectTrigger>
                 <SelectContent>{RANKED_APPLY_DIVISIONS.filter((d) => d !== f.first_choice && settings.openDivisions.includes(d)).map((d) => <SelectItem key={d} value={d}>{applyDivisionLabel(d)}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
           )}
         </div>
+
+        {/* WHICH FUND (Step 119). Both funds belong to Portfolio
+            Management; an applicant who names it says which fund they
+            would join. Information for the recruiters: the selection is
+            the same for both. */}
+        {needsFund(f.first_choice, f.second_choice) && (
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4" data-apply-fund>
+            <Field label="Which fund? *">
+              <Select value={f.portfolio_fund} onValueChange={(v) => setF({ ...f, portfolio_fund: v as PortfolioFund })}>
+                <SelectTrigger aria-label="Which Portfolio Management fund you would like to join"><SelectValue placeholder="Choose a fund" /></SelectTrigger>
+                <SelectContent>{PORTFOLIO_FUNDS.map((k) => <SelectItem key={k} value={k}>{PORTFOLIO_FUND_LABELS[k]}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+          </div>
+        )}
 
         {/* The Division Fit suggestion, while it is still the choice made;
             otherwise the way to the test, for anyone unsure. */}

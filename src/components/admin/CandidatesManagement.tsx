@@ -39,6 +39,7 @@ import {
   reviewerDivisionsOf, canProgressApplication,
   type ApplicationRow, type ApplicationStatus, type BulkDocument,
 } from '@/lib/applications-api';
+import { PORTFOLIO_FUNDS, PORTFOLIO_FUND_LABELS, PORTFOLIO_FUND_SHORT, fundLabel, isPortfolioFund, needsFund } from '@/lib/portfolio-fund';
 import { useCandidateDetail } from '@/components/admin/recruiting/useCandidateDetail';
 import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile';
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
@@ -236,6 +237,7 @@ export default function CandidatesManagement() {
   // other column now, so "show me the priorities" is one click.
   // =================================================================
   const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
+  const [fundFilter, setFundFilter] = useState<string[]>([]);
   // Which candidate's priority marker is being written right now, so the
   // toggle can be disabled for that one row without freezing the page.
   const [priorityBusy, setPriorityBusy] = useState<string | null>(null);
@@ -316,6 +318,7 @@ export default function CandidatesManagement() {
     setYearFilter([]);
     setProgrammeFilter([]);
     setPriorityFilter([]);
+    setFundFilter([]);
     setSearch('');
   };
 
@@ -328,8 +331,9 @@ export default function CandidatesManagement() {
       .filter((a) => yearFilter.length === 0 || yearFilter.includes(a.academic_year))
       .filter((a) => programmeFilter.length === 0 || programmeFilter.includes(a.degree_course))
       .filter((a) => priorityFilter.length === 0 || priorityFilter.includes(a.priority ? 'yes' : 'no'))
+      .filter((a) => fundFilter.length === 0 || fundFilter.includes(isPortfolioFund(a.portfolio_fund) ? a.portfolio_fund : 'none'))
       .filter((a) => !q || `${a.first_name} ${a.surname} ${a.email} ${a.bocconi_id}`.toLowerCase().includes(q));
-  }, [apps, search, evaluationFilter, statusFilter, yearFilter, programmeFilter, priorityFilter, semKey]);
+  }, [apps, search, evaluationFilter, statusFilter, yearFilter, programmeFilter, priorityFilter, fundFilter, semKey]);
 
   // THE FILTERS OFFER WHAT THE FORM OFFERS. The choice filters were built
   // from the five research divisions alone, so the Media and Operations
@@ -351,6 +355,12 @@ export default function CandidatesManagement() {
   const priorityOptions = [
     { value: 'yes', label: 'Priority' },
     { value: 'no', label: 'Not priority' },
+  ];
+  // THE FUND (Step 119): which of the two Portfolio Management funds an
+  // applicant who named that division would join, or no fund at all.
+  const fundOptions = [
+    ...PORTFOLIO_FUNDS.map((k) => ({ value: k, label: PORTFOLIO_FUND_LABELS[k] })),
+    { value: 'none', label: 'No fund' },
   ];
   // The programmes this semester's applicants actually named, in
   // alphabetical order. Built from the semester on screen rather than
@@ -377,6 +387,7 @@ export default function CandidatesManagement() {
   const filterGroups: FilterGroup[] = [
     { key: 'priority', label: 'Priority', options: priorityOptions, selected: priorityFilter, onChange: setPriorityFilter },
     { key: 'evaluation', label: 'Evaluated for', options: evaluationOptions, selected: evaluationFilter, onChange: setEvaluationFilter },
+    { key: 'fund', label: 'Fund', options: fundOptions, selected: fundFilter, onChange: setFundFilter },
     { key: 'year', label: 'Year', options: yearOptions, selected: yearFilter, onChange: setYearFilter },
     { key: 'programme', label: 'Programme', options: programmeOptions, selected: programmeFilter, onChange: setProgrammeFilter },
     { key: 'status', label: 'Status', options: statusOptions, selected: statusFilter, onChange: setStatusFilter },
@@ -692,6 +703,7 @@ export default function CandidatesManagement() {
                 details={(
                   <>
                     <Detail label="Stated choices">{applyDivisionLabel(a.first_choice)}{a.second_choice ? `, then ${applyDivisionLabel(a.second_choice)}` : ''}</Detail>
+                    {needsFund(a.first_choice, a.second_choice) && <Detail label="Fund">{fundLabel(a.portfolio_fund)}</Detail>}
                     <Detail label="Year">{ACADEMIC_YEAR_LABELS[a.academic_year]}</Detail>
                     <Detail label="Programme">{a.degree_course}</Detail>
                     <Detail label="LinkedIn">
@@ -756,6 +768,7 @@ export default function CandidatesManagement() {
                     <HelpDot page="applications-screening" topic="evaluation-division" />
                   </span>
                 </th>
+                <th className="px-3 py-2 font-normal"><ColumnFilter label="Fund" options={fundOptions} selected={fundFilter} onChange={setFundFilter} /></th>
                 <th className="px-3 py-2 font-normal"><ColumnFilter label="Year" options={yearOptions} selected={yearFilter} onChange={setYearFilter} /></th>
                 <th className="px-3 py-2 font-normal"><ColumnFilter label="Programme" options={programmeOptions} selected={programmeFilter} onChange={setProgrammeFilter} /></th>
                 <th className="px-3 py-2 font-normal"><ColumnFilter label="Status" options={statusOptions} selected={statusFilter} onChange={setStatusFilter} /></th>
@@ -861,6 +874,10 @@ export default function CandidatesManagement() {
                     {isReEvaluated(a) && (
                       <div className="mt-0.5 text-[11px] text-amber-700">Re-evaluated, not a stated preference</div>
                     )}
+                  </td>
+                  {/* The fund, for a Portfolio Management applicant (Step 119). */}
+                  <td className="px-3 py-2 whitespace-nowrap" title={isPortfolioFund(a.portfolio_fund) ? PORTFOLIO_FUND_LABELS[a.portfolio_fund] : undefined}>
+                    {isPortfolioFund(a.portfolio_fund) ? PORTFOLIO_FUND_SHORT[a.portfolio_fund] : <span className="text-muted-foreground">-</span>}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">{ACADEMIC_YEAR_LABELS[a.academic_year]}</td>
                   <td className="px-3 py-2 whitespace-nowrap max-w-[14rem] truncate" title={a.degree_course}>{a.degree_course}</td>

@@ -789,6 +789,7 @@ export type Database = {
           offer_withdrawn_at: string | null
           offer_withdrawn_by: string | null
           phone: string
+          portfolio_fund: string | null
           received_email_sent_at: string | null
           second_choice: Database["public"]["Enums"]["org_division"] | null
           selected_at: string | null
@@ -844,6 +845,7 @@ export type Database = {
           offer_withdrawn_at?: string | null
           offer_withdrawn_by?: string | null
           phone: string
+          portfolio_fund?: string | null
           received_email_sent_at?: string | null
           second_choice?: Database["public"]["Enums"]["org_division"] | null
           selected_at?: string | null
@@ -898,6 +900,7 @@ export type Database = {
           offer_withdrawn_at?: string | null
           offer_withdrawn_by?: string | null
           phone?: string
+          portfolio_fund?: string | null
           received_email_sent_at?: string | null
           second_choice?: Database["public"]["Enums"]["org_division"] | null
           selected_at?: string | null
@@ -1032,6 +1035,7 @@ export type Database = {
           optout_topic: string | null
           recipient_description: string | null
           schedule_description: string | null
+          send_window: string
           subject: string
           trigger_description: string | null
           updated_at: string
@@ -1049,6 +1053,7 @@ export type Database = {
           optout_topic?: string | null
           recipient_description?: string | null
           schedule_description?: string | null
+          send_window?: string
           subject?: string
           trigger_description?: string | null
           updated_at?: string
@@ -1065,6 +1070,7 @@ export type Database = {
           optout_topic?: string | null
           recipient_description?: string | null
           schedule_description?: string | null
+          send_window?: string
           subject?: string
           trigger_description?: string | null
           updated_at?: string
@@ -1755,6 +1761,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      email_held: {
+        Row: {
+          created_at: string
+          id: string
+          label: string | null
+          payload: NonNullable<Json>
+          queue_name: string
+          release_at: string
+          released_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          payload: NonNullable<Json>
+          queue_name: string
+          release_at: string
+          released_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          payload?: NonNullable<Json>
+          queue_name?: string
+          release_at?: string
+          released_at?: string | null
+        }
+        Relationships: []
       }
       email_optouts: {
         Row: {
@@ -4128,6 +4165,9 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          expelled_at: string | null
+          expelled_by: string | null
+          expelled_semester: string | null
           first_name: string
           id: string
           name_key: string
@@ -4139,6 +4179,9 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          expelled_at?: string | null
+          expelled_by?: string | null
+          expelled_semester?: string | null
           first_name: string
           id?: string
           name_key: string
@@ -4149,6 +4192,9 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          expelled_at?: string | null
+          expelled_by?: string | null
+          expelled_semester?: string | null
           first_name?: string
           id?: string
           name_key?: string
@@ -4367,6 +4413,36 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      report_publications: {
+        Row: {
+          media_sent_at: string | null
+          published_at: string
+          report_id: string
+          thanks_sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          media_sent_at?: string | null
+          published_at: string
+          report_id: string
+          thanks_sent_at?: string | null
+        }
+        Update: {
+          media_sent_at?: string | null
+          published_at?: string
+          report_id?: string
+          thanks_sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_publications_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: true
+            referencedRelation: "archive_files"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       request_rate_limits: {
         Row: {
@@ -4856,6 +4932,10 @@ export type Database = {
           id: string
           is_auto: boolean
           locked: boolean
+          receipt_added_at: string | null
+          receipt_added_by: string | null
+          receipt_name: string | null
+          receipt_path: string | null
           registration_date: string
           source: string | null
         }
@@ -4872,6 +4952,10 @@ export type Database = {
           id?: string
           is_auto?: boolean
           locked?: boolean
+          receipt_added_at?: string | null
+          receipt_added_by?: string | null
+          receipt_name?: string | null
+          receipt_path?: string | null
           registration_date?: string
           source?: string | null
         }
@@ -4887,6 +4971,10 @@ export type Database = {
           id?: string
           is_auto?: boolean
           locked?: boolean
+          receipt_added_at?: string | null
+          receipt_added_by?: string | null
+          receipt_name?: string | null
+          receipt_path?: string | null
           registration_date?: string
           source?: string | null
         }
@@ -5177,11 +5265,17 @@ export type Database = {
         Returns: Database["public"]["Enums"]["team_division"]
       }
       email_html_to_text: { Args: { p_html: string }; Returns: string }
+      email_in_working_hours: { Args: { p_at: string }; Returns: boolean }
+      email_next_working_time: { Args: { p_at: string }; Returns: string }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       enqueue_app_email: {
+        Args: { p_key: string; p_to: string; p_vars?: Json }
+        Returns: undefined
+      }
+      enqueue_app_email_now: {
         Args: { p_key: string; p_to: string; p_vars?: Json }
         Returns: undefined
       }
@@ -5448,6 +5542,10 @@ export type Database = {
         Args: { p_id: string; p_kind: string; p_uid: string }
         Returns: Json
       }
+      person_set_expelled: {
+        Args: { p_by: string; p_person: string; p_semester: string }
+        Returns: Json
+      }
       person_tokens: { Args: { p: string }; Returns: string[] }
       plans_alumni_calls: { Args: { uid: string }; Returns: boolean }
       pricing_rate_check: {
@@ -5475,6 +5573,10 @@ export type Database = {
         Returns: undefined
       }
       process_profile_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      process_report_emails: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -5563,6 +5665,7 @@ export type Database = {
           semester_key: string
         }[]
       }
+      release_held_emails: { Args: Record<PropertyKey, never>; Returns: number }
       report_authorships: {
         Args: Record<PropertyKey, never>
         Returns: {

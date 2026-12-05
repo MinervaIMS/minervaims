@@ -1,3 +1,4 @@
+import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -585,6 +586,7 @@ export default function MembersManagement() {
                         {m.first_name} {m.surname}
                       </button>
                     ) : <>{m.first_name} {m.surname}</>}
+                    <ExpelledTag semester={ov?.expelled} className="ml-1" />
                   </span>
                 )}
                 meta={!limitedToOwnDivision ? m.email || undefined : undefined}
@@ -716,6 +718,7 @@ export default function MembersManagement() {
                         {m.first_name} {m.surname}
                       </button>
                     ) : <>{m.first_name} {m.surname}</>}
+                    <ExpelledTag semester={overviewOf(m.id)?.expelled} className="ml-2" />
                   </td>
                   <td className="px-3 py-2">{m.division !== 'none' && m.division !== 'board' ? divisionLabels[m.division] : '-'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{composeRoleLabel(m.role, m.division)}</td>

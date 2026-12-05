@@ -696,6 +696,37 @@ export const TRANSACTIONAL_TEMPLATES: TransactionalTemplate[] = [
     ],
     signature: [OPERATIONS],
   }),
+
+  // Reports (Step 119)
+  // To Media & Communication (the Head and the analysts), once a report has
+  // stayed published for twelve hours, in working hours only.
+  t('ws_report_media_coverage', 'Workspace · new report to cover on social media', 'New report to cover: {{report_title}}', {
+    preheader: '{{report_title}} is live on the website. Please cover it on Instagram and LinkedIn within 48 hours.',
+    heading: 'A new report to cover',
+    sections: [
+      { p: 'A new report is live on the website: <strong>{{report_title}}</strong>. Please agree within Media &amp; Communication who does what, and cover it on Instagram and on LinkedIn within the next 48 hours.' },
+      { key: [['Report', '{{report_title}}'], ['Division', '{{division_name}}'], ['Cover it by', '{{cover_by}}']] },
+      { subhead: 'When we publish' },
+      { p: '<strong>LinkedIn:</strong> on weekdays only, always.<br /><strong>Instagram:</strong> reports go out on weekdays.' },
+      { button: ['Open the report page', '{{report_url}}'] },
+      { small: `The page has the report, its authors and the link to share. Plan the posts in ${a(`${SITE}/workspace/social-media/editorial-calendar`, 'Social Media, Editorial Calendar')}, in the Workspace.` },
+    ],
+    signature: [BOARD],
+  }),
+
+  // To the member who uploaded a report, once it is published.
+  t('ws_report_upload_thanks', 'Workspace · thank you for a published report', 'Your report is live: {{report_title}}', {
+    preheader: 'Thank you and congratulations: {{report_title}} is now on the Minerva website.',
+    heading: 'Congratulations, your report is live',
+    sections: [
+      { p: 'Thank you for uploading <strong>{{report_title}}</strong>, and congratulations to you and to everyone who worked on it. It is now published on the Minerva website, on a page of its own.' },
+      { button: ['Open the report page', '{{report_url}}'] },
+      { p: `Share the link with your team, so that everyone who worked on it can pass it on: ${a('{{report_url}}', '{{report_url}}')}` },
+      { small: 'Media &amp; Communication will cover it on Instagram and LinkedIn in the next few days.' },
+    ],
+    signoff: 'Warm regards,',
+    signature: [BOARD],
+  }),
 ];
 
 // Keys whose stored rows are kept but no longer sent or kept in step with

@@ -121,6 +121,8 @@ export const MUTATES: Record<string, string> = {
   'remove-signup': 'delete',
   approve: 'approval', reject: 'rejection',
   'upload-photo': 'upload',
+  // Treasury (Step 119): a receipt attached to an entry.
+  'receipt-attach': 'upload',
   // Recruiting.
   // Step 110: Settings > Users, every pending approval at once.
   'admin-users:delete-pending': 'delete',
@@ -166,6 +168,9 @@ export const MUTATES: Record<string, string> = {
   'admin-auto-emails:create-template': 'create',
   'admin-auto-emails:sync-fee-emails': 'update',
   'admin-auto-emails:test-fee-email': 'send',
+  // Step 119: when an email goes out, and a test of the report emails.
+  'admin-auto-emails:set-send-window': 'update',
+  'admin-auto-emails:test-report-emails': 'send',
   'internal-forms:duplicate': 'create',
   'internal-forms:set-status': 'status_change',
   'internal-forms:set-paid': 'update',
@@ -211,6 +216,8 @@ export const MUTATES: Record<string, string> = {
   'event-door-list:pdf': 'download',
   'admin-rosters:set-public-hidden': 'update',
   'admin-rosters:pending-dismiss': 'status_change',
+  // The expulsion mark recorded or removed (Step 119).
+  'admin-rosters:set-expelled': 'status_change',
   // Two records of one person joined, or said to be two people (Step 108).
   'admin-rosters:match-decide': 'update',
   'people-network:exclude': 'status_change',
@@ -316,7 +323,8 @@ export const READS: Record<string, string[]> = {
   'admin-testimonials': ['list'],
   // logo-upload-url only prepares an upload; the save records it.
   'admin-partnerships': ['list', 'logo-upload-url'],
-  'admin-treasury': ['list'],
+  // receipt-upload-url only prepares an upload; receipt-attach records it. receipt-url opens a receipt to read.
+  'admin-treasury': ['list', 'receipt-upload-url', 'receipt-url'],
   'admin-users': ['list'],
   // notify-received: the "application received" email the system sends once;
   // sign-own-doc: an applicant opening their OWN document.

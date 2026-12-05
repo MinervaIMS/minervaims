@@ -20,9 +20,10 @@ import { ScratchCode } from '@/components/admin/profile/ScratchCode';
 // its first two lines, and the rest, with how to use the code, opens on
 // "Show more".
 //
-// Step 116: each code is covered like a scratch card (ScratchCode) until
-// the member scratches it, and stays uncovered for them afterwards, on
-// every device (member_benefits() says which they have scratched).
+// Step 116: each code is covered (ScratchCode) until the member reveals
+// it, and stays uncovered for them afterwards, on every device
+// (member_benefits() says which they have revealed). Since Step 119 the
+// cover is a sealed pack that opens as a card pack does in a game.
 // =====================================================================
 
 function BenefitTile({ b }: { b: MemberBenefit }) {
@@ -53,6 +54,7 @@ function BenefitTile({ b }: { b: MemberBenefit }) {
             key={b.code}
             code={b.code}
             name={b.name}
+            logo={b.logo_url}
             revealed={b.revealed === true}
             onReveal={() => { void revealMemberBenefit(b.id); }}
           />
@@ -104,7 +106,7 @@ export function MemberBenefits() {
   return (
     <ProfileCard title="Member exclusive benefits" headingId="ms-benefits">
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        What our partner companies offer you as a member. Scratch a code to reveal it; it stays revealed for you. For you alone: please do not share the codes outside Minerva.
+        What our partner companies offer you as a member. Open a pack to reveal its code; it stays revealed for you. For you alone: please do not share the codes outside Minerva.
       </p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {benefits.map((b) => <BenefitTile key={b.id} b={b} />)}

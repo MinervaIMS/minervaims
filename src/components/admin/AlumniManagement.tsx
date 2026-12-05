@@ -1,3 +1,4 @@
+import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
 import { useCallback, useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -579,6 +580,7 @@ export default function AlumniManagement() {
                         {record.surname} {record.name}
                       </span>
                     )}
+                    <ExpelledTag semester={overviewOf(record.id)?.expelled} />
                     {record.linkedin_url && (
                       <a href={record.linkedin_url} target="_blank" rel="noopener noreferrer" title="Open LinkedIn profile" className="shrink-0 inline-flex h-11 w-11 items-center justify-center">
                         <img src={linkedinIcon} alt="LinkedIn" width={23} height={23} className="w-[1.4375rem] h-[1.4375rem] shrink-0 object-contain" />
@@ -640,6 +642,7 @@ export default function AlumniManagement() {
                         {record.surname} {record.name}
                       </button>
                     ) : <>{record.surname} {record.name}</>}
+                    <ExpelledTag semester={overviewOf(record.id)?.expelled} className="ml-2" />
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">{record.graduation_year}</td>
                   {seesRecords && <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{sinceOf(record.id) || '-'}</td>}
