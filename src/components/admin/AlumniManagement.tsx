@@ -1,5 +1,6 @@
 import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
-import { useCallback, useState, useEffect, useMemo } from 'react';
+import { useFlipList } from '@/components/admin/motion/useFlipList';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -338,6 +339,15 @@ export default function AlumniManagement() {
     return filteredAlumni.slice(startIndex, startIndex + ALUMNI_PER_PAGE);
   }, [filteredAlumni, currentPage]);
 
+  // Step 121: when a search, a filter or a sort changes the
+  // list, the rows that stay glide to their new places and the new ones
+  // rise in (components/admin/motion/useFlipList.ts).
+  const tableRows = useRef<HTMLTableSectionElement>(null);
+  const cardRows = useRef<HTMLDivElement>(null);
+  const listSignature = paginatedAlumni.map((a) => a.id).join(',');
+  useFlipList(tableRows, listSignature);
+  useFlipList(cardRows, listSignature);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, yearFilter, careerFilter, companyFilter, cityFilter]);
@@ -562,9 +572,9 @@ export default function AlumniManagement() {
             whole page sideways, so the register is stacked instead. The
             column filters are behind the Filters button on this width. Up to
             the desktop width, as every register does since Step 98. */}
-        <div className="lg:hidden divide-y divide-separator border border-separator">
+        <div ref={cardRows} className="lg:hidden divide-y divide-separator border border-separator">
           {paginatedAlumni.map((record) => (
-            <div key={record.id} className="px-4 py-3">
+            <div key={record.id} data-flip={record.id} className="px-4 py-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   {/* Name first, in the serif the public directory uses, so
@@ -631,9 +641,9 @@ export default function AlumniManagement() {
                 <th className="px-3 py-2 font-normal text-right">{canManage ? 'Actions' : <span className="sr-only">Details</span>}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={tableRows}>
               {paginatedAlumni.map((record) => (
-                <tr key={record.id} className="border-t border-separator cursor-pointer hover:bg-muted/30" data-alumnus-row
+                <tr key={record.id} data-flip={record.id} className="border-t border-separator cursor-pointer hover:bg-muted/30" data-alumnus-row
                   onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, [role="menu"], [role="menuitem"]')) setDetailOf(record); }}>
                   <td className={`px-3 py-2 text-foreground whitespace-nowrap ${REGISTER_FIRST_COLUMN}`}>
                     {seesRecords && overviewOf(record.id) ? (

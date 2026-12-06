@@ -45,6 +45,10 @@ import { normaliseName } from '../_shared/member-match.ts';
 //     Once they are neither (removed from Members without being moved to
 //     Alumni), or expelled, it reads "No longer valid" on /verify, and the
 //     register says why.
+//   * SINCE STEP 121 an expulsion WITHDRAWS the holder's certificates in the
+//     database itself (migration 20270104090000), with its reason, so they
+//     stay withdrawn after the member record is deleted; restoring one is
+//     refused while its holder is expelled.
 // It is signed by the President and the Vice President in office when it
 // is issued, on behalf of the Board of Directors of the semester, and
 // everything on it is stored with it, so it reads the same every time it
@@ -125,6 +129,24 @@ async function standings(supabase: Db, certs: { id: string; user_id: string; mem
     out.set(c.id, nameCount.get(normaliseName(c.holder_name)) === 1 ? 'alumni' : 'left');
   }
   return out;
+}
+
+/**
+ * Step 121: is this certificate's holder expelled? On the member register
+ * (Expelled), or marked expelled in People through one of their member
+ * records. Such a certificate is withdrawn and is never restored.
+ */
+async function holderExpelled(supabase: Db, c: { id: string; user_id: string; member_id: string | null; holder_name: string }): Promise<boolean> {
+  const standing = (await standings(supabase, [c])).get(c.id);
+  if (standing === 'expelled') return true;
+  if (!c.member_id) return false;
+  const { data: links } = await supabase.from('person_records').select('person_id')
+    .eq('record_type', 'member').eq('record_id', c.member_id);
+  const ids = ((links || []) as { person_id: string }[]).map((r) => r.person_id);
+  if (!ids.length) return false;
+  const { data: marked } = await supabase.from('people').select('id')
+    .in('id', ids).not('expelled_semester', 'is', null).limit(1);
+  return !!(marked && marked.length);
 }
 
 /** The semester a certificate was issued in, for an alumni certificate's Board line. */
@@ -270,6 +292,8 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
             left_reason: standing.get(r.id) === 'left' && !r.revoked_at ? notOnRegister(r.holder_name) : null,
             withdrawn_at: r.revoked_at, withdrawn_reason: r.revoked_reason,
             withdrawn_by: r.revoked_by ? (names.get(r.revoked_by) || 'A former officer') : null,
+            // Step 121: withdrawn at an expulsion, and never restored while it stands.
+            holder_expelled: standing.get(r.id) === 'expelled',
           })),
         });
       }
@@ -306,7 +330,7 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
       const id = optionalTextOf(body, 'id');
       if (!id) return json({ error: 'Choose a certificate.' }, 400);
       const { data: cert } = await supabase.from('membership_certificates')
-        .select('id, code, holder_name, revoked_at').eq('id', id).maybeSingle();
+        .select('id, code, user_id, member_id, holder_name, revoked_at').eq('id', id).maybeSingle();
       if (!cert) return json({ error: 'This certificate no longer exists. Reload the page.' }, 404);
 
       if (action === 'withdraw') {
@@ -322,6 +346,11 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
       }
 
       if (!cert.revoked_at) return json({ error: 'This certificate is not withdrawn.' }, 409);
+      // Step 121: an expelled holder's certificate stays withdrawn (the
+      // database withdraws it at the expulsion, migration 20270104090000).
+      if (await holderExpelled(supabase, cert)) {
+        return json({ error: 'The holder was expelled from the Society: this certificate stays withdrawn.' }, 409);
+      }
       const { error } = await supabase.from('membership_certificates')
         .update({ revoked_at: null, revoked_reason: null, revoked_by: null }).eq('id', id);
       if (error) throw error;

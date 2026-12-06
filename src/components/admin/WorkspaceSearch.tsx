@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
+import { growFrom } from '@/lib/motion';
 import { createPortal, flushSync } from 'react-dom';
 import { Search, CornerDownLeft, ArrowUp, ArrowDown, X, FileText, HelpCircle, Loader2, Database } from 'lucide-react';
 import { useAccess } from '@/hooks/useAccess';
@@ -165,6 +166,13 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  // Step 121: the palette grows out of the box that opened it.
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current) return;
+    growFrom(panelRef.current, triggerRef.current?.getBoundingClientRect() ?? null, 280);
+  }, [open]);
   // THE ROOM ABOVE THE KEYBOARD (Step 113). On a phone the keyboard covers
   // the lower part of the screen without changing 100dvh, so the window is
   // sized to the visible part of the page the browser reports, and its list
@@ -405,12 +413,13 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
   };
 
   const trigger = variant === 'tab' ? (
-    <button type="button" data-tour="search" onClick={openFromTap} aria-label="Search the workspace" className={className}>
+    <button ref={triggerRef} type="button" data-tour="search" onClick={openFromTap} aria-label="Search the workspace" className={className}>
       <Search className="h-5 w-5" aria-hidden="true" />
       <span>Search</span>
     </button>
   ) : variant === 'icon' ? (
     <button
+      ref={triggerRef}
       type="button"
       data-tour="search"
       onClick={openFromTap}
@@ -421,6 +430,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
     </button>
   ) : (
     <button
+      ref={triggerRef}
       type="button"
       data-tour="search"
       onClick={openFromTap}
@@ -476,7 +486,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
               stopped working too.
               ========================================================= */}
           <div
-            className="absolute inset-0 bg-foreground/45 backdrop-blur-[2px]"
+            className="ws-dim-in absolute inset-0 bg-foreground/45 backdrop-blur-[2px]"
             aria-hidden="true"
             onMouseDown={() => setOpen(false)}
           />
@@ -485,6 +495,8 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
               child of the trigger inside the purple header, which paints its
               subtree white, and every word in here was white on white. */}
           <div
+            ref={panelRef}
+            data-motion
             className="relative w-full max-w-xl flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[70vh] bg-background text-foreground border border-separator shadow-[0_28px_70px_-24px_hsl(var(--overlay)/0.45)]"
             style={visibleHeight ? { maxHeight: `calc(${visibleHeight}px - env(safe-area-inset-top) - 2rem)` } : undefined}
           >
@@ -572,7 +584,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                     if (row.kind === 'content') {
                       const { hit } = row;
                       return (
-                        <li key={row.id}>
+                        <li key={row.id} className="ws-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 18}ms` }}>
                           {firstContent && (
                             <p className="px-4 pt-3 pb-1 font-body text-[10px] uppercase tracking-[0.14em] text-muted-foreground/80 border-t border-separator mt-1">
                               In the workspace
@@ -622,6 +634,8 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                     return (
                       <li
                         key={item.id}
+                        className="ws-rise-in"
+                        style={{ animationDelay: `${Math.min(i, 8) * 18}ms` }}
                         id={`wsr-${item.id}`}
                         role="option"
                         aria-selected={active}

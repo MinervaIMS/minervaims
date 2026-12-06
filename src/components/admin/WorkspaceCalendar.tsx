@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useTravel } from '@/components/admin/motion/useTravel';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarClock, CalendarDays, CalendarRange, CircleCheck, Hourglass, List, Loader2, Plus, Ticket, Trash2, CalendarX2 } from 'lucide-react';
@@ -187,7 +188,10 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
   const [detail, setDetail] = useState<CalItem | null>(null);
 
   const [cursor, setCursor] = useState(() => `${todayYmd().slice(0, 7)}-01`);
+  const monthTravel = useTravel(cursor);
   const [selected, setSelected] = useState<string | null>(todayYmd());
+  // Step 121 (components/admin/motion/useTravel.ts).
+  const dayTravel = useTravel(selected);
   const [view, setView] = useStoredChoice<View>('mims.zoom.workspace', VIEWS, typeof window !== 'undefined' && window.innerWidth < 640 ? 'agenda' : 'month');
   const [hidden, setHidden] = useState<Set<Category>>(new Set());
   const [showEarlier, setShowEarlier] = useState(false);
@@ -672,7 +676,9 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
             )}
           </div>
         ) : view === 'month' ? (
-          <div className="space-y-4" data-calendar-scope>
+          <div className="space-y-4 overflow-x-clip" data-calendar-scope>
+            {/* Step 121: the month slides in the way you travel. */}
+            <div key={cursor} className={monthTravel} data-motion>
             <MonthGrid
               cursor={cursor}
               selected={selected}
@@ -684,9 +690,10 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
               onDayDoubleClick={canEdit ? (d) => { if (!dayNotes(d).hol && !dayNotes(d).brk) addOn(d); } : undefined}
               compact={!wide}
             />
+            </div>
             {/* On a phone the grid shows dots; the chosen day is listed below it. */}
             {!wide && selected && (
-              <div className="border border-separator">
+              <div key={selected} className={`border border-separator ${dayTravel}`} data-motion>
                 {renderDayList(selected)}
               </div>
             )}

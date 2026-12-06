@@ -300,6 +300,7 @@ import { MoreMenu } from '@/components/admin/kit/MoreMenu';
 import { downloadCSV } from '@/lib/download-utils';
 import { formatEventWhen } from '@/lib/event-time';
 import logoWhite from '@/assets/logo-white.svg';
+import { useGlideMarker } from '@/components/admin/motion/useGlideMarker';
 
 interface DbEvent {
   id: string;
@@ -1052,6 +1053,13 @@ const MinervaWorkspace = () => {
   // Applicants open their workspace on a phone as on a computer (Step 98):
   // most of them meet it through an email read on a phone, and every page
   // of theirs works there. The notice that sent them to a computer is gone.
+
+  // Step 121: the section menu's one band, gliding to the page chosen
+  // (components/admin/motion/useGlideMarker.ts).
+  const submenuList = useRef<HTMLDivElement>(null);
+  const glideSection = visibleNav.find((s) => s.key === activeSectionKey) ?? null;
+  const glideKey = glideSection ? menuItems(glideSection).find((si) => isMenuItemActive(glideSection, si, activeSubKey))?.key ?? null : null;
+  const glide = useGlideMarker(submenuList, submenuOpen ? glideKey : null);
 
   // A signed-in reader whose roles have not arrived sees a loader, not a blank page.
   if (user && !rolesLoaded && !isCandidate) return <PageLoader />;
@@ -1872,7 +1880,13 @@ const MinervaWorkspace = () => {
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto py-3">
+                <div ref={submenuList} className="relative flex-1 overflow-y-auto py-3">
+                  {/* Step 121: one band that glides to the page chosen. */}
+                  {glide && (
+                    <span aria-hidden="true" className="ws-glide" style={glide} data-ws-glide>
+                      <span className="ws-glide__bar" />
+                    </span>
+                  )}
                   {menuItems(activeSection).map((si) => {
                     // Step 116: a page opened from a button (Upload Report)
                     // marks the entry it belongs to (Report Archive).
@@ -1881,14 +1895,15 @@ const MinervaWorkspace = () => {
                       <button
                         key={si.key}
                         data-tour={`page-${si.key}`}
+                        data-glide={si.key}
                         onClick={() => activeSection && goTo(activeSection.key, si.key)}
                         // Fetch the page while the pointer is still on its
                         // name, so the pages the idle sweep has not reached
                         // yet open with nothing to wait for either.
                         onPointerEnter={() => warmSubsectionChunk(si.key)}
                         onFocus={() => warmSubsectionChunk(si.key)}
-                        className={`w-full text-left px-4 h-11 flex items-center transition-colors text-[17px] ${
-                          isActive ? 'text-accent font-medium bg-[#ece9f4]' : 'text-foreground hover:bg-background/60'
+                        className={`relative w-full text-left px-4 h-11 flex items-center transition-colors text-[17px] ${
+                          isActive ? `text-accent font-medium${glide ? '' : ' bg-[#ece9f4]'}` : 'text-foreground hover:bg-background/60'
                         }`}
                         style={{ fontFamily: '"Times New Roman", Times, serif' }}
                       >

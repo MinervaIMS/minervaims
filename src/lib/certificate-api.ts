@@ -44,6 +44,8 @@ export interface RegisterEntry {
   status: RegisterStatus;
   withdrawn_at: string | null;
   withdrawn_reason: string | null;
+  /** Step 121: the holder is expelled, so a withdrawn certificate is never restored. */
+  holder_expelled?: boolean;
   withdrawn_by: string | null;
   /** 'alumni' for a former member's certificate. */
   holder_status?: 'member' | 'alumni';

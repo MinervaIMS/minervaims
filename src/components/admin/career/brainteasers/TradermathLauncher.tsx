@@ -10,9 +10,9 @@ import { TRADERMATH_LINES, TRADERMATH_NAME, TRADERMATH_TIMING as T, isTradermath
 // ---------------------------------------------------------------------
 // A round button with Tradermath's mark, above the help button, in a
 // Tradermath-coloured glow so it reads as a partner's (lib/tradermath.ts).
-// Now and then (less often than the website's lion) it rolls out a line,
-// "Need more training? Discounted Tradermath is here.", and rolls it back;
-// pointing at it opens the line at any time. Pressed, it opens My Profile >
+// Once each time Brainteasers is opened (Step 121), at the reader's first
+// pause, it rolls out a line, "Need more training? Discounted Tradermath is
+// here.", and rolls it back; after that only pointing at it opens the line. Pressed, it opens My Profile >
 // Membership at the Tradermath code (?benefit=), where the member opens
 // the pack. It is drawn only for someone who has that code.
 // =====================================================================

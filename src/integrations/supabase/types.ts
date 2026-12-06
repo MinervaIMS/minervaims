@@ -1497,6 +1497,25 @@ export type Database = {
         }
         Relationships: []
       }
+      certificate_expulsion_backup_step121: {
+        Row: {
+          backed_up_at: string
+          before: NonNullable<Json>
+          certificate_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          backed_up_at?: string
+          before: NonNullable<Json>
+          certificate_id: string
+        }
+        Update: {
+          backed_up_at?: string
+          before?: NonNullable<Json>
+          certificate_id?: string
+        }
+        Relationships: []
+      }
       city_country: {
         Row: {
           alias: string

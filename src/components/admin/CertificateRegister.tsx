@@ -34,10 +34,12 @@ import {
 //
 // A withdrawn certificate reads "No longer valid" on minervaims.org/verify
 // at once, and its holder cannot download a replacement for the same role
-// and semester. A certificate whose holder has been expelled, or is in
-// neither Members nor Alumni any more, reads the same way without anybody
+// and semester. Since Step 121 an expulsion withdraws the holder's
+// certificates by itself (the reason says so, and Restore is not offered
+// while the holder is expelled). A certificate whose holder is in neither
+// Members nor Alumni any more reads "No longer valid" without anybody
 // withdrawing it; the register says which is which. Every withdrawal and
-// restoration is in the activity log.
+// restoration by a person is in the activity log.
 // =====================================================================
 
 const STATUS_LABEL: Record<RegisterStatus, string> = {
@@ -168,7 +170,7 @@ export default function CertificateRegister() {
   // or Restore in More (Step 98). Every one as before.
   const certActions = (r: (typeof filtered)[number], phone: boolean) => {
     const more: MoreAction[] = [
-      ...(canManage && r.status === 'withdrawn' ? [{ key: 'restore', label: 'Restore the certificate', onSelect: () => setRestoring(r) }] : []),
+      ...(canManage && r.status === 'withdrawn' && !r.holder_expelled ? [{ key: 'restore', label: 'Restore the certificate', onSelect: () => setRestoring(r) }] : []),
       ...(canManage && r.status === 'valid' ? [{ key: 'withdraw', label: 'Withdraw the certificate', destructive: true, onSelect: () => { setReason(''); setWithdrawing(r); } }] : []),
     ];
     return (

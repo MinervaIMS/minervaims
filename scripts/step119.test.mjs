@@ -100,7 +100,7 @@ test('the lion: round ends from an exact radius, every line fits a phone', async
   const block = css.slice(css.indexOf('THE LION ON EVERY PAGE (Step 118'), css.indexOf('THE CARD MORPHS FROM ONE SCREEN TO THE NEXT'));
   // Step 120: a quarter smaller on a phone, a tenth larger on a computer (step120.test.mjs).
   assert.match(block, /--lion: 3\.5625rem;/);
-  assert.match(block, /\.fit-launcher \{ --lion: 5\.6375rem;/);
+  assert.match(block, /\.fit-launcher \{ --lion: 4\.7919rem;/, 'Step 121: 15% smaller on a computer');
   assert.match(block, /--lion-r: calc\(var\(--lion\) \/ 2 - 0\.5px\);/);
   for (const m of block.matchAll(/clip-path: (inset\([^;]*\));/g)) {
     assert.doesNotMatch(m[1], /9999px/, `never a radius Safari draws square: ${m[0]}`);

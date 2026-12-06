@@ -64,7 +64,7 @@ const block = (marker) => { const i = css.indexOf(marker); assert.ok(i >= 0, mar
 test('the lion: a quarter smaller on a phone, a tenth larger on a computer', () => {
   const lion = block('.fit-launcher {');
   assert.match(lion, /--lion: 3\.5625rem;/, 'phone: 4.75rem less a quarter');
-  assert.match(css, /--lion: 5\.6375rem;/, 'computer: 5.125rem and a tenth');
+  assert.match(css, /--lion: 4\.7919rem;/, 'computer: Step 120\'s 5.6375rem less 15% (Step 121)');
   // A shadow that ends inside the gap Safari's bar leaves (0.75rem = 12px):
   // on a phone the deepest shadow is 6px down with a 14px blur less 4px spread.
   assert.match(lion, /0 6px 14px -4px hsl\(var\(--accent\) \/ 0\.36\)/);
@@ -80,8 +80,9 @@ test('the lion: every line names a Minerva division, and it opens at a pause', a
     assert.ok(line.length <= 32, `${line} fits a phone`);
   }
   assert.ok(L.FIT_LAUNCHER_TIMING.stillMs > 0 && L.FIT_LAUNCHER_TIMING.minOpenMs >= 2000);
-  assert.equal(L.FIT_LAUNCHER_TIMING.perPage, 2);
-  assert.equal(L.FIT_LAUNCHER_TIMING.perVisit, 6);
+  // Step 121: once a visit by itself, then only when pointed at.
+  assert.equal(L.FIT_LAUNCHER_TIMING.perPage, 1);
+  assert.equal(L.FIT_LAUNCHER_TIMING.perVisit, 1);
   const launcher = read('src/components/division-fit/FitLauncher.tsx');
   assert.match(launcher, /T\.stillMs/, 'waits for the reader to stop scrolling');
   assert.match(launcher, /T\.minOpenMs/, 'stays long enough to be read');
@@ -93,7 +94,7 @@ test('the lion: every line names a Minerva division, and it opens at a pause', a
 
 // ── 2. The still wallpaper ──────────────────────────────────────────
 
-test('card pages: the wallpaper is one still layer, pinned on iOS by the scroll timeline', () => {
+test('card pages: the wallpaper is one still layer, fixed to the screen', () => {
   const layer = read('src/components/shared/WallpaperLayer.tsx');
   assert.match(layer, /className="wall-clip"/);
   assert.match(layer, /wall-pin/);
@@ -102,17 +103,14 @@ test('card pages: the wallpaper is one still layer, pinned on iOS by the scroll 
   }
   assert.equal((read('src/pages/Apply.tsx').match(/<WallpaperLayer base=/g) || []).length, 2, 'both screens of applying');
   assert.match(css, /\.wall-pin \{[^}]*position: fixed;/);
-  assert.match(css, /animation-timeline: scroll\(root block\);/);
   assert.match(css, /html\[data-ios\] \.site-header--card \{ position: absolute; \}/);
   assert.match(css, /html\[data-card-route\] body::after \{ display: none; \}/);
   assert.match(read('index.html'), /if \(ios\) root\.setAttribute\('data-ios', ''\);/);
   const header = read('src/components/layout/Header.tsx');
   assert.match(header, /root\.setAttribute\('data-card-route', ''\);/);
   assert.match(header, /root\.removeAttribute\('data-card-route'\)/, 'taken off when the page is left');
-  // Transform only: the pinned layer never animates layout.
-  const kf = /@keyframes wall-pin \{[\s\S]*?\n\}/.exec(css)[0];
-  assert.match(kf, /translate3d/);
-  assert.doesNotMatch(kf, /\btop:|\bheight:/);
+  // Step 121: no scroll-driven pin any more (a bounce showed it moving).
+  assert.doesNotMatch(css, /@keyframes wall-pin/);
 });
 
 // ── 3. Division Fit ─────────────────────────────────────────────────
@@ -270,8 +268,9 @@ test('the Alumni page: fifty alumni and a notice nobody can miss', () => {
   const page = read('src/pages/Alumni.tsx');
   assert.match(page, /const PUBLIC_ALUMNI_SHOWN = 50;/);
   assert.match(page, /function AlumniAccessCallout\(/);
-  assert.ok((page.match(/<AlumniAccessCallout/g) || []).length >= 2, 'under the heading and at the foot');
-  assert.ok(page.includes('Members, and alumni on request, see the whole'));
+  // Step 121: once, above the Alumni List, with the line on asking for access.
+  assert.equal((page.match(/<AlumniAccessCallout/g) || []).length, 1, 'once on the page');
+  assert.ok(page.includes('with your name, surname, email, year of graduation.'));
   // Signing in comes back to the directory (return-path.ts accepts the workspace).
   assert.match(page, /<Link to="\/auth" state=\{\{ from: WORKSPACE_ALUMNI \}\}/);
   // A signed-in reader is never sent to a page their role does not open.

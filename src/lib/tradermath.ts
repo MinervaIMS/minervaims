@@ -4,8 +4,9 @@
 // Career > Brainteasers lets members train for free; Tradermath, a partner
 // company, has the full bank, and members have a discount code for it in
 // My Profile > Membership. A round button with Tradermath's mark sits on
-// Brainteasers alone, above the help button, now and then opening into a
-// line, and leads to that code. It is shown only to someone who has the
+// Brainteasers alone, above the help button, opening into a line once each
+// time Brainteasers is opened (Step 121; then only when pointed at), and
+// leads to that code. It is shown only to someone who has the
 // code (member_benefits() gives codes to members alone), so an applicant,
 // an alumnus or a visitor never sees it. The shadow is in Tradermath's own
 // colour, as the President asked, to say that it is a partner's and not
@@ -35,6 +36,6 @@ export const TRADERMATH_TIMING = {
   openForMs: 5200,
   /** Between one opening and the next. */
   everyMs: 90000,
-  /** At most, per visit to the page. */
-  perPage: 2,
+  /** Step 121: once each time Brainteasers is opened; then only when pointed at. */
+  perPage: 1,
 } as const;

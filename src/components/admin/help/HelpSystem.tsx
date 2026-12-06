@@ -30,6 +30,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { HelpCircle, X } from 'lucide-react';
 import { hasGuide } from '@/lib/workspace-guide-keys';
+import { useAuth } from '@/contexts/AuthContext';
+import { HELP_ROLLOUT_LINE, HELP_ROLLOUT_MEDIA, HELP_ROLLOUT_TIMING, helpRolledFor, helpRolloutKey, noteHelpRolled } from '@/lib/help-rollout';
 import { HelpContext, useHelp, type HelpState } from './HelpContext';
 
 const HelpPanel = lazy(() => import('./HelpPanel'));
@@ -116,21 +118,49 @@ export function PageHelpButton({ page }: { page: string }) {
       if (helpButtons === 0) root.removeAttribute('data-ws-help');
     };
   }, [shown]);
+  // Step 121: the line that says what the button is for, rolled out once
+  // a session on a computer, then only when pointed at (lib/help-rollout.ts).
+  const { user } = useAuth();
+  const sessionKey = helpRolloutKey(user as { id: string; last_sign_in_at?: string | null } | null);
+  const [rolled, setRolled] = useState(false);
+  const [pointed, setPointed] = useState(false);
+  useEffect(() => {
+    if (!shown || !sessionKey || helpRolledFor(sessionKey)) return undefined;
+    if (typeof window === 'undefined' || !window.matchMedia?.(HELP_ROLLOUT_MEDIA).matches) return undefined;
+    let back = 0;
+    const out = window.setTimeout(() => {
+      if (helpRolledFor(sessionKey) || document.visibilityState !== 'visible') return;
+      noteHelpRolled(sessionKey);
+      setRolled(true);
+      back = window.setTimeout(() => setRolled(false), HELP_ROLLOUT_TIMING.openForMs);
+    }, HELP_ROLLOUT_TIMING.delayMs);
+    return () => { window.clearTimeout(out); window.clearTimeout(back); };
+  }, [shown, sessionKey]);
   if (!shown) return null;
   const isOpen = !!state;
+  const lineOut = (rolled || pointed) && !isOpen;
   return (
-    <button
-      data-ro
-      type="button"
-      onClick={() => (isOpen ? closeHelp() : openHelp(page))}
-      title={isOpen ? 'Close help' : 'Help for this page'}
-      aria-label={isOpen ? 'Close help' : 'Open help for this page'}
-      // All visual traits (circle, size, halo shadow, serif glyph) live in the
-      // dedicated .ws-help-fab class so the button renders identically on
-      // desktop, tablet and mobile and cannot be flattened by utility rules.
-      className="ws-help-fab help-dot-ignite"
-    >
-      {isOpen ? <X className="h-6 w-6" /> : <span aria-hidden className="ws-help-glyph">?</span>}
-    </button>
+    <>
+      <span className={`ws-help-roll${lineOut ? ' is-open' : ''}`} aria-hidden="true" data-help-roll={lineOut ? 'open' : 'closed'}>
+        <span className="ws-help-roll__text">{HELP_ROLLOUT_LINE}</span>
+      </span>
+      <button
+        data-ro
+        type="button"
+        onClick={() => { setRolled(false); setPointed(false); if (isOpen) closeHelp(); else openHelp(page); }}
+        onMouseEnter={() => setPointed(true)}
+        onMouseLeave={() => setPointed(false)}
+        onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setPointed(true); }}
+        onBlur={() => setPointed(false)}
+        title={isOpen ? 'Close help' : 'Help for this page'}
+        aria-label={isOpen ? 'Close help' : 'Open help for this page'}
+        // All visual traits (circle, size, halo shadow, serif glyph) live in the
+        // dedicated .ws-help-fab class so the button renders identically on
+        // desktop, tablet and mobile and cannot be flattened by utility rules.
+        className="ws-help-fab help-dot-ignite"
+      >
+        {isOpen ? <X className="h-6 w-6" /> : <span aria-hidden className="ws-help-glyph">?</span>}
+      </button>
+    </>
   );
 }

@@ -2,13 +2,13 @@
 // division-fit-launcher: the lion that invites to the Division Fit test
 // from every page of the public website (Step 118).
 // ---------------------------------------------------------------------
-// A round button in the bottom right corner that opens the test. Now and
-// then it opens into a short line of invitation and closes again: a few
-// seconds after a page opens, then once more a while later, at most twice
-// a page and six times a visit, at the reader's pauses (never while they
-// scroll), never once they have opened the test in this visit, and under
-// reduced motion without moving (Step 120: it used to stay shut there, and
-// on a phone, where people scroll all the time, it hardly ever opened).
+// A round button in the bottom right corner that opens the test. Since
+// Step 121 it opens into its short line of invitation ONCE a visit, a few
+// seconds after the website opens, at the reader's first pause (never
+// while they scroll), on a phone as on a computer, and closes again; after
+// that the line comes back only when the reader points at the lion (or
+// reaches it with the keyboard). Never once they have opened the test in
+// this visit, and under reduced motion without moving.
 // It is not shown where it would get in the way of the one thing
 // a page is for: the test itself, the workspace and the Payoff Lab,
 // signing in, applying, a form, an event registration and the other
@@ -62,11 +62,11 @@ export const FIT_LAUNCHER_TIMING = {
   openForMs: 4500,
   /** Step 120: open at least this long before a scroll may close it, long enough to read. */
   minOpenMs: 2800,
-  /** Between one opening and the next. */
+  /** Between one opening and the next (unused while perVisit is 1). */
   everyMs: 40000,
-  /** At most, per page and per visit. */
-  perPage: 2,
-  perVisit: 6,
+  /** Step 121: once a visit, by itself; then only when pointed at. */
+  perPage: 1,
+  perVisit: 1,
 } as const;
 
 // =====================================================================

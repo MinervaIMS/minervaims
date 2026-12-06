@@ -16,10 +16,10 @@ import {
 //
 // Following the extended floating button's guidance: one per screen, a
 // label that says what it does on one line, no bounce, closed while the
-// reader scrolls. It opens by itself at most twice a page and six times a
-// visit (counted in memory: nothing is stored in the browser), never once
-// the test has been opened; pointing at it or reaching it with the
-// keyboard opens it at any time. It waits for the cookie banner to be
+// reader scrolls. Since Step 121 it opens by itself ONCE a visit (counted
+// in memory: nothing is stored in the browser), on a phone as on a
+// computer, never once the test has been opened; after that, pointing at
+// it or reaching it with the keyboard opens it. It waits for the cookie banner to be
 // answered, so the two never overlap, and it is not shown where it would
 // compete with a page's one task (lib/division-fit-launcher.ts) or when
 // the Join pages are hidden.

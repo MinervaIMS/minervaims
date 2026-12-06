@@ -23,7 +23,7 @@ import {
 import { NumbersSection } from '@/components/numbers/NumbersSection';
 import { alumniCareerLabel, isAlumniCareerKey } from '@/lib/alumni-careers';
 import { Link } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import footerLogo from '@/assets/footer-logo.svg';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
 import { workspacePath } from '@/lib/workspace-nav';
@@ -70,7 +70,7 @@ interface DirectoryPayload {
 const ALUMNI_PER_PAGE = 25;
 const CONTACT = 'as.minerva@unibocconi.it';
 
-/** Step 120: how many alumni the public page shows (public_alumni_directory). */
+/** Step 120: how many alumni the public page shows (public_alumni_directory returns this many). */
 const PUBLIC_ALUMNI_SHOWN = 50;
 
 /** The workspace's alumni directory, where signing in leads. */
@@ -79,10 +79,13 @@ const WORKSPACE_ALUMNI = workspacePath('people', 'people-alumni');
 /**
  * STEP 120: THE WHOLE NETWORK IS ONE SIGN-IN AWAY, said where nobody can
  * miss it. In the Society's colour, with the action itself: sign in (and
- * land on the Workspace's Alumni page), or open it when already signed in;
- * and, for an alumnus without an account, how to ask for one.
+ * land on the Workspace's Alumni page), or open it when already signed in.
+ *
+ * Step 121: once on the page, between the alumni calls and the Alumni List,
+ * under the Society's full logo (the footer's white seal, already loaded on
+ * this page), with the one line that says how to ask for access.
  */
-function AlumniAccessCallout({ compact = false }: { compact?: boolean }) {
+function AlumniAccessCallout() {
   const { user } = useAuth();
   // Signed in: the directory if the reader's role opens it (members, and
   // since Step 120 alumni accounts); otherwise how to ask for access, never
@@ -93,22 +96,30 @@ function AlumniAccessCallout({ compact = false }: { compact?: boolean }) {
   const askFor = `mailto:${CONTACT}?subject=${subject}`;
   return (
     <aside
-      aria-labelledby={compact ? 'alumni-access-foot' : 'alumni-access'}
-      className={`bg-accent text-accent-foreground ${compact ? 'px-6 py-6 md:px-8' : 'px-6 py-7 md:px-10 md:py-9'}`}
-      data-alumni-access={compact ? 'foot' : 'head'}
+      aria-labelledby="alumni-access"
+      className="bg-accent text-accent-foreground px-6 py-7 md:px-10 md:py-9"
+      data-alumni-access="list"
     >
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
-        <div className="flex items-start gap-4">
-          <span className="mt-1 hidden h-11 w-11 shrink-0 items-center justify-center border border-accent-foreground/40 sm:flex" aria-hidden="true">
-            <Lock className="h-5 w-5" />
-          </span>
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <img
+            src={footerLogo}
+            alt="Minerva Investment Management Society"
+            className="h-20 w-20 shrink-0 md:h-24 md:w-24"
+            width={96}
+            height={96}
+            loading="lazy"
+            decoding="async"
+            data-alumni-access-logo
+          />
           <div>
-            <h3 id={compact ? 'alumni-access-foot' : 'alumni-access'} className={`font-serif ${compact ? 'text-xl' : 'text-2xl md:text-[1.75rem]'} leading-tight`}>
+            <h3 id="alumni-access" className="font-serif text-2xl md:text-[1.75rem] leading-tight">
               The full alumni network is in the Minerva Workspace
             </h3>
             <p className="mt-2 max-w-2xl font-body text-[15px] leading-relaxed text-accent-foreground/85">
-              This page shows the {PUBLIC_ALUMNI_SHOWN} most recent alumni. Members, and alumni on request, see the whole
-              directory, with every career and LinkedIn profile, as soon as they sign in.
+              To ask for access, write to{' '}
+              <a href={askFor} className="underline underline-offset-4 hover:text-accent-foreground">{CONTACT}</a>
+              {' '}with your name, surname, email, year of graduation.
             </p>
           </div>
         </div>
@@ -120,18 +131,8 @@ function AlumniAccessCallout({ compact = false }: { compact?: boolean }) {
           ) : (
             <Link to="/auth" state={{ from: WORKSPACE_ALUMNI }} className="alumni-access__cta" data-alumni-access-cta>Sign in to the Workspace</Link>
           )}
-          {!opens && !user && (
-            <a href={askFor} className="font-body text-sm text-accent-foreground underline underline-offset-4 hover:text-accent-foreground/80">
-              Alumnus without access? Ask for it
-            </a>
-          )}
         </div>
       </div>
-      {compact && (
-        <p className="mt-4 font-body text-xs leading-relaxed text-accent-foreground/75">
-          To ask for access, write to {CONTACT} with your name, surname, email, year of graduation and the role you held in the Society.
-        </p>
-      )}
     </aside>
   );
 }
@@ -413,6 +414,12 @@ const Alumni = () => {
             to show, so the page never carries an empty shelf. */}
         <AlumniCallsCarousel />
 
+        {/* Step 121: the whole network, one sign-in away, once on the page:
+            after the alumni calls and before the Alumni List. */}
+        <div className="mb-section-wide-sm md:mb-section-wide">
+          <AlumniAccessCallout />
+        </div>
+
         {/* THE DIRECTORY BEGINS HERE, and until now nothing said so. The
             founders above are six named people in a card grid; below is
             every alumnus the association has, behind three filters. On a
@@ -426,11 +433,6 @@ const Alumni = () => {
         <h2 id="alumni-list" className="scroll-mt-28 font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
           Alumni List
         </h2>
-
-        {/* Step 120: the whole network, one sign-in away, where the list begins. */}
-        <div className="mb-8">
-          <AlumniAccessCallout />
-        </div>
 
         {/* Filters: options span the ENTIRE alumni base; no labels, body font,
             flat corners, and the bar scrolls with the page (not sticky). */}
@@ -639,11 +641,6 @@ const Alumni = () => {
           </Pagination>
         )}
 
-        {/* Access note: the directory continues in the workspace (Step 120:
-            in the Society's colour, with the way in). */}
-        <div className="mt-10 md:mt-16">
-          <AlumniAccessCallout compact />
-        </div>
       </div>
 
       {/* <Page> in numbers: the last section before the footer (Step 92). */}

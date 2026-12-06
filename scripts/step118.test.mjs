@@ -113,8 +113,9 @@ test('the lion on every public page: opens the test, waits for the cookie answer
     assert.match(line, /division/, `clear about what it offers: ${line}`);
     assert.doesNotMatch(line, /\bfit\b|\d/i, 'no "fit" on its own, numbers in words');
   }
-  assert.equal(L.FIT_LAUNCHER_TIMING.perPage, 2);
-  assert.equal(L.FIT_LAUNCHER_TIMING.perVisit, 6);
+  // Step 121: once a visit by itself (was twice a page, six times a visit).
+  assert.equal(L.FIT_LAUNCHER_TIMING.perPage, 1);
+  assert.equal(L.FIT_LAUNCHER_TIMING.perVisit, 1);
   const fab = read('src/components/division-fit/FitLauncher.tsx');
   assert.match(fab, /to="\/join\/division-fit"/);
   assert.match(fab, /aria-label=\{FIT_LAUNCHER_NAME\}/);

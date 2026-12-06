@@ -1278,8 +1278,11 @@ html.ws-active body {
    set inline (`style="transform: ..."`) or as an SVG attribute: the
    Applicant Preview's screen is drawn smaller with an inline scale, and
    hovering it took the scale away, so the page jumped to full size inside
-   the device. A decorative hover effect always comes from a class. */
-.ws-flat *:not(button):not(a):not(tr):not([role='button']):not([role='menuitem']):not([role='option']):not([role='combobox']):not([role='tab']):not(input):not(select):not(textarea):not(label):not(summary):not([style*='transform']):not([transform]):hover {
+   the device. A decorative hover effect always comes from a class.
+   Step 121: a box that moves by itself (data-motion: the search window
+   growing, the Calendar's month sliding; data-flip: a register's rows
+   gliding) is exempt too, or the pointer over it would cancel the move. */
+.ws-flat *:not(button):not(a):not(tr):not([role='button']):not([role='menuitem']):not([role='option']):not([role='combobox']):not([role='tab']):not(input):not(select):not(textarea):not(label):not(summary):not([style*='transform']):not([transform]):not([data-motion]):not([data-flip]):hover {
   transform: none !important;
 }
 /* Subtle, readable row highlight on long workspace tables. */
@@ -2494,7 +2497,8 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
   .fit-launcher__text { font-size: 1.1875rem; }
 }
 @media (min-width: 1024px) {
-  .fit-launcher { --lion: 5.6375rem; right: 2rem; bottom: 2rem; }
+  /* Step 121: 15% smaller than Step 120's 5.6375rem. */
+  .fit-launcher { --lion: 4.7919rem; right: 2rem; bottom: 2rem; }
   .fit-launcher__lion {
     box-shadow:
       0 0 0 9.7px hsl(var(--accent) / 0.10),
@@ -2503,8 +2507,8 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
   }
   .fit-launcher__lion.is-lit { animation-name: fit-lion-ignite; }
   .fit-launcher__shade { filter: drop-shadow(0 12px 26px hsl(var(--accent) / 0.35)); }
-  .fit-launcher__pill { padding: 0 calc(var(--lion) + 1.2rem) 0 1.75rem; }
-  .fit-launcher__text { font-size: 1.4375rem; }
+  .fit-launcher__pill { padding: 0 calc(var(--lion) + 1.05rem) 0 1.5rem; }
+  .fit-launcher__text { font-size: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fit-launcher, .fit-launcher__pill, .fit-launcher__text, .fit-launcher__lion { transition: none !important; }
@@ -2615,62 +2619,58 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 }
 
 /* =====================================================================
-   THE CARD PAGES' WALLPAPER STAYS STILL (Step 120, WallpaperLayer.tsx):
-   signing in and the other account pages, applying, an event
-   registration, a form and the Division Fit test. The picture behind the
-   card covers the whole screen and never moves; only the card (and the
-   header) scroll.
+   THE CARD PAGES' WALLPAPER STAYS STILL (Step 120, redone in Step 121;
+   WallpaperLayer.tsx): signing in and the other account pages, applying,
+   an event registration, a form and the Division Fit test. The picture
+   behind the card covers the whole screen and never moves; only the card
+   (and the header) scroll.
 
-   Everywhere the layer is fixed. On an iPhone or an iPad (html[data-ios],
-   set by index.html's head script) whose browser has scroll-driven
-   animations, it is instead a layer of the page moved down by exactly as
-   much as the page has scrolled, so it looks the same and still never
-   moves: Safari 26 paints its bars solid from anything fixed at the edges
-   of the screen, and only the page's own content shows through its glass
-   (a fixed wallpaper gave a black band behind the clock and behind the
-   tab bar). It reaches --wall-k above and below the screen so the bars
-   always have picture behind them, and its top fades into its own base
-   colour: the colour Safari shows behind the clock before the page moves
-   (the html background, set per route by RouteChrome).
+   The layer is fixed to the screen everywhere. On a touch screen it is as
+   tall as the largest viewport (100lvh) from the top, so it never changes
+   size, and the picture never jumps, when Safari's or Chrome's bars grow
+   or shrink. Being fixed, it stays put through a rubber-band bounce too.
+   (Step 120 had moved it with the page's scroll timeline on an iPhone,
+   which a bounce and a fast fling still showed moving.)
+
+   BEHIND THE CLOCK AND THE TAB BAR. iOS 26 Safari never draws a fixed
+   layer behind its clock: it paints that strip one solid colour, the
+   page's own background (the html colour RouteChrome sets per route,
+   here the wallpaper's base), and paints the strip below its tab bar the
+   same way when nothing scrolls there. So on a touch screen the picture
+   fades into exactly that base colour at its top and at its foot
+   (::after, painted over the picture), and the strip, the fade and the
+   picture read as one surface, with no line where Safari's colour stops.
 
    ON THOSE PAGES THE HEADER SCROLLS WITH THE PAGE ON AN iPHONE (it stays
-   fixed elsewhere): a header fixed at the top is what Safari painted the
+   fixed elsewhere): a header fixed at the top is what Safari took the
    band behind the clock from. The card already passed over the header
    while scrolling (z-[55] over 50), so the page reads the same. Nothing
    is fixed at the foot of these pages either: the safety band over the
-   home indicator (body::after) stands down there, so the tab bar shows
-   the wallpaper.
+   home indicator (body::after) stands down there.
    ===================================================================== */
 .wall-clip { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .wall-pin { position: fixed; inset: 0; }
-@keyframes wall-pin {
-  from { transform: translate3d(0, calc(-1 * var(--wall-k)), 0); }
-  to { transform: translate3d(0, calc(100000px - var(--wall-k)), 0); }
-}
-@supports (animation-timeline: scroll()) {
-  html[data-ios] .wall-pin {
-    --wall-k: 5rem;
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: auto;
-    left: 0;
-    height: calc(100lvh + 2 * var(--wall-k));
-    will-change: transform;
-    animation: wall-pin linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 0px 100000px;
-  }
-  html[data-ios] .wall-pin::after {
+@media (hover: none) and (pointer: coarse) {
+  .wall-pin { bottom: auto; height: 100vh; height: 100lvh; min-height: 100%; }
+  .wall-pin::after {
     content: "";
     position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: calc(var(--wall-k) + 3.5rem);
-    background: linear-gradient(var(--wall-base), transparent);
+    inset: 0;
     pointer-events: none;
+    background:
+      linear-gradient(var(--wall-base), 45%, transparent) top / 100% 5.5rem no-repeat,
+      linear-gradient(transparent, 55%, var(--wall-base)) bottom / 100% 6.5rem no-repeat;
   }
+}
+html[data-ios] .wall-pin { bottom: auto; height: 100vh; height: 100lvh; min-height: 100%; }
+html[data-ios] .wall-pin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--wall-base), 45%, transparent) top / 100% 5.5rem no-repeat,
+    linear-gradient(transparent, 55%, var(--wall-base)) bottom / 100% 6.5rem no-repeat;
 }
 html[data-ios] .site-header--card { position: absolute; }
 html[data-card-route] body::after { display: none; }
@@ -2807,4 +2807,86 @@ html[data-ws-dock] .trm-launch {
 @keyframes benefit-sought { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .benefit-sought::after { animation: none; opacity: 1; }
+}
+
+/* =====================================================================
+   THE HELP BUTTON'S LINE (Step 121, HelpSystem.tsx, lib/help-rollout.ts):
+   on a computer, the workspace's "?" rolls a line out to its left that
+   says what it is for, once a session and then only when pointed at, as
+   Brainteasers' Tradermath button does. A white pill under the button
+   (69, the button is 70), uncovered from the button's own circle with a
+   clip of the button's exact radius (never 9999px, which Safari draws
+   square). Never on a phone or a tablet, where the dock fills that row.
+   ===================================================================== */
+.ws-help-roll { display: none; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  html:not([data-ws-dock]) .ws-help-roll {
+    --d: 3.5rem;
+    --r: calc(var(--d) / 2 - 0.5px);
+    position: fixed;
+    z-index: 69;
+    right: 2rem;
+    bottom: 2rem;
+    display: flex;
+    align-items: center;
+    height: var(--d);
+    padding: 0 calc(var(--d) + 0.875rem) 0 1.25rem;
+    border-radius: var(--r);
+    background: hsl(var(--background));
+    color: hsl(var(--accent));
+    white-space: nowrap;
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--accent) / 0.18),
+      0 12px 30px -10px hsl(var(--accent) / 0.45),
+      0 2px 8px hsl(0 0% 0% / 0.10);
+    -webkit-clip-path: inset(0 0 0 calc(100% - var(--d)) round var(--r));
+    clip-path: inset(0 0 0 calc(100% - var(--d)) round var(--r));
+    transition: clip-path 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), -webkit-clip-path 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  html:not([data-ws-dock]) .ws-help-roll.is-open {
+    -webkit-clip-path: inset(0 0 0 0 round var(--r));
+    clip-path: inset(0 0 0 0 round var(--r));
+  }
+  .ws-help-roll__text {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+    transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ws-help-roll.is-open .ws-help-roll__text { opacity: 1; transform: none; transition-delay: 0.16s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-help-roll, .ws-help-roll__text { transition: none !important; }
+}
+
+/* =====================================================================
+   THE WORKSPACE'S SMALL MOTIONS (Step 121, src/lib/motion.ts and
+   components/admin/motion). Transform and opacity only; nothing moves
+   under reduced motion.
+   ===================================================================== */
+
+/* The section menu's band, gliding to the page chosen (useGlideMarker):
+   the menu's own active colour, with the accent's thin edge. */
+.ws-glide { z-index: 0; background: #ece9f4; will-change: transform; }
+.ws-glide__bar { position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: hsl(var(--accent)); }
+[data-glide] { z-index: 1; }
+
+/* The search palette: its dim fades in, its results arrive in order. */
+@keyframes ws-rise-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+.ws-rise-in { animation: ws-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes ws-dim-in { from { opacity: 0; } to { opacity: 1; } }
+.ws-dim-in { animation: ws-dim-in 180ms ease-out both; }
+
+/* The Calendar sliding the way you travel (useTravel). */
+@keyframes ws-slide-next { from { opacity: 0; transform: translate3d(28px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes ws-slide-prev { from { opacity: 0; transform: translate3d(-28px, 0, 0); } to { opacity: 1; transform: none; } }
+.ws-slide-next { animation: ws-slide-next 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ws-slide-prev { animation: ws-slide-prev 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-glide { transition: none !important; }
+  .ws-rise-in, .ws-dim-in, .ws-slide-next, .ws-slide-prev { animation: none !important; }
 }
