@@ -16,6 +16,7 @@ import {
 } from '@/components/admin/profile/profile-ui';
 import { MyFeeSection } from '@/components/admin/profile/FeeStatusCard';
 import { MemberBenefits } from '@/components/admin/profile/MemberBenefits';
+import { CertificatePreview } from '@/components/admin/profile/CertificatePreview';
 
 // =====================================================================
 // MY PROFILE, MEMBERSHIP (Step 97B).
@@ -51,7 +52,9 @@ import { MemberBenefits } from '@/components/admin/profile/MemberBenefits';
 //
 // Step 116: the certificate sits beside the fee on a wide screen (below it,
 // above the benefits, on a phone), drawn as a small framed certificate with
-// its one action. The reports are "Your publications", each with its date
+// its one action. Step 120: the two share the row evenly, and the card
+// shows the certificate itself, in small (CertificatePreview), beside the
+// role, the semester and Download PDF. The reports are "Your publications", each with its date
 // set in a block, its kind and the member's role, and a count of published
 // and in progress. The career opens with the path of roles, first to
 // latest, before the semesters. The welcome's logo is centred on the
@@ -394,46 +397,46 @@ export function MembershipPage({
           {ready && (issued ? <StatusChip tone="positive">Issued</StatusChip> : <StatusChip tone="accent">Ready</StatusChip>)}
         </div>
         {ready ? (
-          <>
-            {/* The certificate, in small: a double frame, the seal, the role. */}
-            {/* As tall as the row lets it be: beside a long fee card the sheet
-                grows, rather than leaving a gap above the button. */}
-            <div className="mt-4 flex flex-1 flex-col rounded-lg border border-accent/25 p-1">
-              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-accent/20 bg-accent/[0.03] px-4 py-5 text-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                  <Award className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <p className="mt-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Certifies your role as</p>
-                <p className="mt-1 font-serif text-2xl italic leading-tight text-accent">{certificate.role_label}</p>
-                <p className="mt-1 text-sm text-foreground/80">
-                  {certificate.semester_label}{certificate.holder_status === 'alumni' ? ', the last semester you served' : ''}
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">Signed by the President and the Vice President</p>
+          // Step 120: the certificate itself, in small (its first page, from
+          // the PDF the member downloads), beside the role, the semester and
+          // the one action; pressed, it opens larger. No more description
+          // of it: the picture says what it certifies.
+          <div className="mt-4 flex flex-1 items-start gap-4 sm:gap-6">
+            <div className="w-28 shrink-0 sm:w-36 xl:w-40">
+              <CertificatePreview
+                version={issued ? issued.code : `ready:${certificate.role_label}:${certificate.semester_label}`}
+                label={`${certificate.role_label ?? ''}, ${certificate.semester_label}`}
+              />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col self-stretch">
+              <p className="font-serif text-2xl italic leading-tight text-accent">{certificate.role_label}</p>
+              <p className="mt-1 text-sm text-foreground/80">
+                {certificate.semester_label}{certificate.holder_status === 'alumni' ? ', the last semester you served' : ''}
+              </p>
+              <div className="mt-auto space-y-2 pt-4">
+                <Button data-ro variant="solid" className="h-11 w-full lg:h-10" disabled={issuing} onClick={onCertificate}>
+                  {issuing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+                  Download PDF
+                </Button>
+                {issued ? (
+                  <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                    <span>
+                      Certificate {issued.code}, issued {longDate(issued.issued_at)}.{' '}
+                      <Link data-ro to={verifyPath(issued.code)} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
+                        Check it online<span className="sr-only"> (opens in a new tab)</span>
+                      </Link>
+                    </span>
+                  </p>
+                ) : (
+                  <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                    <span>Your first download issues it, with a code anyone can check at minervaims.org/verify.</span>
+                  </p>
+                )}
               </div>
             </div>
-            <div className="space-y-2 pt-4">
-              <Button data-ro variant="solid" className="h-11 w-full lg:h-10" disabled={issuing} onClick={onCertificate}>
-                {issuing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-                Download PDF
-              </Button>
-              {issued ? (
-                <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-                  <span>
-                    Certificate {issued.code}, issued {longDate(issued.issued_at)}.{' '}
-                    <Link data-ro to={verifyPath(issued.code)} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
-                      Check it online<span className="sr-only"> (opens in a new tab)</span>
-                    </Link>
-                  </span>
-                </p>
-              ) : (
-                <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-                  <span>Your first download issues it, with a code anyone can check at minervaims.org/verify.</span>
-                </p>
-              )}
-            </div>
-          </>
+          </div>
         ) : (
           <div className="mt-4 flex items-start gap-3 rounded-lg border border-dashed border-separator px-4 py-4">
             <Award className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -450,14 +453,13 @@ export function MembershipPage({
     <div className="space-y-4">
       {/* Step 115: the welcome, with the three numbers. */}
       <WelcomeCard firstName={firstName} groups={groups} published={published} loading={loadingHistory} />
-      {/* Step 106: where your membership fee stands. The fee emails and the
-          Dashboard open the page here (?show=fee). */}
-      {/* Step 116: the certificate beside the fee on a wide screen, below
-          it (and above the benefits) on a narrow one. With no fee to show,
-          the certificate takes the row. */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-stretch" data-fee-certificate-row>
-        <div className="peer min-w-0 empty:hidden xl:flex-1"><MyFeeSection /></div>
-        {certificateCard && <div className="min-w-0 xl:w-[24rem] xl:shrink-0 xl:peer-empty:w-auto xl:peer-empty:flex-1">{certificateCard}</div>}
+        <div className="min-w-0 empty:hidden xl:flex-1 xl:basis-0"><MyFeeSection /></div>
+        {/* Step 106: where your membership fee stands (the fee emails and the
+            Dashboard open the page here, ?show=fee). Step 116: the
+            certificate beside it, below it on a narrow screen; with no fee,
+            the certificate takes the row. Step 120: the two share it evenly. */}
+        {certificateCard && <div className="min-w-0 xl:flex-1 xl:basis-0">{certificateCard}</div>}
       </div>
       {/* Step 114: the partner companies' codes, for members only. */}
       <MemberBenefits />

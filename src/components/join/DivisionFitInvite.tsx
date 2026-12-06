@@ -16,7 +16,7 @@ export default function DivisionFitInvite() {
             <h2 id="join-fit-heading" className="font-serif text-heading text-accent">Not sure which division suits you?</h2>
             <p className="font-body text-body-lg text-muted-foreground mt-4 max-w-xl leading-relaxed">
               The Division Fit test asks a few everyday questions and suggests which research division or fund may suit
-              the way you like to think. About three minutes, no finance knowledge needed, and nothing is stored.
+              the way you like to think. Less than 3 minutes, no finance knowledge needed, and nothing is stored.
             </p>
           </div>
           <div className="md:justify-self-end">

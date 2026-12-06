@@ -4,6 +4,7 @@ import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import fullLogo from '@/assets/legal-hero-logo.svg';
 import Beams from './Beams';
 import ApplyBackground from './ApplyBackground';
+import { WallpaperLayer } from './WallpaperLayer';
 
 interface AuthLayoutProps {
   title: string;
@@ -64,22 +65,26 @@ export function AuthLayout({
       <div className={`w-full flex flex-col bg-background${fitScreen ? ' h-[100dvh] overflow-hidden' : ''}`} style={fitScreen ? undefined : { minHeight: '100vh' }}>
         {/* Form panel */}
         <main className={`relative flex-1 flex items-center justify-center px-6 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))] ${fitScreen ? 'pb-6 lg:pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.4))] lg:pb-[3vh]' : 'pb-12 lg:pb-[7.5vh]'} overflow-hidden`} style={{ backgroundColor: '#05030F' }}>
-          <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden>
+          {/* Step 120: the wallpaper stays still and fills the screen
+              (WallpaperLayer); only the card scrolls. */}
+          <WallpaperLayer base="#05030F">
             {background === 'application' ? (
               <ApplyBackground />
             ) : (
-              <Beams
-                beamWidth={8.4}
-                beamHeight={30}
-                beamNumber={38}
-                lightColor="#afa2d2"
-                speed={2}
-                noiseIntensity={0.6}
-                scale={0.2}
-                rotation={30}
-              />
+              <div className="absolute inset-0">
+                <Beams
+                  beamWidth={8.4}
+                  beamHeight={30}
+                  beamNumber={38}
+                  lightColor="#afa2d2"
+                  speed={2}
+                  noiseIntensity={0.6}
+                  scale={0.2}
+                  rotation={30}
+                />
+              </div>
             )}
-          </div>
+          </WallpaperLayer>
           {/* z-[55]: over the navigation, under the overlay layer at z-[70].
               See the layer scale at the top of index.css. */}
           <div

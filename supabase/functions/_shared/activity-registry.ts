@@ -339,7 +339,7 @@ export const READS: Record<string, string[]> = {
   'internal-forms': ['list', 'get', 'fill-get', 'my-forms', 'guest-get', 'guest-submit'],
   'member-profile': ['get'],
   // verify: the public verification page; preview / register / status: reading.
-  'membership-certificate': ['status', 'preview', 'register', 'verify'],
+  'membership-certificate': ['status', 'preview', 'own-preview', 'register', 'verify'],
   'register-event': ['lookup'],
   // Their own interest, the selection list, and the one-time upload link (the submit is recorded).
   'company-visits': ['mine', 'list', 'upload-url'],

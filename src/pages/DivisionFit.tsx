@@ -12,7 +12,7 @@ import { FitProgress } from '@/components/division-fit/FitProgress';
 import { FitOptions } from '@/components/division-fit/FitOptions';
 import { FitResultView } from '@/components/division-fit/FitResultView';
 import {
-  FIT_HEADINGS, FIT_RESULT_TITLE, FIT_YEARS, createFitReplies, fitProgress,
+  FIT_HEADINGS, FIT_INTRO_TITLE, FIT_RESULT_TITLE, FIT_YEARS, createFitReplies, fitProgress,
   type FitAnswers, type FitAt, type FitQuestion, type FitResult, type FitStep, type FitYear,
 } from '@/lib/division-fit';
 
@@ -219,7 +219,7 @@ export default function DivisionFit() {
                 the progress; on the result, only the question it answers. */}
             <div className="px-6 pt-6 sm:px-12 sm:pt-8">
               <div className={`flex items-center gap-2${phase.kind === 'result' ? '' : ' mb-4'}`}>
-                <h1 className="font-serif text-xl leading-tight text-accent" data-fit-title>{phase.kind === 'result' ? FIT_RESULT_TITLE : 'Division Fit'}</h1>
+                <h1 className="font-serif text-lg leading-tight text-accent sm:text-xl" data-fit-title>{phase.kind === 'result' ? FIT_RESULT_TITLE : FIT_INTRO_TITLE}</h1>
                 <div className="ml-auto flex items-center gap-1">
                   {phase.kind !== 'result' && (
                     <button
@@ -324,13 +324,12 @@ function Intro({ onStart }: { onStart: () => void }) {
       <div className="df-rise flex justify-center">
         <img src={fullLogoAsset.url} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
       </div>
-      <h1 className="df-rise mt-7 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>Division Fit</h1>
+      <h1 className="df-rise mt-7 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>{FIT_INTRO_TITLE}</h1>
       <p className="df-rise mx-auto mt-4 max-w-[30rem] font-body text-base leading-relaxed text-muted-foreground" style={{ animationDelay: '170ms' }}>
-        We’re glad you’re here. Answer a few quick questions and we’ll suggest which of our four research
-        divisions or two funds might suit the way you think.
+        Your talent has a place at Minerva. Find the division that fits the way you think.
       </p>
       <p className="df-rise mt-5 inline-flex items-center gap-1.5 font-body text-sm text-foreground" style={{ animationDelay: '220ms' }}>
-        <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> About three minutes
+        <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> Less than 3 minutes
       </p>
       <div className="df-rise mt-9" style={{ animationDelay: '280ms' }}>
         <button type="button" data-fit-start className="cta-link-invert df-cta inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={onStart}>
@@ -338,8 +337,9 @@ function Intro({ onStart }: { onStart: () => void }) {
         </button>
       </div>
       <p className="df-rise mx-auto mt-7 max-w-[30rem] font-body text-xs leading-relaxed text-muted-foreground" style={{ animationDelay: '340ms' }}>
-        It’s a friendly guide, not a selection: it has no effect on your application, and you’re welcome to apply to any
-        division whatever it suggests. Media &amp; Communication and Operations aren’t part of the test: <Link to="/join" className="text-accent underline underline-offset-4">read about them on the Join page</Link>.
+        This test aims to improve guidance throughout the application process. Its answers are not a selection
+        criterion: only the preference stated in the application form is. Media &amp; Communication and Operations are not
+        part of the test: <Link to="/join" className="text-accent underline underline-offset-4">read about them on the Join page</Link>.
       </p>
     </div>
   );

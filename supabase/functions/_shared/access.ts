@@ -205,7 +205,8 @@ export const MATRIX: Record<string, Grants> = {
   },
   // Everything, read-only, minus Settings (see DENY). See the matrix for why.
   advisor: { '*': 'view', 'my-role': 'manage' },
-  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
+  // Step 120: alumni read the alumni directory (People, Alumni), read-only.
+  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-alumni': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   // member / pending / candidate deliberately have no general grants.
 };
 

@@ -151,7 +151,8 @@ test('Brainteasers and IB Questions: one bar of filters across the page, a list 
     const page = read(f);
     assert.match(page, /import \{ ListFilters, ProblemList \} from/, f);
     assert.ok(page.indexOf('<ListFilters') >= 0 && page.indexOf('<ListFilters') < page.indexOf('<ProblemList'), `${f}: the filters above the list`);
-    assert.match(page, /grid grid-cols-1 gap-4 lg:min-h-\[26rem\] lg:flex-1 lg:grid-cols-\[minmax\(280px,360px\)_minmax\(0,1fr\)\]/, f);
+    // Step 120: the trainer's layout, the question large on the left and the list beside it.
+    assert.match(page, /grid grid-cols-1 gap-4 lg:min-h-\[26rem\] lg:flex-1 lg:grid-cols-\[minmax\(0,1fr\)_minmax\(300px,380px\)\]/, f);
   }
   assert.match(read('src/components/admin/career/ib/IbQuestions.tsx'), /<ListFilters[\s\S]{0,400}vocab=\{IB_LIST_VOCAB\}/);
   assert.match(read('src/components/admin/career/brainteasers/ProblemPanel.tsx'), /\{status && index >= 0 && index < count - 1 && \([\s\S]{0,200}data-next-question/);

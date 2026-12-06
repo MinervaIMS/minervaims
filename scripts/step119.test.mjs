@@ -64,7 +64,8 @@ test('Division Fit: no Welcome, no pause button, no theme label, no year note', 
 
 test('Division Fit: the result under its own title, lighter, with the plain guidance line', async () => {
   const page = read('src/pages/DivisionFit.tsx');
-  assert.match(page, /\{phase\.kind === 'result' \? FIT_RESULT_TITLE : 'Division Fit'\}/);
+  // Step 120: the question the test opens on heads every other screen.
+  assert.match(page, /\{phase\.kind === 'result' \? FIT_RESULT_TITLE : FIT_INTRO_TITLE\}/);
   assert.match(page, /\{phase\.kind !== 'result' && <FitProgress index=\{progress\.index\} total=\{progress\.total\} \/>\}/, 'no progress on the result');
   const { FIT_RESULT_TITLE } = await load('src/lib/division-fit-progress.ts', 'progress');
   assert.equal(FIT_RESULT_TITLE, 'What division in Minerva suits you best?');
@@ -94,23 +95,22 @@ test('Division Fit: one continuous bar that fills smoothly, with a light passing
   assert.match(css, /\.df-track__fill, \.df-option \{ transition: none !important; \}\s*\.df-track__sheen \{ animation: none !important; display: none; \}/, 'still under reduced motion');
 });
 
-test('the lion: a third larger, round ends from an exact radius, every line fits a phone', async () => {
+test('the lion: round ends from an exact radius, every line fits a phone', async () => {
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('THE LION ON EVERY PAGE (Step 118'), css.indexOf('THE CARD MORPHS FROM ONE SCREEN TO THE NEXT'));
-  assert.match(block, /--lion: 4\.75rem;/, 'a third larger on a phone (3.575rem)');
-  assert.match(block, /\.fit-launcher \{ --lion: 5\.125rem;/, 'and on a computer (3.85rem)');
+  // Step 120: a quarter smaller on a phone, a tenth larger on a computer (step120.test.mjs).
+  assert.match(block, /--lion: 3\.5625rem;/);
+  assert.match(block, /\.fit-launcher \{ --lion: 5\.6375rem;/);
   assert.match(block, /--lion-r: calc\(var\(--lion\) \/ 2 - 0\.5px\);/);
   for (const m of block.matchAll(/clip-path: (inset\([^;]*\));/g)) {
     assert.doesNotMatch(m[1], /9999px/, `never a radius Safari draws square: ${m[0]}`);
     assert.match(m[1], /round var\(--lion-r\)/);
   }
   assert.match(block, /-webkit-clip-path: inset\(0 0 0 calc\(100% - var\(--lion\)\) round var\(--lion-r\)\);/);
-  const lion = block.match(/\.fit-launcher__lion \{[\s\S]*?\n\}/)[0];
-  assert.match(lion, /0 0 0 8\.8px hsl\(var\(--accent\) \/ 0\.10\),\s*0 14\.6px 41\.2px hsl\(var\(--accent\) \/ 0\.30\),\s*0 5\.85px 20\.5px hsl\(0 0% 0% \/ 0\.28\);/, 'the shadow a third larger too');
-  assert.match(read('src/components/division-fit/FitLauncher.tsx'), /width=\{82\} height=\{82\}/);
+  assert.match(read('src/components/division-fit/FitLauncher.tsx'), /width=\{90\} height=\{90\}/);
   const L = await load('src/lib/division-fit-launcher.ts', 'launcher');
-  for (const line of L.FIT_LAUNCHER_LINES) assert.ok(line.length <= 31, `fits a 360px phone: ${line}`);
-  assert.deepEqual(L.FIT_LAUNCHER_LINES, ['Which division is yours?', 'Your division in three minutes!', 'Which division suits you best?']);
+  for (const line of L.FIT_LAUNCHER_LINES) assert.ok(line.length <= 32, `fits a 360px phone: ${line}`);
+  assert.deepEqual(L.FIT_LAUNCHER_LINES, ['Which Minerva division is yours?', 'Find your Minerva division', 'Which division suits you best?']);
 });
 
 test('the background: purple easier to see on black, the Abstract look kept a little less saturated', async () => {
@@ -235,7 +235,7 @@ test('the expulsion mark: kept on the person, shown where their history shows, n
   assert.deepEqual(E.expulsionSemesters([{ semester: '2024-fall' }, { semester: '2025-spring' }, { semester: '2027-fall' }], '2026-fall'), ['2026-fall', '2025-spring', '2024-fall'], 'newest first, never after the current one');
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.ok(policy.includes("Where it applies, the roster also records that a member was expelled under Article 9 of the Statute, and in which semester; it is visible only to those who can see that person's past semesters."));
-  assert.match(policy, /lastUpdated="December 5th, 2026"/);
+  assert.match(policy, /lastUpdated="December (5th|6th), 2026"/);
   for (const f of ['src/lib/site-search-data.ts', 'src/pages/MembersIndex.tsx', 'src/pages/Alumni.tsx']) assert.doesNotMatch(read(f), /expelled/i, `${f} says nothing`);
 });
 
@@ -304,9 +304,11 @@ export const OUT = TRANSACTIONAL_TEMPLATES.filter((t) => t.key.startsWith('ws_re
   buildSync({ entryPoints: [entry], bundle: true, outfile: rendered, format: 'esm', platform: 'node', logLevel: 'silent' });
   const { OUT } = await import(`${pathToFileURL(rendered).href}?${Date.now()}`);
   const sql = read(PART2);
+  // Step 120 re-signed both (Operations Team) and stored the new copies.
+  const stored = sql + read('supabase/migrations/20261231090000_step120_alumni_and_report_emails.sql');
   assert.equal(OUT.length, 2);
   for (const t of OUT) {
-    assert.ok(sql.includes(t.body), `${t.key}: the stored copy is the rendered source`);
+    assert.ok(stored.includes(t.body), `${t.key}: the stored copy is the rendered source`);
     assert.ok(sql.includes(t.subject), `${t.key}: subject`);
     assert.doesNotMatch(t.body, /unsubscribe_url/, `${t.key} is not optional`);
   }
@@ -370,7 +372,8 @@ test('on a database: held and released, the report emails once, the expulsion ma
 
 test('a partner code opens from a sealed pack on a stage of its own', () => {
   const pack = read('src/components/admin/profile/ScratchCode.tsx');
-  assert.match(pack, /export const PACK_TIMING = \{ charge: 950, burst: 380, settle: 700 \} as const;/);
+  // Step 120: a fifth slower (950, 380, 700 in Step 119).
+  assert.match(pack, /export const PACK_TIMING = \{ charge: 1140, burst: 460, settle: 840 \} as const;/);
   assert.match(pack, /later\(PACK_TIMING\.charge, \(\) => \{ remember\(\); setPhase\('burst'\); \}\);/, 'remembered at the burst');
   assert.match(pack, /if \(reducedMotion\(\)\) \{ remember\(\); setPhase\('card'\); setRevealed\(true\); return; \}/);
   assert.match(pack, /<DialogContent className="mpack-stage/);

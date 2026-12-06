@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="December 5th, 2026"
+      lastUpdated="December 6th, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -457,7 +457,8 @@ const PrivacyPolicy = () => (
           <strong>The public alumni directory.</strong> The Alumni page of the website shows to any visitor up to one
           hundred alumni, ordered by graduation year, with name and surname, graduation year, current employer, job
           area, city and a link to their public LinkedIn profile, together with aggregate figures for the whole
-          directory. Members with access to the alumni section of the Workspace can consult the complete directory. The directory
+          directory. Members with access to the alumni section of the Workspace, and alumni who have asked for a Workspace
+          account, can consult the complete directory. The directory
           contains no email address, telephone number or other contact details. It rests on our legitimate interest in
           showing prospective members and partners where the association's alumni work; we limit it to professional
           information that alumni have made public themselves and that is relevant to that purpose. Any alumnus can

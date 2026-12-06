@@ -186,3 +186,12 @@
 - [x] Redeploy admin-files and admin-auto-emails.
 - [ ] Complete the three supplied checks: the first stopped because the SQL reader denied public_reports execution; workspace checks were not started.
 - [ ] Publish Step 115: stopped by the failed first supplied check.
+
+
+## Step 120
+- [x] Copy all 62 supplied files unchanged from the Step 119 base.
+- [x] Apply supplied SQL byte-for-byte as 0058_step120_alumni_and_report_emails; types refreshed by migration tool.
+- [x] Redeploy admin-fees, membership-certificate and admin-auto-emails.
+- [x] Focused Step 120/data-access regressions: 25 passed, 1 skipped; automatic preview build OK; all 62 files and applied SQL byte-identical.
+- [ ] Four supplied checks: first SQL check stopped on permission denied for public_alumni_directory; checks 2–4 not run, as instructed. Available requesting session is admin, not the specified President.
+- [ ] Publish Step 120: attempted, blocked by critical findings lov_finding_4ff21f88fa423643 and lov_finding_89ad0815cff4d73b; no unrelated security changes made.

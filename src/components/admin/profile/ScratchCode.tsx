@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Gift } from 'lucide-react';
+import { Check, Copy, Gift, RotateCcw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,12 @@ import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 // Esc, goes straight to the card. Since the President's review: no
 // borders, no light rays, no sparks, one glow.
 //
+// Step 120: the sealed tile reads at once as a button with a code under
+// it (the code as dots, a white "Reveal code" button, a light passing
+// over it now and then); the opening is a fifth slower; and an opened
+// code can be opened again ("Open again" beside Copy), as the President
+// asked.
+//
 // IT IS REMEMBERED for each member and each code, on every device
 // (member_benefit_reveals, written by reveal_member_benefit, called at
 // the burst): an opened code is shown uncovered the next time. A new code
@@ -30,8 +36,12 @@ import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 // motion: the card is simply there.
 // =====================================================================
 
-/** The moments of the opening, in milliseconds from the tap. */
-export const PACK_TIMING = { charge: 950, burst: 380, settle: 700 } as const;
+/**
+ * The moments of the opening, in milliseconds from the tap. Step 120: a
+ * fifth slower than Step 119's (950, 380, 700), as the President asked, so
+ * the reveal reads as deliberate rather than quick.
+ */
+export const PACK_TIMING = { charge: 1140, burst: 460, settle: 840 } as const;
 
 type Phase = 'sealed' | 'charge' | 'burst' | 'card';
 
@@ -70,7 +80,11 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
 
   const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
 
-  /** The pack opens: the stage, the charge, the burst, the card. */
+  /**
+   * The pack opens: the stage, the charge, the burst, the card. Step 120:
+   * an opened code can be opened again, as often as the member likes
+   * ("Open again" beside Copy); only the first opening is remembered.
+   */
   const openPack = () => {
     if (open) return;
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -117,24 +131,36 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy'}
           </Button>
+          {/* Step 120: the opening, again, whenever the member likes. */}
+          <Button data-ro data-pack-replay type="button" size="sm" variant="ghost" className="h-11 shrink-0 px-2.5 text-muted-foreground hover:text-accent lg:h-10" onClick={openPack} aria-label={`Open the pack for ${name} again`} title="Open the pack again">
+            <RotateCcw aria-hidden="true" />
+            <span className="hidden sm:inline">Open again</span>
+          </Button>
         </>
       ) : (
         // The sealed pack, in the tile. The code is not in the page until
         // the pack is opened (aria-hidden={!revealed} on the card below).
+        // Step 120: unmistakably a button with a code under it: the hidden
+        // code as dots, a white "Reveal code" button on the right, and a
+        // light passing over the pack now and then.
         <button
           type="button"
           data-ro
           data-pack-open
           onClick={openPack}
           aria-label={`Reveal the code for ${name}`}
-          className="mpack-tile group relative flex h-14 min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg px-3 text-left font-body text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2"
+          className="mpack-tile group relative flex min-h-[3.75rem] min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg py-2.5 pl-3 pr-2.5 text-left font-body text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2"
         >
           <img src={logoMark} alt="" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] uppercase tracking-[0.16em] opacity-80">Member code</span>
-            <span className="block truncate font-serif text-base leading-tight">Tap to open your pack</span>
+            <span className="mpack-tile__mask block overflow-hidden whitespace-nowrap text-base leading-tight" aria-hidden="true">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span>
           </span>
-          <Gift className="h-5 w-5 shrink-0 opacity-90" aria-hidden="true" />
+          <span className="mpack-tile__cta relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-accent" aria-hidden="true">
+            <Sparkles className="h-4 w-4" />
+            Reveal code
+          </span>
+          <span className="mpack-tile__sheen" aria-hidden="true" />
         </button>
       )}
 

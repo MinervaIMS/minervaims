@@ -170,6 +170,24 @@ async function pathOf(supabase: Db, c: CertificateRow): Promise<{ memberSince: s
   }
 }
 
+/** The number a certificate not issued yet carries in its preview (Step 120). */
+const PREVIEW_CODE = 'PREVIEW';
+
+/** The path of a certificate not issued yet: read, never stored (Step 120). */
+async function draftPathOf(supabase: Db, c: CertificateRow): Promise<{ memberSince: string | null; path: PathEntry[] }> {
+  try {
+    const { data: history, error } = await supabase.rpc('certificate_path', {
+      p_member_id: c.member_id, p_holder: c.holder_name, p_until: c.semester_key,
+    });
+    if (error) return { memberSince: null, path: [] };
+    const path = ((Array.isArray(history) ? history : []) as PathEntry[]).filter((p) => p.key !== c.semester_key);
+    path.push({ key: c.semester_key, label: c.semester_label, role: c.role_label });
+    return { memberSince: path[0]?.label ?? null, path };
+  } catch {
+    return { memberSince: null, path: [] };
+  }
+}
+
 function toBase64(bytes: Uint8Array): string {
   let bin = '';
   const step = 0x8000;
@@ -394,6 +412,43 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
         withdrawn: blocked,
         certificate: existing ? summary(existing) : null,
       });
+    }
+
+    // ── own-preview (Step 120): the reader's certificate as a picture ─────
+    // My Profile > Membership shows the certificate itself, small, beside
+    // its Download PDF. A read: it issues nothing and stores nothing. An
+    // issued certificate is drawn exactly as it downloads; one not issued
+    // yet is drawn as it would be, its number to come ("PREVIEW").
+    if (action === 'own-preview') {
+      if (refusal || !role || !holder) return json({ error: refusal || 'No certificate can be issued for this account.' }, 403);
+      const cert = await current();
+      if (!cert && await withdrawn()) return json({ error: WITHDRAWN }, 403);
+      let draft: CertificateRow | null = null;
+      if (!cert) {
+        const { data: boardRows } = await supabase.from('members').select(MEMBER_COLUMNS).eq('membership_status', 'active');
+        draft = {
+          code: PREVIEW_CODE, user_id: user.id, member_id: holderStatus === 'member' ? m?.id ?? null : null,
+          holder_name: holder, role_label: role, semester_key: semester.key, semester_label: semester.label,
+          board: boardSignatories((boardRows || []) as MemberRow[]), issued_at: new Date().toISOString(),
+          revoked_at: null, holder_status: holderStatus,
+        } as unknown as CertificateRow;
+      }
+      const c = (cert ?? draft)!;
+      const history = cert ? await pathOf(supabase, cert) : await draftPathOf(supabase, c);
+      const pdf = await renderCertificate({
+        code: c.code,
+        holderName: c.holder_name,
+        roleLabel: c.role_label,
+        semesterLabel: c.semester_label,
+        issuedAt: c.issued_at && !Number.isNaN(Date.parse(c.issued_at)) ? new Date(c.issued_at) : new Date(),
+        board: Array.isArray(c.board) ? c.board : [],
+        verifyUrl: cert ? `${SITE}/verify/${c.code}` : `${SITE}/verify`,
+        holderStatus: c.holder_status === 'alumni' ? 'alumni' : 'member',
+        issuedSemesterLabel: issuedSemesterLabel(c),
+        memberSince: history.memberSince,
+        path: history.path,
+      });
+      return json({ issued: !!cert, pdf: toBase64(pdf) });
     }
 
     if (action === 'issue') {

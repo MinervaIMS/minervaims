@@ -19,13 +19,15 @@ import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 //                between the destination and the present is how far back
 //                the trip goes. The season and the year sit alone in the
 //                middle, where the needle never reaches.
-//   THE RAIL     every semester on one line, grouped by year: press one
-//                to set it as the destination.
 //   THE CONTROLS the season and the year, set one at a time, and Travel.
+//                (Step 120: the rail of every semester under them is
+//                gone, as the President asked: the season and the year
+//                choose the semester, and a rail fixed on the years of
+//                today would not have kept up with the semesters to come.)
 //
 // A trip, pressed: the machine charges, then the needle sweeps back from
 // the present to the destination while the semesters roll past in the
-// middle of the dial and on the rail, streaks of light run out of the
+// middle of the dial, streaks of light run out of the
 // dial across the whole page, the rings spin up (by changing their
 // playback rate, which never jumps), and a flash clears to the semester.
 // Every moving part is driven by one clock, so they cannot drift apart.
@@ -260,79 +262,6 @@ function Dial({ handles, firstOrd, presentOrd, ticks, season, year, caption, pha
         <span className="font-serif text-[2.6rem] leading-none tabular-nums text-foreground sm:text-5xl">{year}</span>
       </div>
       <span className="sr-only">{presentOrd}</span>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------
-// THE RAIL: every semester, grouped by year.
-// ---------------------------------------------------------------------
-
-function Rail({ firstOrd, presentOrd, recorded, destKey, passingKey, onPick, disabled }: {
-  firstOrd: number;
-  presentOrd: number;
-  recorded: Set<string>;
-  destKey: string;
-  passingKey: string | null;
-  onPick: (key: string) => void;
-  disabled: boolean;
-}) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const years: number[] = [];
-  for (let y = Math.floor(firstOrd / 2); y <= Math.floor(presentOrd / 2); y++) years.push(y);
-  const focusKey = passingKey ?? destKey;
-
-  // Keep the destination (or the semester passing) in view, moving the
-  // rail alone and never the page.
-  useEffect(() => {
-    const box = scroller.current;
-    const node = box?.querySelector<HTMLElement>(`[data-key="${focusKey}"]`);
-    if (!box || !node) return;
-    const left = node.offsetLeft - box.clientWidth / 2 + node.offsetWidth / 2;
-    box.scrollTo({ left, behavior: passingKey || reducedMotion() ? 'auto' : 'smooth' });
-  }, [focusKey, passingKey]);
-
-  return (
-    <div ref={scroller} className="tm-rail -mx-1 overflow-x-auto px-1 pb-2" role="group" aria-label="Every semester">
-      {/* The years share the width; below about 5 rem a year, the rail scrolls. */}
-      <ol className="grid grid-flow-col auto-cols-[minmax(5.25rem,1fr)] items-end">
-        {years.map((y) => (
-          <li key={y} className="flex min-w-0 flex-col items-stretch border-l border-separator/70 px-1.5 first:border-l-0">
-            <span className="mb-1.5 text-center text-[11px] tabular-nums tracking-wider text-muted-foreground">{y}</span>
-            <span className="flex gap-1">
-              {(['spring', 'fall'] as const).map((sn) => {
-                const ord = y * 2 + (sn === 'fall' ? 1 : 0);
-                if (ord < firstOrd || ord > presentOrd) return <span key={sn} className="min-w-0 flex-1" aria-hidden="true" />;
-                const key = keyOf(ord);
-                const present = ord === presentOrd;
-                const known = recorded.has(key);
-                const chosen = key === destKey;
-                const passing = key === passingKey;
-                return (
-                  <button
-                    key={sn}
-                    type="button"
-                    data-key={key}
-                    disabled={disabled || present || !known}
-                    aria-pressed={chosen}
-                    aria-label={present ? `${labelOf(key)}, the present, in People, Members` : known ? labelOf(key) : `${labelOf(key)}, no record`}
-                    title={present ? 'The present is in People, Members' : known ? labelOf(key) : 'No record of this semester'}
-                    onClick={() => onPick(key)}
-                    className={`tm-node relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-md border text-[11px] transition-colors disabled:cursor-default ${
-                      chosen ? 'border-accent bg-accent text-accent-foreground'
-                        : passing ? 'border-accent/80 bg-accent/25 text-foreground'
-                          : present ? 'border-dashed border-accent/60 text-accent'
-                            : known ? 'border-separator bg-muted/40 text-foreground hover:border-accent/70 hover:bg-accent/15'
-                              : 'border-separator/50 text-muted-foreground/50'}`}
-                  >
-                    <span className="font-medium">{present ? 'Now' : sn === 'fall' ? 'Fall' : 'Spr'}</span>
-                  </button>
-                );
-              })}
-            </span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -662,16 +591,6 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
           </div>
         </div>
 
-        <Rail
-          firstOrd={firstOrd}
-          presentOrd={presentOrd}
-          recorded={recorded}
-          destKey={target}
-          passingKey={running ? passing : null}
-          onPick={(k) => choose(seasonOf(k), yearOf(k))}
-          disabled={running}
-        />
-
         <p className="min-h-[1.5rem] text-sm" aria-live="polite">
           {!known && !running ? (
             <span className="text-muted-foreground">No record of {labelOf(target)}: the history runs from {firstLabel} to {labelOf(semesters[0].key)}.</span>
@@ -682,7 +601,7 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
           ) : arrived ? (
             <span className="tm-arrival text-foreground">Arrived in {arrived.label}. Press Escape to stop a trip at any time.</span>
           ) : (
-            <span className="text-muted-foreground">Ready. Choose a season and a year, or a semester on the rail, then travel.</span>
+            <span className="text-muted-foreground">Ready. Choose a season and a year, then travel.</span>
           )}
         </p>
       </div>

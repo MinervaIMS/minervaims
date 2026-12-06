@@ -24,8 +24,8 @@ import { firstFeeDeadlineExpired } from '@/lib/fee-deadline';
 import { feeSemesterChoices } from '@/lib/fee-semester';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  getCurrentFees, openFeePeriod, setFeePaid, setFeeExempt, closeFeePeriod,
-  type FeePeriod, type FeeMember, type MembershipFeeRow,
+  getCurrentFees, openFeePeriod, setFeePaid, setFeeExempt, closeFeePeriod, outsideRegisterPayers,
+  type FeePeriod, type FeeMember, type MembershipFeeRow, type OutsideRegisterPayer,
 } from '@/lib/ops-api';
 import { ColumnFilter } from '@/components/admin/ColumnFilter';
 import { ClearFilters } from '@/components/shared/ClearFilters';
@@ -59,7 +59,7 @@ const FEE_STATE_CLASS: Record<FeeState, string> = {
   exempt: 'bg-accent/10 text-accent',
 };
 
-interface PastFeeRow { first_name: string; surname: string; division: string | null; role: string | null; fee_paid: boolean }
+interface PastFeeRow { first_name: string; surname: string; division: string | null; role: string | null; fee_paid: boolean; outside?: boolean }
 interface PastCollection { semester_key: string; semester_label: string; rows: PastFeeRow[] }
 
 export default function MembershipFee() {
@@ -100,18 +100,31 @@ export default function MembershipFee() {
   // frozen semester registers (snapshotted when a collection closes).
   const [past, setPast] = useState<PastCollection[]>([]);
   const [openPast, setOpenPast] = useState<string | null>(null);
+  // Step 120: and everyone else who paid that collection (an advisor),
+  // listed with it and marked as outside the register, so every payment
+  // the total counts has its name (admin-fees `history`).
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from('semester_members')
-        .select('semester_key, semester_label, first_name, surname, division, role, fee_paid')
-        .order('semester_key', { ascending: false }).order('surname');
+      const [{ data }, outside] = await Promise.all([
+        supabase.from('semester_members')
+          .select('semester_key, semester_label, first_name, surname, division, role, fee_paid')
+          .order('semester_key', { ascending: false }).order('surname'),
+        outsideRegisterPayers(session).catch(() => [] as OutsideRegisterPayer[]),
+      ]);
       const map = new Map<string, PastCollection>();
       for (const r of (data || []) as (PastFeeRow & { semester_key: string; semester_label: string })[]) {
         const g = map.get(r.semester_key) ?? { semester_key: r.semester_key, semester_label: r.semester_label, rows: [] };
         g.rows.push(r); map.set(r.semester_key, g);
       }
+      for (const o of outside) {
+        const g = map.get(o.semester_key);
+        if (!g) continue;
+        g.rows.push({ first_name: o.first_name, surname: o.surname, division: o.division, role: o.role, fee_paid: true, outside: true });
+        g.rows.sort((a, b) => (a.surname || '').localeCompare(b.surname || '') || (a.first_name || '').localeCompare(b.first_name || ''));
+      }
       setPast([...map.values()]);
     })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const load = async () => {
@@ -537,9 +550,10 @@ export default function MembershipFee() {
         <div className="mt-10">
           <h3 className="font-serif text-lg text-accent mb-1">Past collections</h3>
           <p className="font-body text-sm text-muted-foreground mb-3">
-            Who contributed to each closed semester's fee collection. Each record was frozen when that
-            collection closed and can no longer change. Advisors are not members of the association for
-            fee purposes and are in none of these registers.
+            Who contributed to each closed semester's fee collection. Each register was frozen when that
+            collection closed and can no longer change. Everyone who paid is listed: an advisor is not a member
+            of the association for fee purposes and is not on the register, so a payment an advisor made is listed
+            with its collection and marked Outside the register.
           </p>
           <div className="space-y-2">
             {past.map((g) => {
@@ -565,7 +579,10 @@ export default function MembershipFee() {
                         <tbody>
                           {g.rows.map((r, i) => (
                             <tr key={i} className="border-t border-separator">
-                              <td className="px-3 py-1.5 text-foreground">{r.first_name} {r.surname}</td>
+                              <td className="px-3 py-1.5 text-foreground">
+                                {r.first_name} {r.surname}
+                                {r.outside && <span className="ml-2 inline-flex items-center rounded border border-separator px-1.5 py-px text-[11px] text-muted-foreground" data-outside-register>Outside the register</span>}
+                              </td>
                               <td className="px-3 py-1.5">{r.division && r.division !== 'none' && r.division !== 'board' ? (divisionLabels[r.division as keyof typeof divisionLabels] ?? r.division) : '-'}</td>
                               <td className="px-3 py-1.5">{r.role ? composeRoleLabel(r.role as never, (r.division ?? null) as never) : '-'}</td>
                               <td className={`px-3 py-1.5 text-center ${r.fee_paid ? 'text-emerald-700' : 'text-muted-foreground'}`}>{r.fee_paid ? 'Paid' : 'Not paid'}</td>

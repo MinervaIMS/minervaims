@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Flag, Pencil, Shuffle } from 'lucide-react';
+import { ChevronRight, Flag, Pencil, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { IbLetter, IbProgress, IbQuestion } from '@/lib/ib-questions-api';
-import { CareerCard } from '../CareerCard';
 import { NoteSection } from '../brainteasers/NoteSection';
-import { metaOf, sourceOf } from './ib-model';
+import { TrainerCard } from '../brainteasers/trainer';
+import { sourceOf } from './ib-model';
 import { QuestionBody, type Checked } from './QuestionBody';
 
 // =====================================================================
@@ -12,6 +12,10 @@ import { QuestionBody, type Checked } from './QuestionBody';
 // to it, a private note, Previous and Next through the list, and Edit
 // for those who correct the questions. On a phone it is drawn without a
 // card of its own, in the sheet that opens over the list.
+//
+// Step 120: drawn as the trainer's card (brainteasers/trainer.tsx), as
+// Brainteasers' question is: the subject and the guide's page above, where
+// you are in the list as a thin bar, and Back and Continue at the foot.
 // =====================================================================
 
 export function QuestionPanel({
@@ -39,29 +43,26 @@ export function QuestionPanel({
   if (!question) {
     const empty = (
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center font-body">
-        <p className="font-serif text-xl text-foreground">Choose a question</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">Pick one from the list, or let the page choose one you have not answered yet.</p>
-        <Button data-ro type="button" variant="outline" className="mt-4" onClick={onRandom} disabled={!count}><Shuffle className="h-4 w-4" />A random question</Button>
+        <p className="font-serif text-2xl text-foreground">Choose a question</p>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Pick one from the list, or let the page choose one you have not answered yet.</p>
+        <Button data-ro type="button" className="mt-5" onClick={onRandom} disabled={!count}><Shuffle className="h-4 w-4" />A random question</Button>
       </div>
     );
-    return compact ? empty : <CareerCard title="Question" className="lg:h-full lg:min-h-0" bodyClassName="lg:min-h-0">{empty}</CareerCard>;
+    return compact ? empty : <section className="flex w-full min-w-0 flex-col rounded-2xl border border-separator bg-background p-6 lg:h-full lg:min-h-0" data-trainer-card>{empty}</section>;
   }
 
   const flagged = !!progress?.flagged;
-  const nav = (
-    <div className="flex items-center gap-1">
+  const actions = (
+    <>
       <Button data-ro type="button" size="sm" variant={flagged ? 'outline' : 'ghost'} onClick={() => onFlag(!flagged)} aria-pressed={flagged}
         title={flagged ? 'Flagged: press to unflag' : 'Flag it, to come back to it'}
-        className={`max-lg:min-w-11 ${flagged ? 'border-amber-500/60 text-amber-800' : ''}`}>
+        className={`h-8 px-2 max-lg:min-w-11 ${flagged ? 'border-amber-500/60 text-amber-800' : ''}`}>
         <Flag className={`h-4 w-4 ${flagged ? 'fill-amber-500 text-amber-600' : ''}`} /><span className="hidden sm:inline">{flagged ? 'Flagged' : 'Flag'}</span>
       </Button>
       {canManage && (
-        <Button data-ro type="button" size="sm" variant="ghost" className="max-lg:min-w-11" onClick={onEdit} aria-label="Edit this question"><Pencil className="h-4 w-4" /></Button>
+        <Button data-ro type="button" size="sm" variant="ghost" className="h-8 px-2 max-lg:min-w-11" onClick={onEdit} aria-label="Edit this question"><Pencil className="h-4 w-4" /></Button>
       )}
-      <Button data-ro type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={onPrev} disabled={index <= 0} aria-label="Previous question"><ChevronLeft className="h-4 w-4" /></Button>
-      <span className="min-w-[3.5rem] text-center font-body text-xs tabular-nums text-muted-foreground" aria-live="polite">{index >= 0 ? `${index + 1} / ${count}` : `- / ${count}`}</span>
-      <Button data-ro type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={onNext} disabled={index < 0 || index >= count - 1} aria-label="Next question"><ChevronRight className="h-4 w-4" /></Button>
-    </div>
+    </>
   );
 
   const body = (
@@ -77,18 +78,19 @@ export function QuestionPanel({
     </div>
   );
 
-  if (compact) {
-    return (
-      <div className="font-body">
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-separator pb-3">{nav}</div>
-        {body}
-      </div>
-    );
-  }
   return (
-    <CareerCard title={metaOf(question.subject, question.section)} subtitle={sourceOf(question.bank, question.page)} action={nav} scroll className="lg:h-full">
+    <TrainerCard
+      eyebrow={question.subject}
+      meta={[question.section, sourceOf(question.bank, question.page)].filter(Boolean).join(' · ')}
+      index={index}
+      count={count}
+      actions={actions}
+      onBack={onPrev}
+      onContinue={onNext}
+      compact={compact}
+    >
       {body}
-    </CareerCard>
+    </TrainerCard>
   );
 }
 

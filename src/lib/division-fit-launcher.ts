@@ -5,9 +5,11 @@
 // A round button in the bottom right corner that opens the test. Now and
 // then it opens into a short line of invitation and closes again: a few
 // seconds after a page opens, then once more a while later, at most twice
-// a page and six times a visit, never while the reader scrolls, never
-// once they have opened the test in this visit, and never under reduced
-// motion. It is not shown where it would get in the way of the one thing
+// a page and six times a visit, at the reader's pauses (never while they
+// scroll), never once they have opened the test in this visit, and under
+// reduced motion without moving (Step 120: it used to stay shut there, and
+// on a phone, where people scroll all the time, it hardly ever opened).
+// It is not shown where it would get in the way of the one thing
 // a page is for: the test itself, the workspace and the Payoff Lab,
 // signing in, applying, a form, an event registration and the other
 // single-card pages. No network and no browser access here, so the tests
@@ -31,23 +33,35 @@ export function fitLauncherShown(pathname: string): boolean {
   return !NO_LAUNCHER_PATTERNS.some((re) => re.test(path));
 }
 
-/** What the lion says when it opens, in turn: short, warm, one line, and always about the division. */
+/**
+ * What the lion says when it opens, in turn: short, one line, and always
+ * naming the division, so a visitor knows at once what it offers (the
+ * President chose these three in Step 120). It now opens on phones too.
+ */
 export const FIT_LAUNCHER_LINES = [
-  'Which division is yours?',
-  'Your division in three minutes!',
+  'Which Minerva division is yours?',
+  'Find your Minerva division',
   'Which division suits you best?',
 ];
 
 /** Its accessible name, the same whatever it says. */
-export const FIT_LAUNCHER_NAME = 'Take the Division Fit test: which division suits you best?';
+export const FIT_LAUNCHER_NAME = 'Which Minerva division is yours? Take the Division Fit test';
 
 export const FIT_LAUNCHER_TIMING = {
   /** After the page opens, before the lion appears. */
   appearMs: 1200,
-  /** After it appears, before it first opens. */
+  /** After it appears, before it first opens (at the reader's next pause). */
   firstOpenMs: 4000,
+  /**
+   * Step 120: it opens only once the page has been still this long, so a
+   * reader scrolling on a phone sees it at their next pause rather than
+   * never (on a phone people scroll almost all the time).
+   */
+  stillMs: 900,
   /** How long it stays open. */
   openForMs: 4500,
+  /** Step 120: open at least this long before a scroll may close it, long enough to read. */
+  minOpenMs: 2800,
   /** Between one opening and the next. */
   everyMs: 40000,
   /** At most, per page and per visit. */

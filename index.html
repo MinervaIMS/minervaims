@@ -70,6 +70,10 @@
           var ios = /iPad|iPhone|iPod/.test(ua) ||
             (ua.indexOf('Macintosh') > -1 && navigator.maxTouchPoints > 1);
           var tag = document.querySelector('meta[name="theme-color"]');
+          // Step 120: the card pages hold their wallpaper still on an
+          // iPhone or an iPad in a way Safari shows through its bars
+          // (index.css, the wallpaper's block); marked before the first paint.
+          if (ios) root.setAttribute('data-ios', '');
           if (ios) {
             // One declared colour tints BOTH of Safari's bars. Removing it
             // lets Safari sample each edge instead, which is the only way

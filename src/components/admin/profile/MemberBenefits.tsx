@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ExternalLink, Gift } from 'lucide-react';
 import { listMemberBenefits, revealMemberBenefit, type MemberBenefit } from '@/lib/partnerships-api';
 import { ProfileCard } from '@/components/admin/profile/profile-ui';
@@ -26,7 +27,7 @@ import { ScratchCode } from '@/components/admin/profile/ScratchCode';
 // cover is a sealed pack that opens as a card pack does in a game.
 // =====================================================================
 
-function BenefitTile({ b }: { b: MemberBenefit }) {
+function BenefitTile({ b, sought = false }: { b: MemberBenefit; sought?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const summary = (b.summary ?? '').trim();
@@ -36,7 +37,7 @@ function BenefitTile({ b }: { b: MemberBenefit }) {
   const foldable = !!details || summary.length > 110;
 
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-separator bg-background" data-member-benefit>
+    <li className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-separator bg-background${sought ? ' benefit-sought' : ''}`} data-member-benefit={b.id}>
       <h3 className="sr-only">{b.name}</h3>
       <div className="flex h-24 items-center justify-center border-b border-separator bg-muted/30 px-6" data-benefit-logo>
         {b.logo_url
@@ -97,11 +98,27 @@ function BenefitTile({ b }: { b: MemberBenefit }) {
 
 export function MemberBenefits() {
   const [benefits, setBenefits] = useState<MemberBenefit[] | null>(null);
+  // Step 120: Brainteasers' Tradermath button opens the page here
+  // (?benefit=<partner>), the tile brought into view and lit for a moment.
+  const [params] = useSearchParams();
+  const soughtId = params.get('benefit');
+  const [sought, setSought] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     listMemberBenefits().then((b) => { if (alive) setBenefits(b); });
     return () => { alive = false; };
   }, []);
+  useEffect(() => {
+    if (!benefits || !soughtId || !benefits.some((b) => b.id === soughtId)) return undefined;
+    setSought(soughtId);
+    const id = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-member-benefit="${CSS.escape(soughtId)}"]`);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    }, 120);
+    const off = window.setTimeout(() => setSought(null), 3200);
+    return () => { window.clearTimeout(id); window.clearTimeout(off); };
+  }, [benefits, soughtId]);
   if (!benefits || benefits.length === 0) return null;
   return (
     <ProfileCard title="Member exclusive benefits" headingId="ms-benefits">
@@ -109,7 +126,7 @@ export function MemberBenefits() {
         What our partner companies offer you as a member. Open a pack to reveal its code; it stays revealed for you. For you alone: please do not share the codes outside Minerva.
       </p>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {benefits.map((b) => <BenefitTile key={b.id} b={b} />)}
+        {benefits.map((b) => <BenefitTile key={b.id} b={b} sought={sought === b.id} />)}
       </ul>
     </ProfileCard>
   );

@@ -274,6 +274,15 @@ export function Header() {
   const lightHero = LIGHT_HERO_PATTERNS.some((re) => re.test(pathname));
   const clearLight = CLEAR_LIGHT_ROUTES.has(pathname);
 
+  // Step 120: a card page says so on <html>, for the rules that hold its
+  // wallpaper still and stand the safety band down there (index.css).
+  useEffect(() => {
+    if (!isCardRoute) return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-card-route', '');
+    return () => root.removeAttribute('data-card-route');
+  }, [isCardRoute]);
+
   // =====================================================================
   // WHILE A ROUTE LOADS, THE HEADER STILL HOLDS ITS SPACE.
   // ---------------------------------------------------------------------
@@ -360,6 +369,9 @@ export function Header() {
       <header
         className={[
           "fixed inset-x-0 top-0 z-50 border-b",
+          // Step 120: on a card page the header scrolls with the page on an
+          // iPhone or an iPad (index.css, the wallpaper's block).
+          isCardRoute ? "site-header--card" : "",
           clearBar
             ? "bg-transparent border-transparent shadow-none"
             : "bg-white border-[#E0E0E0] shadow-[0_1px_3px_0_rgba(0,0,0,0.07)]",

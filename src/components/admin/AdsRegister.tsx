@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AD_PLATFORMS, platformChoice, platformValue, savedPlatform, type AdPlatformChoice } from '@/lib/ad-platforms';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -38,6 +40,8 @@ export default function AdsRegister() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ content: '', platform: '', ad_date: '', amount: '', campaign_purpose: '', effectiveness_notes: '' });
   const [saving, setSaving] = useState(false);
+  // Step 120: the platform as a choice (Instagram, LinkedIn, Other).
+  const platformPick = platformChoice(form.platform);
 
   const load = async () => {
     setLoading(true);
@@ -84,7 +88,7 @@ export default function AdsRegister() {
     setSaving(true);
     try {
       const payload: AdInput = {
-        id: editingId ?? undefined, content: form.content.trim(), platform: form.platform || null,
+        id: editingId ?? undefined, content: form.content.trim(), platform: savedPlatform(form.platform),
         ad_date: form.ad_date, amount: Number(form.amount),
         campaign_purpose: form.campaign_purpose || null, effectiveness_notes: form.effectiveness_notes || null,
       };
@@ -204,11 +208,27 @@ export default function AdsRegister() {
             )}
             <div className="space-y-1"><Label>Content promoted *</Label><Input value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="e.g. Recruitment reel" /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1"><Label>Platform</Label><Input value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} placeholder="e.g. Instagram" /></div>
+              {/* Step 120: chosen, not typed (lib/ad-platforms.ts). */}
+              <div className="space-y-1">
+                <Label htmlFor="ad-platform">Platform</Label>
+                <Select value={platformPick.choice || undefined} onValueChange={(v) => setForm({ ...form, platform: platformValue(v as AdPlatformChoice, v === 'Other' ? platformPick.other : '') ?? '' })}>
+                  <SelectTrigger id="ad-platform" data-ad-platform><SelectValue placeholder="Choose" /></SelectTrigger>
+                  <SelectContent>
+                    {AD_PLATFORMS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1"><Label>Date incurred *</Label><Input type="date" value={form.ad_date} disabled={!!editingId} onChange={(e) => setForm({ ...form, ad_date: e.target.value })} /></div>
               <div className="space-y-1"><Label>Amount (€) *</Label><Input value={form.amount} disabled={!!editingId} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="e.g. 25.00" /></div>
               <div className="space-y-1"><Label>Campaign purpose</Label><Input value={form.campaign_purpose} onChange={(e) => setForm({ ...form, campaign_purpose: e.target.value })} placeholder="e.g. Applications drive" /></div>
             </div>
+            {platformPick.choice === 'Other' && (
+              <div className="space-y-1">
+                <Label htmlFor="ad-platform-other">Which platform? (optional)</Label>
+                <Input id="ad-platform-other" value={platformPick.other} maxLength={60}
+                  onChange={(e) => setForm({ ...form, platform: e.target.value.trim() ? e.target.value : 'Other' })} placeholder="e.g. TikTok" />
+              </div>
+            )}
             <div className="space-y-1"><Label>Notes on effectiveness</Label><Textarea rows={3} value={form.effectiveness_notes} onChange={(e) => setForm({ ...form, effectiveness_notes: e.target.value })} placeholder="Did it work well, or not? What would you do differently?" /></div>
             <div className="flex gap-3 pt-1">
               <Button className="flex-1" onClick={requestSave} disabled={saving}>{saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</> : editingId ? 'Save changes' : 'Add entry'}</Button>

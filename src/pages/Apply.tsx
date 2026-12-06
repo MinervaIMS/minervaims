@@ -18,6 +18,7 @@ import { divisionLabels, type OrgDivision } from '@/lib/roles';
 import { FIT_NAMES, FIT_TO_DIVISION, isFitDestination } from '@/lib/division-fit';
 import { FIT_TO_FUND, PORTFOLIO_FUNDS, PORTFOLIO_FUND_LABELS, needsFund, type PortfolioFund } from '@/lib/portfolio-fund';
 import { ApplyBackground } from '@/components/shared/ApplyBackground';
+import { WallpaperLayer } from '@/components/shared/WallpaperLayer';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import { PasswordStrengthIndicator } from '@/components/shared/PasswordStrengthIndicator';
 import { AuthButton } from '@/components/shared/AuthUI';
@@ -49,7 +50,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <>
       <Seo page="/apply" />
       <div className="min-h-screen w-full relative flex items-start justify-center px-4 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))] pb-12">
-        <ApplyBackground />
+        {/* Step 120: still and full screen; only the card scrolls. */}
+        <WallpaperLayer base="#05030F"><ApplyBackground /></WallpaperLayer>
         {/* Flat white card per the Minerva Forms design: sharp corners, hairline
             border, deep drop shadow. */}
         {/* z-[55]: the card passes OVER the fixed navigation while scrolling,
@@ -149,7 +151,8 @@ function SuccessScreen() {
           under it. Nothing else about the card, the content or the field
           behind it changes. */}
       <div className="min-h-screen w-full relative flex items-center justify-center px-4 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))] pb-12 lg:pb-[7.5vh]">
-        <ApplyBackground />
+        {/* Step 120: still and full screen; only the card scrolls. */}
+        <WallpaperLayer base="#05030F"><ApplyBackground /></WallpaperLayer>
         <div className="relative z-[55] w-full max-w-md overflow-hidden bg-white rounded-lg shadow-2xl border border-separator">
           {/* Animation fills the entire card, behind the content. */}
           <div className="absolute inset-0">
@@ -577,7 +580,7 @@ export default function Apply() {
           <p className="mt-3 font-body text-sm text-muted-foreground">
             Not sure which division suits you? Take the{' '}
             <Link to="/join/division-fit" className="text-accent underline underline-offset-4">Division Fit test</Link>{' '}
-            (about three minutes).
+            (less than 3 minutes).
           </p>
         )}
 

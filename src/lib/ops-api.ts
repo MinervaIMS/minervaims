@@ -107,6 +107,23 @@ export async function feeHistory(session: Session | null): Promise<FeePeriod[]> 
   return (await invoke('admin-fees', session, { action: 'history' })).periods;
 }
 
+/** Step 120: somebody who paid a closed collection without being on its register (an advisor). */
+export interface OutsideRegisterPayer {
+  period_id: string;
+  semester_key: string;
+  semester_label: string;
+  first_name: string;
+  surname: string;
+  division: string | null;
+  role: string | null;
+  fee_paid: true;
+}
+/** Every payer of each closed collection who is not on its frozen register. */
+export async function outsideRegisterPayers(session: Session | null): Promise<OutsideRegisterPayer[]> {
+  const res = await invoke('admin-fees', session, { action: 'history' });
+  return Array.isArray(res?.outside_register) ? res.outside_register : [];
+}
+
 // Treasury
 export async function listTreasury(session: Session | null): Promise<TreasuryEntry[]> {
   return (await invoke('admin-treasury', session, { action: 'list' })).entries;

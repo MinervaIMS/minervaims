@@ -10,23 +10,31 @@ import {
 // =====================================================================
 // THE LION (Step 118): the Division Fit test, one tap away on every page
 // of the public website. A round button in the bottom right corner, with
-// the workspace help button's purple halo and shadow (no white rim, a
-// third larger since Step 119), that now and then opens into one warm
-// line ("Which division is yours?") and closes again, its ends round.
+// the workspace help button's purple halo and shadow (no white rim), that
+// now and then opens into one line ("Which Minerva division is yours?")
+// and closes again, its ends round.
 //
 // Following the extended floating button's guidance: one per screen, a
 // label that says what it does on one line, no bounce, closed while the
 // reader scrolls. It opens by itself at most twice a page and six times a
 // visit (counted in memory: nothing is stored in the browser), never once
-// the test has been opened, and never under reduced motion; pointing at it or reaching it with the keyboard opens it at any
-// time. It waits for the cookie banner to be answered, so the two never
-// overlap, and it is not shown where it would compete with a page's one
-// task (lib/division-fit-launcher.ts) or when the Join pages are hidden.
+// the test has been opened; pointing at it or reaching it with the
+// keyboard opens it at any time. It waits for the cookie banner to be
+// answered, so the two never overlap, and it is not shown where it would
+// compete with a page's one task (lib/division-fit-launcher.ts) or when
+// the Join pages are hidden.
+//
+// STEP 120, ON A PHONE TOO. It opens at the reader's next pause (the page
+// still for a moment) rather than at a fixed second, and once open it
+// stays long enough to be read before a scroll closes it: on a phone,
+// where people scroll almost all the time, it used to close the moment it
+// opened, so the line was hardly ever seen. Under reduced motion it opens
+// and closes without moving, rather than not at all. A quarter smaller on
+// a phone, a tenth larger on a computer, with a shadow that ends before
+// Safari's bar (index.css, the lion's block).
 // =====================================================================
 
 const CONSENT_KEY = 'mims-cookie-consent';
-
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function useConsentAnswered(): boolean {
   const [answered, setAnswered] = useState(() => {
@@ -53,7 +61,7 @@ export function FitLauncher() {
   const [line, setLine] = useState(0);
   const opened = useRef(0);
 
-  // A page at a time: appear, then open now and then.
+  // A page at a time: appear, then open now and then, at a pause.
   useEffect(() => {
     setAutoOpen(false);
     setVisible(false);
@@ -61,26 +69,38 @@ export function FitLauncher() {
     const timers: number[] = [];
     const at = (ms: number, fn: () => void) => { timers.push(window.setTimeout(fn, ms)); };
     opened.current = 0;
+    let lastScroll = 0;
+    let openedAt = 0;
+    let isOpen = false;
     at(T.appearMs, () => setVisible(true));
 
-    const mayOpen = () => !reducedMotion()
-      && !fitTaken()
+    const mayOpen = () => !fitTaken()
       && fitLauncherOpened() < T.perVisit
       && opened.current < T.perPage
       && document.visibilityState === 'visible';
+    const close = () => { isOpen = false; setAutoOpen(false); };
     const open = () => {
       if (!mayOpen()) return;
+      // Wait for the page to be still: the reader's next pause.
+      const still = Date.now() - lastScroll;
+      if (still < T.stillMs) { at(T.stillMs - still + 60, open); return; }
       opened.current += 1;
       const visit = noteFitLauncherOpened();
       setLine((visit - 1) % FIT_LAUNCHER_LINES.length);
+      isOpen = true;
+      openedAt = Date.now();
       setAutoOpen(true);
-      at(T.openForMs, () => setAutoOpen(false));
+      at(T.openForMs, close);
       if (opened.current < T.perPage) at(T.everyMs, open);
     };
     at(T.appearMs + T.firstOpenMs, open);
 
-    // Closed while the reader scrolls: the page comes first.
-    const onScroll = () => setAutoOpen(false);
+    // Closed while the reader scrolls (the page comes first), once it has
+    // been open long enough to read.
+    const onScroll = () => {
+      lastScroll = Date.now();
+      if (isOpen && lastScroll - openedAt >= T.minOpenMs) close();
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
@@ -108,7 +128,7 @@ export function FitLauncher() {
           <span className="fit-launcher__text">{FIT_LAUNCHER_LINES[line]}</span>
         </span>
       </span>
-      <img src={lion} alt="" width={82} height={82} decoding="async" className={`fit-launcher__lion${visible ? ' is-lit' : ''}`} />
+      <img src={lion} alt="" width={90} height={90} decoding="async" className={`fit-launcher__lion${visible ? ' is-lit' : ''}`} />
     </Link>
   );
 }

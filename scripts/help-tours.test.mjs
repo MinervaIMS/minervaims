@@ -153,7 +153,10 @@ test('the tours follow the role: each role is shown the parts of the workspace i
   for (const t of T.TOURS.filter((x) => x.audience === 'members')) assert.equal(T.tourFor(t.id, r('president')).steps.length, t.steps.length, `the President sees every step of ${t.id}`);
   assert.deepEqual(offered(T, r('analyst')), ['basics', 'mine', 'registers', 'people', 'reports']);
   assert.deepEqual(stepsOf(T, r('analyst'), 'reports'), ['archive', 'templates'], 'an analyst reads the archive and the templates, and uploads nothing');
-  assert.deepEqual(offered(T, r('alumni')), ['basics', 'mine']);
+  // Step 120: an alumnus reads People, Alumni and People, Network, so the
+  // People tour shows them those two pages and nothing else.
+  assert.deepEqual(offered(T, r('alumni')), ['basics', 'mine', 'people']);
+  assert.deepEqual(stepsOf(T, r('alumni'), 'people'), ['alumni', 'network']);
   assert.equal(stepsOf(T, r('alumni'), 'mine').includes('events'), false, 'an alumnus has no My Events');
   assert.deepEqual(offered(T, r('head_of_media')), ['basics', 'mine', 'registers', 'people', 'recruiting', 'events', 'media', 'operations']);
   assert.deepEqual(stepsOf(T, r('head_of_media'), 'operations'), ['external', 'docs']);

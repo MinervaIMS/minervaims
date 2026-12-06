@@ -145,7 +145,50 @@ Deno.serve(audited('admin-fees', async (req, audit) => {
 
     if (action === 'history') {
       const { data } = await supabase.from('fee_periods').select('*').eq('closed', true).order('closed_at', { ascending: false });
-      return json({ periods: data || [] });
+      const periods = data || [];
+      // STEP 120: EVERYONE WHO PAID A CLOSED COLLECTION. The register frozen
+      // at closing holds the members only, so a payment made by somebody
+      // outside it (an advisor, or a member appointed advisor after paying)
+      // was in the collection's total but in no list. The President asked
+      // that every payer be kept track of: they are returned here, beside
+      // each register, and Membership Fees lists them with it, marked as
+      // outside the register. The register itself, and the member counts
+      // taken from it, are left as they are.
+      const outside_register: Record<string, unknown>[] = [];
+      if (periods.length) {
+        const ids = periods.map((p: any) => p.id);
+        const [{ data: paid }, { data: frozen }] = await Promise.all([
+          supabase.from('membership_fees').select('period_id, member_id').in('period_id', ids).eq('paid', true),
+          supabase.from('semester_members').select('semester_key, member_id, fee_period_id'),
+        ]);
+        const missing = new Map<string, { period: any; semKey: string; semLabel: string; memberIds: string[] }>();
+        for (const period of periods as any[]) {
+          const when = period.closed_at && !Number.isNaN(Date.parse(period.closed_at)) ? new Date(period.closed_at) : new Date();
+          const { key: semKey, label: semLabel } = registerSemesterFor(period.semester_label, when);
+          const register = (frozen || []).filter((r: any) => r.fee_period_id === period.id || r.semester_key === semKey);
+          // A collection whose register was never written stays as it was.
+          if (!register.length) continue;
+          const inRegister = new Set(register.map((r: any) => r.member_id));
+          const memberIds = (paid || []).filter((f: any) => f.period_id === period.id && !inRegister.has(f.member_id)).map((f: any) => f.member_id);
+          if (memberIds.length) missing.set(period.id, { period, semKey, semLabel, memberIds });
+        }
+        const allIds = [...new Set([...missing.values()].flatMap((m) => m.memberIds))];
+        if (allIds.length) {
+          const { data: people } = await supabase.from('members').select('id, first_name, surname, division, role').in('id', allIds);
+          const byId = new Map((people || []).map((m: any) => [m.id, m]));
+          for (const { period, semKey, semLabel, memberIds } of missing.values()) {
+            for (const id of memberIds) {
+              const m: any = byId.get(id);
+              if (!m) continue;
+              outside_register.push({
+                period_id: period.id, semester_key: semKey, semester_label: semLabel,
+                first_name: m.first_name, surname: m.surname, division: m.division, role: m.role, fee_paid: true,
+              });
+            }
+          }
+        }
+      }
+      return json({ periods, outside_register });
     }
 
     if (action === 'open') {

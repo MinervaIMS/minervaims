@@ -5589,6 +5589,10 @@ export type Database = {
         Returns: string
       }
       promote_event_waitlist: { Args: { p_event_id: string }; Returns: number }
+      public_alumni_city_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       public_alumni_classes: {
         Args: Record<PropertyKey, never>
         Returns: {

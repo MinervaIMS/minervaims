@@ -96,6 +96,21 @@ export async function previewCertificate(session: Session | null, id: string): P
   return { blob: pdfBlob(res.pdf), fileName: res.file_name };
 }
 
+/**
+ * Step 120: the reader's own certificate as a PDF to draw on the page (a
+ * read: it issues nothing). An issued certificate as it downloads; before
+ * the first download, as it will be, its number to come.
+ */
+export async function ownCertificatePreview(session: Session | null): Promise<ArrayBuffer> {
+  const res = await invokeFunction<{ pdf: string; issued: boolean }>(
+    'membership-certificate', { body: { action: 'own-preview' }, session },
+  );
+  const bin = atob(res.pdf);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 /** Asks for the PDF and saves it. Returns what was certified. */
 export async function downloadCertificate(session: Session | null): Promise<CertificateSummary> {
   const res = await invokeFunction<{ certificate: CertificateSummary; file_name: string; pdf: string }>(

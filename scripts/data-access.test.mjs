@@ -49,10 +49,20 @@ const STORED_ROLES = [
   'candidate', 'alumni', 'pending', 'senior_analyst', 'operations_analyst',
 ];
 
+// The database's lists as they stand: the latest migration that writes
+// public.ws_view_roles (Step 120 added the Alumni role to People, Alumni).
+const VIEW_ROLES_SQL = (() => {
+  const dir = join(ROOT, 'supabase', 'migrations');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+  const latest = files.filter((f) => /CREATE OR REPLACE FUNCTION public\.ws_view_roles\(/.test(readFileSync(join(dir, f), 'utf8'))).pop();
+  const text = readFileSync(join(dir, latest), 'utf8');
+  return text.slice(text.lastIndexOf('CREATE OR REPLACE FUNCTION public.ws_view_roles('));
+})();
+
 /** The pages the database knows, each with the stored roles it lets read. */
 function sqlViewRoles() {
   const out = {};
-  for (const m of sql.matchAll(/WHEN '([a-z-]+)' THEN ARRAY\[([^\]]*)\]/g)) {
+  for (const m of VIEW_ROLES_SQL.matchAll(/WHEN '([a-z-]+)' THEN ARRAY\[([^\]]*)\]/g)) {
     out[m[1]] = [...m[2].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
   }
   return out;

@@ -60,11 +60,12 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   assert.doesNotMatch(page, /MIMS_Milan_Background/, 'no photograph in the card');
   assert.match(page, /import fullLogoAsset from '@\/assets\/mims-full-logo-color\.png\.asset\.json';/, 'the full Minerva logo');
   assert.match(page, /<img src=\{fullLogoAsset\.url\} alt="Minerva Investment Management Society" className="card-lockup"/);
-  // Only the three minutes on the welcome screen.
-  assert.match(page, /About three minutes/);
+  // Only the time it takes on the welcome screen (Step 120: less than 3 minutes).
+  assert.match(page, /Less than 3 minutes/);
   assert.doesNotMatch(page, /No finance knowledge needed|Nothing stored/);
   const shell = read('src/components/division-fit/FitShell.tsx');
-  assert.match(shell, /<FitBackdrop \/>/);
+  // Step 120: held still and full screen in the card pages' wallpaper layer.
+  assert.match(shell, /<WallpaperLayer base=\{FIT_BACKDROP_BASE\[FIT_BACKDROP_LOOK\]\}>\s*<FitBackdrop \/>/);
   assert.doesNotMatch(shell, /Beams/, 'its own background, not the forms\' beams');
   assert.match(shell, /overflow-x-clip/, 'clipped, not a scroll container, so Continue can stay sticky');
   // The header stays (not a chromeless route), clear over the stage as on a form.
@@ -87,7 +88,7 @@ test('the background: pure black with purple details, still under reduced motion
   assert.doesNotMatch(bd, /aria-pressed|pausedThisVisit/, 'no pause button since Step 119');
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('THE DIVISION FIT BACKGROUND (Step 118'), css.indexOf('THE LION ON EVERY PAGE (Step 118'));
-  assert.match(block, /\.fitbg \{ position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; \}/);
+  assert.match(block, /\.fitbg \{ position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; \}/);
   // Only the accent's hue (252) or its soft tint for colour; nothing brighter than a third of the way up.
   // (Step 119 keeps the Abstract look for later after the card's rule, with its soft tint: checked in step119.test.mjs.)
   const black = block.slice(0, block.indexOf('KEPT FOR LATER (Step 119)'));
@@ -120,7 +121,9 @@ test('the lion on every public page: opens the test, waits for the cookie answer
   assert.match(fab, /window\.addEventListener\('cookie-consent', done\);/, 'never over the cookie banner');
   assert.match(fab, /!isHidden\('join'\)/, 'not when the Join pages are hidden');
   assert.match(fab, /window\.addEventListener\('scroll', onScroll, \{ passive: true \}\);/, 'closed while the reader scrolls');
-  assert.match(fab, /!reducedMotion\(\)/);
+  // Step 120: under reduced motion it opens and closes without moving, rather than not at all.
+  assert.doesNotMatch(fab, /!reducedMotion\(\)/);
+  assert.match(read('src/index.css'), /\.fit-launcher, \.fit-launcher__pill, \.fit-launcher__text, \.fit-launcher__lion \{ transition: none !important; \}/);
   assert.match(read('src/components/layout/Layout.tsx'), /\{!isChromeless && <FitLauncher \/>\}/);
   // Counted in memory only: nothing joins the Cookie Policy's list of stored items.
   for (const f of ['src/components/division-fit/FitLauncher.tsx', 'src/components/division-fit/FitBackdrop.tsx', 'src/lib/division-fit-launcher.ts', 'src/pages/DivisionFit.tsx']) {
@@ -223,7 +226,9 @@ test('the answers are cards, tapped or chosen with a number key, Enter continues
 
 test('the voice is personal: welcomed, thanked, invited', () => {
   const page = read('src/pages/DivisionFit.tsx');
-  for (const words of ['We’re glad you’re here', 'Let’s begin', 'Thank you. Now, picture this:', 'Good news: one question fewer than we thought.', 'Last one. You’re nearly there!', 'Thank you. Finding your match']) {
+  // Step 120: the welcome is the President's question (FIT_INTRO_TITLE) and line.
+  assert.match(read('src/lib/division-fit-progress.ts'), /export const FIT_INTRO_TITLE = 'What’s your Minerva division\?';/);
+  for (const words of ['{FIT_INTRO_TITLE}', 'Your talent has a place at Minerva. Find the division that fits the way you think.', 'Let’s begin', 'Thank you. Now, picture this:', 'Good news: one question fewer than we thought.', 'Last one. You’re nearly there!', 'Thank you. Finding your match']) {
     assert.ok(page.includes(words), words);
   }
   const result = read('src/components/division-fit/FitResultView.tsx');
@@ -231,8 +236,8 @@ test('the voice is personal: welcomed, thanked, invited', () => {
   for (const words of ['Here’s where we think you’d feel at home', 'We’d love to meet you.', 'Apply with this choice']) {
     assert.ok(result.includes(words), words);
   }
-  // Guidance, not selection, said at the start and at the end.
-  assert.match(page, /friendly guide, not a selection/);
+  // Guidance, not selection, said at the start and at the end (Step 120: formally).
+  assert.match(page, /This test aims to improve guidance throughout the application process\. Its answers are not a selection\s+criterion: only the preference stated in the application form is\./);
   assert.match(result, /not a selection criterion: it is purely guidance for prospective applicants/);
 });
 

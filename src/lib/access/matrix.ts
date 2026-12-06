@@ -132,7 +132,11 @@ export const DEFAULT_MATRIX: Partial<Record<AppRole, RoleGrants>> = {
   // added, without anybody remembering to widen this line.
   // =================================================================
   advisor: { '*': 'view', 'my-role': 'manage' },
-  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
+  // Step 120: an alumnus with a Workspace account reads the alumni directory
+  // (People, Alumni), read-only, as the public Alumni page promises and the
+  // Privacy Policy (section 10) says. Never the alumni calls: those are
+  // Events, Alumni Calls, which this role does not open.
+  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-alumni': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   // member / pending / candidate intentionally have no general grants.
 };
 

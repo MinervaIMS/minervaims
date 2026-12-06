@@ -7,8 +7,12 @@
    borders) for the /people/alumni page, replacing the companies-logo strip.
 
    • Great-circle arcs bow from Milan (home of Bocconi & MIMS) to every city
-     with >= 2 MIMS alumni (17 destinations); indigo light-pulses travel along
-     them sporadically.
+     with >= 2 MIMS alumni; indigo light-pulses travel along them
+     sporadically. Since Step 120 the cities come from the directory itself
+     (public_alumni_city_stats, figures only), so the globe keeps up as
+     alumni are added, and pressing a city (or Milan) opens its figures:
+     how many alumni work there, where most of them work, their fields
+     and their classes. Never a name: those stay in the Workspace.
    • Static on load, framed on Europe. Drag to spin · wheel / pinch to zoom ·
      double-click (or the "Europe" button) to fly back to Europe · once spun it
      keeps slowly auto-rotating. Hover a city to reveal its name.
@@ -26,7 +30,14 @@
    Tailwind classes use the existing MIMS tokens (font-serif, text-heading,
    text-accent, border-separator, text-muted-foreground, text-body-lg).
    ========================================================================== */
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { alumniCareerLabel } from "@/lib/alumni-careers";
+import {
+  CITY_COORDS, ORIGIN_CITY, STEP120_DESTINATIONS, classesLine, globeDestinations, mergeCityStats,
+  type CityStatsRow, type GlobeCity,
+} from "@/lib/alumni-cities";
 import {
   geoOrthographic,
   geoPath,
@@ -36,26 +47,13 @@ import {
 import { merge as topoMerge, mesh as topoMesh } from "topojson-client";
 
 /* ---- Data: Milan origin + every city with >= 2 MIMS alumni --------------- */
-const ORIGIN = { name: "Milan", coord: [9.19, 45.4642] as [number, number] };
-const CITIES: { name: string; coord: [number, number] }[] = [
-  { name: "London", coord: [-0.1278, 51.5074] },
-  { name: "Paris", coord: [2.3522, 48.8566] },
-  { name: "Zurich", coord: [8.5417, 47.3769] },
-  { name: "New York", coord: [-74.006, 40.7128] },
-  { name: "Frankfurt", coord: [8.6821, 50.1109] },
-  { name: "Rome", coord: [12.4964, 41.9028] },
-  { name: "Dubai", coord: [55.2708, 25.2048] },
-  { name: "Istanbul", coord: [28.9784, 41.0082] },
-  { name: "Munich", coord: [11.582, 48.1351] },
-  { name: "Geneva", coord: [6.1432, 46.2044] },
-  { name: "Luxembourg", coord: [6.1319, 49.6116] },
-  { name: "Helsinki", coord: [24.9384, 60.1699] },
-  { name: "Warsaw", coord: [21.0122, 52.2297] },
-  { name: "Chicago", coord: [-87.6298, 41.8781] },
-  { name: "Tokyo", coord: [139.6503, 35.6762] },
-  { name: "Berlin", coord: [13.405, 52.52] },
-  { name: "Amsterdam", coord: [4.9041, 52.3676] },
-];
+const ORIGIN = { name: "Milan", coord: CITY_COORDS[ORIGIN_CITY] as [number, number] };
+/* Before the figures arrive (and on the Dashboard's miniature): the cities
+   with two alumni or more as of Step 120. Brussels and Lugano joined;
+   Chicago and Amsterdam, down to one alumnus each, left. */
+const CITIES: { name: string; coord: [number, number] }[] = STEP120_DESTINATIONS
+  .filter((k) => CITY_COORDS[k])
+  .map((k) => ({ name: k.split(",")[0], coord: CITY_COORDS[k] }));
 const EUROPE: [number, number] = [10, 50]; // default + zoom focus [lng, lat]
 
 /* ---- "Soft Atlas" theme (Version 4) -------------------------------------- */
@@ -130,8 +128,12 @@ function createGlobe(
   canvas: HTMLCanvasElement,
   t: any,
   world: any,
-  opts: { autoRotate?: boolean; interactive?: boolean; fps?: number; maxDpr?: number } = {},
+  opts: { autoRotate?: boolean; interactive?: boolean; fps?: number; maxDpr?: number; onPick?: (name: string) => void } = {},
 ) {
+  // Step 120: the cities can change once the directory's figures arrive,
+  // and one can be picked (pressed), which rings it.
+  let cities: { name: string; coord: [number, number] }[] = CITIES;
+  let selected: string | null = null;
   const ctx = canvas.getContext("2d")!;
   const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr ?? 2);
   const interactive = opts.interactive !== false;
@@ -210,8 +212,8 @@ function createGlobe(
     arcCache = [];
     const o = projection(ORIGIN.coord);
     const oVis = visible(ORIGIN.coord);
-    for (let i = 0; i < CITIES.length; i++) {
-      const c = CITIES[i];
+    for (let i = 0; i < cities.length; i++) {
+      const c = cities[i];
       const cVis = visible(c.coord);
       if (!oVis || !cVis) { arcCache.push(null); continue; }
       const p1 = projection(c.coord);
@@ -277,7 +279,7 @@ function createGlobe(
   function drawCities() {
     screenCities = [];
     const all: any[] = [{ name: ORIGIN.name, coord: ORIGIN.coord, origin: true }];
-    for (let i = 0; i < CITIES.length; i++) all.push({ name: CITIES[i].name, coord: CITIES[i].coord, origin: false });
+    for (let i = 0; i < cities.length; i++) all.push({ name: cities[i].name, coord: cities[i].coord, origin: false });
     let hoverIdx = -1, best = 18 * 18;
     for (let j = 0; j < all.length; j++) {
       if (!visible(all[j].coord)) continue;
@@ -289,7 +291,7 @@ function createGlobe(
     }
     hover = hoverIdx >= 0 ? screenCities[hoverIdx] : null;
     for (let k = 0; k < screenCities.length; k++) {
-      const s = screenCities[k], isH = hover === s;
+      const s = screenCities[k], isH = hover === s || selected === s.name;
       if (s.origin) {
         ctx.fillStyle = t.origin;
         ctx.beginPath(); ctx.arc(s.p[0], s.p[1], 4.8, 0, 7); ctx.fill();
@@ -309,6 +311,14 @@ function createGlobe(
     canvas.style.cursor = hover ? "pointer" : dragging ? "grabbing" : "grab";
   }
   function drawLabel() {
+    // The city pointed at, or else the one picked.
+    const shown = hover || (selected ? screenCities.find((c) => c.name === selected) : null);
+    if (!shown) return;
+    const hover_ = hover;
+    hover = shown;
+    try { drawLabelFor(); } finally { hover = hover_; }
+  }
+  function drawLabelFor() {
     if (!hover) return;
     ctx.font = "600 13px " + (t.labelFont || "Georgia, serif");
     const w = ctx.measureText(hover.name).width, padX = 9, lh = 22;
@@ -403,9 +413,23 @@ function createGlobe(
     const s = (e.touches && e.touches[0]) || e;
     return { x: s.clientX - r.left, y: s.clientY - r.top };
   }
-  function down(e: any) { dragging = true; const p = pt(e); lastX = p.x; lastY = p.y; e.preventDefault?.(); }
+  let pressAt: { x: number; y: number } | null = null, moved = false;
+  function down(e: any) {
+    dragging = true; const p = pt(e); lastX = p.x; lastY = p.y; e.preventDefault?.();
+    pressAt = p; moved = false; mouse.x = p.x; mouse.y = p.y;
+  }
+  /** The city nearest a point on the canvas, within a finger's reach. */
+  function cityAt(x: number, y: number) {
+    let best: any = null, bestD = 22 * 22;
+    for (const c of screenCities) {
+      const dx = c.p[0] - x, dy = c.p[1] - y, d2 = dx * dx + dy * dy;
+      if (d2 < bestD) { bestD = d2; best = c; }
+    }
+    return best;
+  }
   function move(e: any) {
     const p = pt(e); mouse.x = p.x; mouse.y = p.y;
+    if (dragging && pressAt && Math.hypot(p.x - pressAt.x, p.y - pressAt.y) > 6) moved = true;
     if (dragging) {
       const k = 0.32 / zoom;
       const dx = p.x - lastX, dy = p.y - lastY;
@@ -414,7 +438,14 @@ function createGlobe(
       vLon = dx * k; lastX = p.x; lastY = p.y; autoRotate = true;
     }
   }
-  function up() { dragging = false; }
+  function up() {
+    const press = pressAt;
+    const wasDrag = moved;
+    dragging = false; pressAt = null; moved = false;
+    if (!press || wasDrag || !opts.onPick) return;
+    const c = cityAt(press.x, press.y);
+    if (c) opts.onPick(c.name);
+  }
   function leave() { mouse.x = -1; mouse.y = -1; }
   function setZoom(z: number) { zoom = Math.max(1, Math.min(5, z)); }
   function wheel(e: any) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }
@@ -446,6 +477,25 @@ function createGlobe(
     }
     requestAnimationFrame(step);
   }
+  /** Step 120: turn to a city picked from the list (and come a little closer). */
+  function flyTo(coord: [number, number]) {
+    autoRotate = false; vLon = 0;
+    const startR = rotate.slice() as [number, number], startZ = zoom, t0 = performance.now(), dur = 800;
+    // The short way round, never a whole turn.
+    let dLon = (-coord[0]) - startR[0];
+    dLon = ((dLon + 540) % 360) - 180;
+    const targetR: [number, number] = [startR[0] + dLon, Math.max(-60, Math.min(60, -coord[1] + 8))];
+    const targetZ = Math.max(startZ, 1.6);
+    function step(now: number) {
+      const u = Math.min(1, (now - t0) / dur);
+      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      rotate[0] = startR[0] + (targetR[0] - startR[0]) * e;
+      rotate[1] = startR[1] + (targetR[1] - startR[1]) * e;
+      zoom = startZ + (targetZ - startZ) * e;
+      if (u < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
   function dblclick() { flyToEurope(); }
 
   if (interactive) {
@@ -466,9 +516,14 @@ function createGlobe(
   start();
 
   return {
+    /** Step 120: the cities from the directory's figures. */
+    setCities: (next: { name: string; coord: [number, number] }[]) => { if (!destroyed && next.length) cities = next; },
+    /** Step 120: ring a city (or none). */
+    setSelected: (name: string | null) => { selected = name; if (!running) { try { render(performance.now()); } catch { /* next frame */ } } },
     zoomIn: () => setZoom(zoom * 1.3),
     zoomOut: () => setZoom(zoom / 1.3),
     flyToEurope,
+    flyTo,
     /** Land and borders, once the atlas has arrived. */
     setWorld: (next: Geography) => { if (next && !destroyed) { geo = next; if (!running) { try { render(performance.now()); } catch { /* next frame */ } } } },
     pause: stop,
@@ -534,10 +589,107 @@ export function MiniAlumniGlobe({ className = "", paused = false }: { className?
   return <canvas ref={canvasRef} className={`block h-full w-full pointer-events-none ${className}`} aria-hidden />;
 }
 
+/* ---- The directory's figures, by city (Step 120) -------------------------
+   Read once per visit (a module promise, like the atlas), without signing
+   in: how many alumni work in each city, where and in what. Never a name. */
+let statsPromise: Promise<GlobeCity[]> | null = null;
+function loadCityStats(): Promise<GlobeCity[]> {
+  if (statsPromise) return statsPromise;
+  statsPromise = (async () => {
+    const { data, error } = await (supabase as any).rpc("public_alumni_city_stats");
+    if (error) throw error;
+    return mergeCityStats(Array.isArray(data) ? (data as CityStatsRow[]) : []);
+  })();
+  statsPromise.catch(() => { statsPromise = null; });
+  return statsPromise;
+}
+
+/* ---- One city's figures, opened from the globe (Step 120) ---------------- */
+function CityPanel({ city, onClose, onShowCity }: { city: GlobeCity; onClose: () => void; onShowCity?: (key: string) => void }) {
+  const maxCompany = Math.max(1, ...city.companies.map((c) => c.alumni));
+  const classes = classesLine(city);
+  return (
+    <section
+      aria-labelledby="globe-city-name"
+      aria-live="polite"
+      data-globe-city={city.key}
+      className="globe-city w-full border border-separator bg-background/95 p-5 shadow-[0_18px_40px_-24px_hsl(var(--accent)/0.55)] backdrop-blur-sm sm:w-[20rem]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-body text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Our alumni in</p>
+          <h3 id="globe-city-name" className="mt-1 font-serif text-2xl leading-tight text-accent">{city.name}</h3>
+          {city.country && <p className="font-body text-xs text-muted-foreground">{city.country}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close the figures" className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center text-muted-foreground hover:text-accent">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="mt-4 font-serif text-3xl leading-none text-foreground">
+        {city.alumni} <span className="font-body text-base text-muted-foreground">{city.alumni === 1 ? "alumnus" : "alumni"}</span>
+      </p>
+      {classes && <p className="mt-1.5 font-body text-xs text-muted-foreground">{classes}</p>}
+      {city.companies.length > 0 && (
+        <div className="mt-5">
+          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">Where most of them work</p>
+          <ul className="mt-2 space-y-1.5">
+            {city.companies.map((c) => (
+              <li key={c.name} className="font-body text-sm">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-foreground">{c.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{c.alumni}</span>
+                </span>
+                <span className="mt-1 block h-[3px] bg-accent/10" aria-hidden="true">
+                  <span className="block h-full bg-accent/70" style={{ width: `${Math.round((c.alumni / maxCompany) * 100)}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {city.areas.length > 0 && (
+        <div className="mt-5">
+          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">Their fields</p>
+          <ul className="mt-2 space-y-1">
+            {city.areas.map((a) => (
+              <li key={a.key} className="flex items-baseline justify-between gap-3 font-body text-sm">
+                <span className="min-w-0 truncate text-foreground">{alumniCareerLabel(a.key)}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{a.alumni}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {onShowCity && (
+        <button type="button" onClick={() => onShowCity(city.key)} className="mt-5 font-body text-sm text-accent underline underline-offset-4 hover:no-underline">
+          See them in the list below
+        </button>
+      )}
+    </section>
+  );
+}
+
 /* ---- React component ------------------------------------------------------ */
-export default function AlumniGlobe() {
+export default function AlumniGlobe({ onShowCity }: { onShowCity?: (cityKey: string) => void } = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<any>(null);
+  const [cities, setCities] = useState<GlobeCity[] | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const byName = useMemo(() => {
+    const m = new Map<string, GlobeCity>();
+    for (const c of cities ?? []) if (!m.has(c.name)) m.set(c.name, c);
+    return m;
+  }, [cities]);
+  // One panel at a time: over the globe from 640px, under it on a phone.
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const pickRef = useRef<(name: string) => void>(() => {});
+  pickRef.current = (name: string) => setPicked((cur) => (cur === name ? null : name));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -545,15 +697,32 @@ export default function AlumniGlobe() {
     let disposed = false;
     // Built first, geography added when it lands: a failed atlas download
     // now costs the land masses, not the whole globe.
-    const api = createGlobe(canvas, THEME, null);
+    const api = createGlobe(canvas, THEME, null, { onPick: (name) => pickRef.current(name) });
     apiRef.current = api;
     // Desktop/tablet: default focus on Europe
     if (typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches) {
       api.flyToEurope();
     }
     loadWorld().then((w) => { if (!disposed) api.setWorld(w); }).catch(() => { /* the base globe stands */ });
+    // Step 120: the cities and their figures, from the directory.
+    loadCityStats().then((list) => {
+      if (disposed) return;
+      setCities(list);
+      const dest = globeDestinations(list);
+      if (dest.length) api.setCities(dest.map((c) => ({ name: c.name, coord: c.coord as [number, number] })));
+    }).catch(() => { /* the cities as of Step 120 stand */ });
     return () => { disposed = true; apiRef.current = null; api.destroy(); };
   }, []);
+
+  useEffect(() => { apiRef.current?.setSelected(picked); }, [picked]);
+
+  // The cities a reader can open: Milan, then those drawn on the globe.
+  const openable = useMemo(() => {
+    if (!cities) return [] as GlobeCity[];
+    const milan = cities.find((c) => c.key === ORIGIN_CITY);
+    return [...(milan ? [milan] : []), ...globeDestinations(cities)];
+  }, [cities]);
+  const pickedCity = picked ? byName.get(picked) ?? null : null;
 
   const zoomButtons = (
     <>
@@ -590,15 +759,10 @@ export default function AlumniGlobe() {
     // THE SITE'S RHYTHM, NOT A MARGIN OF ITS OWN. This is the first of
     // four blocks stacked inside one section on /people/alumni, and it
     // owns the join into "Our Founders" because a block inside a section
-    // has only its own margin to give. The four used to sit 80, 96 and 96
-    // apart; they were brought onto the site's 128 and are now on its WIDE
-    // boundary, 160 on a phone and 256 from md up, which is what two
-    // adjacent sections come to elsewhere. Four subjects this distinct
-    // read better with a section's worth of air between them. See the
-    // note in Alumni.tsx.
+    // has only its own margin to give. See the note in Alumni.tsx.
     <div className="mb-section-wide-sm md:mb-section-wide">
       <div className="relative w-full" style={{ height: "clamp(360px, 46vw, 560px)" }}>
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full" aria-label="A globe of the cities where our alumni work. Press a city to see its figures." role="img" />
         {/* Desktop/tablet: overlay top-right (zoom only) */}
         <div className="absolute right-3.5 top-3.5 z-10 hidden flex-col gap-1.5 sm:flex">
           {zoomButtons}
@@ -608,7 +772,44 @@ export default function AlumniGlobe() {
           {zoomButtons}
           {europeButton}
         </div>
+        {/* Step 120: a city's figures, over the globe on a wider screen. */}
+        {pickedCity && wide && (
+          <div className="absolute left-3.5 top-3.5 z-10">
+            <CityPanel city={pickedCity} onClose={() => setPicked(null)} onShowCity={onShowCity} />
+          </div>
+        )}
       </div>
+      {/* On a phone, under the globe. */}
+      {pickedCity && !wide && (
+        <div className="mt-4">
+          <CityPanel city={pickedCity} onClose={() => setPicked(null)} onShowCity={onShowCity} />
+        </div>
+      )}
+      {/* Every city that can be opened, for the keyboard and for anyone who
+          would rather choose from a list. */}
+      {openable.length > 0 && (
+        <div className="mt-5 text-center" data-globe-cities>
+          <p className="font-body text-sm text-muted-foreground">Press a city on the globe, or choose one, to see where our alumni work there.</p>
+          <ul className="mt-3 flex flex-wrap justify-center gap-x-1 gap-y-1.5">
+            {openable.map((c) => (
+              <li key={c.key}>
+                <button
+                  type="button"
+                  aria-pressed={picked === c.name}
+                  onClick={() => {
+                    const next = picked === c.name ? null : c.name;
+                    setPicked(next);
+                    if (next && c.coord) apiRef.current?.flyTo(c.coord);
+                  }}
+                  className={`px-2 py-1 font-body text-sm transition-colors ${picked === c.name ? "bg-accent text-accent-foreground" : "text-accent hover:bg-accent/10"}`}
+                >
+                  {c.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -263,16 +263,21 @@ export const TOURS: Tour[] = [
   {
     id: 'people',
     title: 'People',
-    summary: 'The members register, every past semester, the network of the Society and the alumni.',
+    summary: 'The members register, the alumni, every past semester and the network of the Society.',
     kind: 'role',
     audience: 'members',
-    pages: ['people-members', 'people-rosters', 'people-network', 'people-alumni'],
+    pages: ['people-members', 'people-alumni', 'people-rosters', 'people-network'],
     steps: [
       onPage('people', 'people-members', {
         id: 'members',
         title: 'Members',
         body: 'The register of the current semester: every member and advisor, each with the one role that decides what they can open in the workspace. Add, edit, move to alumni or remove a member here; roles are assigned only by the President.',
         readBody: 'The register of the current semester: the members and advisors your role can see, with their role and division. Your role reads it; changing it is for the Board.',
+      }),
+      onPage('people', 'people-alumni', {
+        id: 'alumni',
+        title: 'Alumni',
+        body: 'The alumni directory: who they are, where they work and how to reach them.',
       }),
       onPage('people', 'people-rosters', {
         id: 'rosters',
@@ -283,11 +288,6 @@ export const TOURS: Tour[] = [
         id: 'network',
         title: 'Network',
         body: 'Everyone who is or was in the Society, tied to the people they wrote reports with, served on a Board with or shared a division with. The page shows who is well connected, as peers, and how each position moves semester by semester. It updates by itself twice a month.',
-      }),
-      onPage('people', 'people-alumni', {
-        id: 'alumni',
-        title: 'Alumni',
-        body: 'The alumni directory: who they are, where they work and how to reach them.',
       }),
     ],
   },

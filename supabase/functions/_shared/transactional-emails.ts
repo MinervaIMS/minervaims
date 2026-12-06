@@ -711,7 +711,8 @@ export const TRANSACTIONAL_TEMPLATES: TransactionalTemplate[] = [
       { button: ['Open the report page', '{{report_url}}'] },
       { small: `The page has the report, its authors and the link to share. Plan the posts in ${a(`${SITE}/workspace/social-media/editorial-calendar`, 'Social Media, Editorial Calendar')}, in the Workspace.` },
     ],
-    signature: [BOARD],
+    // Step 120: signed by the Operations Team, as the President asked.
+    signature: [OPERATIONS],
   }),
 
   // To the member who uploaded a report, once it is published.
@@ -725,7 +726,8 @@ export const TRANSACTIONAL_TEMPLATES: TransactionalTemplate[] = [
       { small: 'Media &amp; Communication will cover it on Instagram and LinkedIn in the next few days.' },
     ],
     signoff: 'Warm regards,',
-    signature: [BOARD],
+    // Step 120: signed by the Operations Team, as the President asked.
+    signature: [OPERATIONS],
   }),
 ];
 

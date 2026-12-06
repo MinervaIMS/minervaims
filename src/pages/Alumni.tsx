@@ -22,13 +22,26 @@ import {
 } from "@/components/ui/pagination";
 import { NumbersSection } from '@/components/numbers/NumbersSection';
 import { alumniCareerLabel, isAlumniCareerKey } from '@/lib/alumni-careers';
+import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAccess } from '@/hooks/useAccess';
+import { workspacePath } from '@/lib/workspace-nav';
 
 // =====================================================================
 // Public alumni page. The full directory is a privilege of the workspace
 // (active members and alumni with an account): this page receives ONLY
-// the first 100 alumni from the public_alumni_directory RPC, while the
-// three filters draw their options from the ENTIRE base and report how
-// many people match overall, even when the matches are not shown here.
+// the 50 most recent alumni from the public_alumni_directory RPC (100
+// until Step 120), while the three filters draw their options from the
+// ENTIRE base and report how many people match overall, even when the
+// matches are not shown here.
+//
+// STEP 120: THE WAY TO THE WHOLE DIRECTORY CANNOT BE MISSED. Members said
+// they had not realised that signing in to the Workspace opens the whole
+// alumni network, so the page says so in the Society's colour where the
+// list begins, again where it ends, and beside any count of people the
+// page cannot show: sign in (and come back to the Workspace's Alumni), or,
+// as an alumnus without an account, ask for one.
 // =====================================================================
 
 interface AlumniRecord {
@@ -57,7 +70,74 @@ interface DirectoryPayload {
 const ALUMNI_PER_PAGE = 25;
 const CONTACT = 'as.minerva@unibocconi.it';
 
+/** Step 120: how many alumni the public page shows (public_alumni_directory). */
+const PUBLIC_ALUMNI_SHOWN = 50;
+
+/** The workspace's alumni directory, where signing in leads. */
+const WORKSPACE_ALUMNI = workspacePath('people', 'people-alumni');
+
+/**
+ * STEP 120: THE WHOLE NETWORK IS ONE SIGN-IN AWAY, said where nobody can
+ * miss it. In the Society's colour, with the action itself: sign in (and
+ * land on the Workspace's Alumni page), or open it when already signed in;
+ * and, for an alumnus without an account, how to ask for one.
+ */
+function AlumniAccessCallout({ compact = false }: { compact?: boolean }) {
+  const { user } = useAuth();
+  // Signed in: the directory if the reader's role opens it (members, and
+  // since Step 120 alumni accounts); otherwise how to ask for access, never
+  // a link to a page their role does not open.
+  const { canView } = useAccess();
+  const opens = !!user && canView('people-alumni');
+  const subject = encodeURIComponent('Access to the alumni network in the Minerva Workspace');
+  const askFor = `mailto:${CONTACT}?subject=${subject}`;
+  return (
+    <aside
+      aria-labelledby={compact ? 'alumni-access-foot' : 'alumni-access'}
+      className={`bg-accent text-accent-foreground ${compact ? 'px-6 py-6 md:px-8' : 'px-6 py-7 md:px-10 md:py-9'}`}
+      data-alumni-access={compact ? 'foot' : 'head'}
+    >
+      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="flex items-start gap-4">
+          <span className="mt-1 hidden h-11 w-11 shrink-0 items-center justify-center border border-accent-foreground/40 sm:flex" aria-hidden="true">
+            <Lock className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 id={compact ? 'alumni-access-foot' : 'alumni-access'} className={`font-serif ${compact ? 'text-xl' : 'text-2xl md:text-[1.75rem]'} leading-tight`}>
+              The full alumni network is in the Minerva Workspace
+            </h3>
+            <p className="mt-2 max-w-2xl font-body text-[15px] leading-relaxed text-accent-foreground/85">
+              This page shows the {PUBLIC_ALUMNI_SHOWN} most recent alumni. Members, and alumni on request, see the whole
+              directory, with every career and LinkedIn profile, as soon as they sign in.
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center md:flex-col md:items-stretch lg:flex-row lg:items-center">
+          {opens ? (
+            <Link to={WORKSPACE_ALUMNI} className="alumni-access__cta" data-alumni-access-cta>Open the alumni network</Link>
+          ) : user ? (
+            <a href={askFor} className="alumni-access__cta" data-alumni-access-cta>Ask for access</a>
+          ) : (
+            <Link to="/auth" state={{ from: WORKSPACE_ALUMNI }} className="alumni-access__cta" data-alumni-access-cta>Sign in to the Workspace</Link>
+          )}
+          {!opens && !user && (
+            <a href={askFor} className="font-body text-sm text-accent-foreground underline underline-offset-4 hover:text-accent-foreground/80">
+              Alumnus without access? Ask for it
+            </a>
+          )}
+        </div>
+      </div>
+      {compact && (
+        <p className="mt-4 font-body text-xs leading-relaxed text-accent-foreground/75">
+          To ask for access, write to {CONTACT} with your name, surname, email, year of graduation and the role you held in the Society.
+        </p>
+      )}
+    </aside>
+  );
+}
+
 const Alumni = () => {
+  const { user } = useAuth();
   const [directory, setDirectory] = useState<DirectoryPayload | null>(null);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const [companyFilter, setCompanyFilter] = useState<string>('all');
@@ -125,6 +205,17 @@ const Alumni = () => {
   }, [isDataLoading, imagesLoaded]);
 
   const filtersActive = companyFilter !== 'all' || cityFilter !== 'all' || careerFilter !== 'all';
+
+  // Step 120: from the globe, the list of one city (the other filters let go).
+  const showCity = (cityKey: string) => {
+    const options = directory?.cities ?? [];
+    if (!options.includes(cityKey)) return;
+    setCareerFilter('all');
+    setCompanyFilter('all');
+    setCityFilter(cityKey);
+    setCurrentPage(1);
+    window.requestAnimationFrame(() => document.getElementById('alumni-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   // The base-wide match count for the current filters comes from the server,
   // because most matching alumni may live beyond the visible 100.
@@ -271,7 +362,9 @@ const Alumni = () => {
           page reads 128 in, 128 between every block, and 128 out.
           ================================================================= */}
       <div className="container py-section-sm md:py-section">
-        <AlumniGlobe />
+        {/* Step 120: a city pressed on the globe opens its figures, and
+            "See them in the list below" filters the list to that city. */}
+        <AlumniGlobe onShowCity={showCity} />
 
         {/* Our Founders. The 2017 founding milestone on /about links straight here. */}
         <div id="founders" className="mb-section-wide-sm md:mb-section-wide scroll-mt-28">
@@ -330,9 +423,14 @@ const Alumni = () => {
             The site's standard section heading: serif, accent, hairline
             under it. No descriptive copy - the list underneath is the
             description. */}
-        <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
+        <h2 id="alumni-list" className="scroll-mt-28 font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
           Alumni List
         </h2>
+
+        {/* Step 120: the whole network, one sign-in away, where the list begins. */}
+        <div className="mb-8">
+          <AlumniAccessCallout />
+        </div>
 
         {/* Filters: options span the ENTIRE alumni base; no labels, body font,
             flat corners, and the bar scrolls with the page (not sticky). */}
@@ -392,7 +490,7 @@ const Alumni = () => {
             {filtersActive && totalMatches != null ? (
               <>
                 {totalMatches} {totalMatches === 1 ? 'person' : 'people'} found across the alumni community
-                {hiddenMatches > 0 && <>, of which {filteredAlumni.length} shown here. Full access is restricted to active members and alumni.</>}
+                {hiddenMatches > 0 && <>, of which {filteredAlumni.length} shown here. Full access is restricted to active members and alumni: <Link to={user ? WORKSPACE_ALUMNI : '/auth'} state={user ? undefined : { from: WORKSPACE_ALUMNI }} className="text-accent underline underline-offset-4">{user ? 'see them all in the Workspace' : 'sign in to see them all'}</Link>.</>}
                 {hiddenMatches === 0 && <>.</>}
               </>
             ) : (
@@ -541,15 +639,10 @@ const Alumni = () => {
           </Pagination>
         )}
 
-        {/* Access note: the directory continues in the workspace. */}
-        <div className="mt-10 md:mt-16 border border-separator bg-muted/40 px-6 py-5">
-          <p className="font-body text-sm text-muted-foreground leading-relaxed">
-            This page shows the first 100 alumni of the directory. Full access to the entire alumni
-            community is reserved for active members and alumni through the Minerva Workspace.
-            If you are an alumnus without access, contact{' '}
-            <a href={`mailto:${CONTACT}`} className="text-accent underline">{CONTACT}</a>{' '}
-            providing your name, surname, email, year of graduation and the role you held in the society.
-          </p>
+        {/* Access note: the directory continues in the workspace (Step 120:
+            in the Society's colour, with the way in). */}
+        <div className="mt-10 md:mt-16">
+          <AlumniAccessCallout compact />
         </div>
       </div>
 

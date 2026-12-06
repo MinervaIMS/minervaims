@@ -17,6 +17,12 @@ export const FIT_MOST_QUESTIONS = 7;
 
 /** The card's title once the result is shown (Step 119). */
 export const FIT_RESULT_TITLE = 'What division in Minerva suits you best?';
+/**
+ * The question the test opens on, and keeps at the head of each question
+ * (Step 120: the President's choice, in place of "Division Fit", a name a
+ * visitor could misread).
+ */
+export const FIT_INTRO_TITLE = 'What’s your Minerva division?';
 
 export type FitAt = 'year' | FitQuestion['key'];
 

@@ -65,7 +65,8 @@ test('Option A: the menus, with Technical and Phone Interviews, Invites in Setti
   assert.deepEqual(menu('reports'), ['Report Archive', 'Templates & Repositories', 'Fund Performances']);
   assert.deepEqual(menu('applications'), ['Candidates Screening', 'Technical Interviews', 'Phone Interviews', 'Offers', 'Application Setup', 'Applicant Preview']);
   assert.deepEqual(menu('events'), ['My Events', 'Registration Forms', 'Attendance', 'Event Archive', 'Association On Display']);
-  assert.deepEqual(menu('people'), ['Members', 'Time Machine', 'Network', 'Alumni']);
+  // Step 120: Members, Alumni, Time Machine, Network.
+  assert.deepEqual(menu('people'), ['Members', 'Alumni', 'Time Machine', 'Network']);
   assert.deepEqual(menu('website'), ['Pages', 'Division Pages', 'Readings', 'Testimonials', 'Partnerships', 'History', 'FAQs']);
   assert.deepEqual(menu('settings'), ['Users', 'Invites', 'Role Permissions', 'Activity Log', 'Emails', 'Certificates', 'Declarations']);
   // The two pages reached from a button stay pages: their address, their permission, their case.
@@ -377,7 +378,8 @@ test('Membership: scratch cards, the certificate beside the fee, Your publicatio
   assert.match(read('src/lib/partnerships-api.ts'), /\.rpc\('reveal_member_benefit', \{ p_partner_id: partnerId \}\)/);
   const page = read('src/components/admin/profile/MembershipPage.tsx');
   assert.match(page, /data-fee-certificate-row/);
-  assert.match(page, /<div className="peer min-w-0 empty:hidden xl:flex-1"><MyFeeSection \/><\/div>/, 'with no fee the certificate takes the row');
+  // Step 120: the two share the row evenly (basis 0, one flex each).
+  assert.match(page, /<div className="min-w-0 empty:hidden xl:flex-1 xl:basis-0"><MyFeeSection \/><\/div>/, 'with no fee the certificate takes the row');
   assert.ok(page.indexOf('data-fee-certificate-row') < page.indexOf('<MemberBenefits />'), 'on a phone the certificate comes before the codes');
   assert.match(page, /title="Your publications"/);
   assert.doesNotMatch(page, /title="Your projects"/);

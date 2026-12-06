@@ -163,14 +163,19 @@ export function ProblemList({
   }, [selectedId]);
   const filtered = isFiltered(filters);
 
-  // A plain frame, without a title of its own (Step 113): the bar above
-  // already says how many questions there are and how many match, and the
-  // card's title took the height of two questions.
+  // A plain frame (Step 113: no card header taking the height of two
+  // questions). Step 120: the trainer's list, every question a numbered
+  // row, the number's circle telling where you stand with it, the one on
+  // screen lit in the Society's colour.
   return (
     <section
       aria-label={filtered ? `Questions, ${problems.length} of ${total} match` : `Questions, ${total}`}
-      className="flex w-full min-w-0 flex-col rounded-xl border border-separator bg-background px-3 py-2 lg:h-full lg:min-h-0"
+      className="flex w-full min-w-0 flex-col rounded-2xl border border-separator bg-background px-3 py-3 lg:h-full lg:min-h-0"
     >
+      <div className="mb-2 flex items-baseline justify-between gap-3 px-1.5">
+        <h2 className="font-serif text-lg text-accent">Questions</h2>
+        <span className="font-body text-xs tabular-nums text-muted-foreground">{filtered ? `${problems.length} of ${total}` : total}</span>
+      </div>
       <div className="min-h-0 flex-1 lg:ws-card-scroll lg:-mr-2 lg:pr-2" data-question-list>
         {problems.length === 0 ? (
           <div className="px-1 py-8 text-center font-body">
@@ -178,24 +183,32 @@ export function ProblemList({
             <p className="mt-1 text-sm text-muted-foreground">{vocab.emptyHint}</p>
           </div>
         ) : (
-          <ul aria-label="Questions" className="divide-y divide-separator">
-            {problems.map((p) => {
+          <ul aria-label="Questions" className="space-y-1.5">
+            {problems.map((p, i) => {
               const pr = progress[p.id];
               const on = p.id === selectedId;
+              const ring = pr?.status === 'solved'
+                ? 'border-emerald-600 bg-emerald-600 text-white'
+                : pr?.status === 'needed_help'
+                  ? 'border-amber-500 bg-amber-50 text-amber-800'
+                  : on ? 'border-accent text-accent' : 'border-separator text-muted-foreground';
               return (
                 <li key={p.id}>
                   <button
                     ref={(el) => { if (el) rows.current.set(p.id, el); else rows.current.delete(p.id); }}
                     type="button" data-ro onClick={() => onSelect(p.id)} aria-current={on ? 'true' : undefined}
-                    className={`flex w-full items-start gap-2.5 px-2 py-2 text-left transition-colors ${on ? 'bg-accent/[0.07]' : 'hover:bg-accent/[0.04]'}`}
+                    className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${on ? 'border-accent bg-accent/[0.05] shadow-[inset_3px_0_0_hsl(var(--accent))]' : 'border-transparent hover:border-separator hover:bg-muted/40'}`}
                   >
-                    <span className="mt-0.5 shrink-0"><StatusIcon pr={pr} vocab={vocab} /></span>
+                    <span className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-body text-[11px] tabular-nums ${ring}`}>
+                      <span className="sr-only">{pr?.status === 'solved' ? vocab.solved : pr?.status === 'needed_help' ? vocab.needed : vocab.notDone}: </span>
+                      <span aria-hidden="true">{i + 1}</span>
+                    </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block ${vocab.twoLines ? 'line-clamp-2' : 'truncate'} font-body text-[15px] leading-snug ${on ? 'text-accent' : 'text-foreground'}`}>{p.title}</span>
+                      <span className={`block ${vocab.twoLines ? 'line-clamp-2' : 'truncate'} font-body text-[15px] font-medium leading-snug ${on ? 'text-accent' : 'text-foreground'}`}>{p.title}</span>
                       <span className="block truncate font-body text-[12px] leading-snug text-muted-foreground">{vocab.meta(p)}</span>
                     </span>
-                    {pr?.flagged && <Flag aria-label={vocab.flagged} className="mt-1 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-600" />}
-                    {p.hidden && <EyeOff aria-label="Hidden from members" className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                    {pr?.flagged && <Flag aria-label={vocab.flagged} className="mt-1.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-600" />}
+                    {p.hidden && <EyeOff aria-label="Hidden from members" className="mt-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
                   </button>
                 </li>
               );

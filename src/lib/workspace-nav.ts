@@ -186,10 +186,11 @@ export const NAV: NavSection[] = [
   {
     key: 'people', slug: 'people', label: 'People', Icon: UsersIcon,
     subItems: [
+      // Step 120: Members, Alumni, Time Machine, Network, as the President asked.
       { key: 'people-members', slug: 'members', label: 'Members', allowed: (p) => p.can('people-members') },
+      { key: 'people-alumni', slug: 'alumni', label: 'Alumni', allowed: (p) => p.can('people-alumni') },
       { key: 'people-rosters', slug: 'time-machine', label: 'Time Machine', allowed: (p) => p.can('people-rosters') },
       { key: 'people-network', slug: 'network', label: 'Network', allowed: (p) => p.can('people-network') },
-      { key: 'people-alumni', slug: 'alumni', label: 'Alumni', allowed: (p) => p.can('people-alumni') },
       // Step 116: Invites moved to Settings, beside Users (MOVED_PAGES).
     ],
   },

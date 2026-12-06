@@ -2220,7 +2220,6 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 @keyframes tm-digit-in { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
 .tm-arrival { animation: tm-arrival 0.5s ease-out both; }
 @keyframes tm-arrival { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.tm-rail { scrollbar-width: thin; }
 @media (prefers-reduced-motion: reduce) {
   .tm-console, .tm-lower, .tm-landing, .tm-flash, .tm-digit-in, .tm-arrival, .tm-travel, .tm-veil { animation: none !important; transition: none !important; }
   .tm-dial, .tm-arc { filter: none !important; }
@@ -2341,7 +2340,7 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
    with transform on its own layers, slow and dark; nothing moves under
    reduced motion (no pause button since Step 119, as asked).
    ===================================================================== */
-.fitbg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; }
+.fitbg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: #000; }
 .fitbg > span { position: absolute; display: block; will-change: transform; }
 
 @keyframes fitbg-drift-a { to { transform: translate3d(16vw, 10vh, 0) scale(1.12); } }
@@ -2392,7 +2391,9 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
    THE LION ON EVERY PAGE (Step 118, FitLauncher.tsx): the Division Fit
    test one tap away. The workspace help button's purple halo and shadow,
    without its white rim; since Step 119 the button and its shadow are a
-   third larger. It opens into one line by uncovering a pill behind it
+   third larger, and since Step 120 a quarter smaller on a phone (57px)
+   and a tenth larger on a computer (90px), with the shadow of a phone and
+   a tablet ending before Safari's bar. It opens into one line by uncovering a pill behind it
    and closes the same way. Under the header (50), the phone menu (60) and
    the search (80).
 
@@ -2407,12 +2408,23 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
    size smaller.
    ===================================================================== */
 @keyframes fit-lion-ignite {
-  0%   { box-shadow: 0 0 0 0 hsl(var(--accent) / 0), 0 14.6px 41.2px hsl(var(--accent) / 0), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
-  60%  { box-shadow: 0 0 0 20.5px hsl(var(--accent) / 0.18), 0 14.6px 41.2px hsl(var(--accent) / 0.35), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
-  100% { box-shadow: 0 0 0 8.8px hsl(var(--accent) / 0.10), 0 14.6px 41.2px hsl(var(--accent) / 0.30), 0 5.85px 20.5px hsl(0 0% 0% / 0.28); }
+  0%   { box-shadow: 0 0 0 0 hsl(var(--accent) / 0), 0 16px 45.3px hsl(var(--accent) / 0), 0 6.4px 22.5px hsl(0 0% 0% / 0.28); }
+  60%  { box-shadow: 0 0 0 22.5px hsl(var(--accent) / 0.18), 0 16px 45.3px hsl(var(--accent) / 0.35), 0 6.4px 22.5px hsl(0 0% 0% / 0.28); }
+  100% { box-shadow: 0 0 0 9.7px hsl(var(--accent) / 0.10), 0 16px 45.3px hsl(var(--accent) / 0.30), 0 6.4px 22.5px hsl(0 0% 0% / 0.28); }
+}
+/* STEP 120: A QUARTER SMALLER ON A PHONE, A TENTH LARGER ON A COMPUTER, AND
+   A SHADOW THAT ENDS BEFORE SAFARI'S BAR. Below 1024px the halo, the shadow
+   and the first glow all end within the 1.25rem under the button: Safari
+   cuts whatever is drawn below where its own bar begins (the rule the
+   workspace's dock and help button follow), which is how the lion's shadow
+   looked sliced off on a phone. The computer keeps the full shadow. */
+@keyframes fit-lion-ignite-touch {
+  0%   { box-shadow: 0 0 0 0 hsl(var(--accent) / 0), 0 6px 14px -4px hsl(var(--accent) / 0), 0 2px 6px hsl(0 0% 0% / 0.24); }
+  60%  { box-shadow: 0 0 0 12px hsl(var(--accent) / 0.16), 0 6px 14px -4px hsl(var(--accent) / 0.4), 0 2px 6px hsl(0 0% 0% / 0.24); }
+  100% { box-shadow: 0 0 0 6px hsl(var(--accent) / 0.10), 0 6px 14px -4px hsl(var(--accent) / 0.36), 0 2px 6px hsl(0 0% 0% / 0.24); }
 }
 .fit-launcher {
-  --lion: 4.75rem;
+  --lion: 3.5625rem;
   --lion-r: calc(var(--lion) / 2 - 0.5px);
   position: fixed;
   right: calc(1.25rem + env(safe-area-inset-right));
@@ -2435,22 +2447,22 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
   height: 100%;
   border-radius: 9999px;
   box-shadow:
-    0 0 0 8.8px hsl(var(--accent) / 0.10),
-    0 14.6px 41.2px hsl(var(--accent) / 0.30),
-    0 5.85px 20.5px hsl(0 0% 0% / 0.28);
+    0 0 0 6px hsl(var(--accent) / 0.10),
+    0 6px 14px -4px hsl(var(--accent) / 0.36),
+    0 2px 6px hsl(0 0% 0% / 0.24);
   transition: transform 0.2s ease;
 }
-.fit-launcher__lion.is-lit { animation: fit-lion-ignite 0.9s ease-out both; }
+.fit-launcher__lion.is-lit { animation: fit-lion-ignite-touch 0.9s ease-out both; }
 @media (hover: hover) { .fit-launcher:hover .fit-launcher__lion { transform: scale(1.05); } }
 .fit-launcher:focus-visible { outline: none; }
 .fit-launcher:focus-visible .fit-launcher__lion { outline: 2px solid hsl(var(--accent)); outline-offset: 4px; }
-.fit-launcher__shade { position: absolute; right: 0; top: 0; bottom: 0; pointer-events: none; filter: drop-shadow(0 12px 26px hsl(var(--accent) / 0.35)); }
+.fit-launcher__shade { position: absolute; right: 0; top: 0; bottom: 0; pointer-events: none; filter: drop-shadow(0 4px 8px hsl(var(--accent) / 0.30)); }
 .fit-launcher__pill {
   display: flex;
   align-items: center;
   height: 100%;
   max-width: calc(100vw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
-  padding: 0 calc(var(--lion) + 1.1rem) 0 1.6rem;
+  padding: 0 calc(var(--lion) + 0.75rem) 0 1.1rem;
   border-radius: var(--lion-r);
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));
@@ -2467,22 +2479,32 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 }
 .fit-launcher__text {
   font-family: 'EB Garamond', 'Times New Roman', Times, Georgia, serif;
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
   opacity: 0;
   transform: translate3d(10px, 0, 0);
   transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .fit-launcher.is-open .fit-launcher__text { opacity: 1; transform: none; transition-delay: 0.14s; }
-@media (max-width: 639px) {
-  .fit-launcher__pill { padding-left: 1.25rem; padding-right: calc(var(--lion) + 0.8rem); }
-  .fit-launcher__text { font-size: 1.0625rem; }
-}
 @media (max-width: 389px) {
   .fit-launcher__text { font-size: 1rem; }
 }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .fit-launcher { --lion: 4.75rem; }
+  .fit-launcher__pill { padding: 0 calc(var(--lion) + 1rem) 0 1.4rem; }
+  .fit-launcher__text { font-size: 1.1875rem; }
+}
 @media (min-width: 1024px) {
-  .fit-launcher { --lion: 5.125rem; right: 2rem; bottom: 2rem; }
-  .fit-launcher__text { font-size: 1.3125rem; }
+  .fit-launcher { --lion: 5.6375rem; right: 2rem; bottom: 2rem; }
+  .fit-launcher__lion {
+    box-shadow:
+      0 0 0 9.7px hsl(var(--accent) / 0.10),
+      0 16px 45.3px hsl(var(--accent) / 0.30),
+      0 6.4px 22.5px hsl(0 0% 0% / 0.28);
+  }
+  .fit-launcher__lion.is-lit { animation-name: fit-lion-ignite; }
+  .fit-launcher__shade { filter: drop-shadow(0 12px 26px hsl(var(--accent) / 0.35)); }
+  .fit-launcher__pill { padding: 0 calc(var(--lion) + 1.2rem) 0 1.75rem; }
+  .fit-launcher__text { font-size: 1.4375rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fit-launcher, .fit-launcher__pill, .fit-launcher__text, .fit-launcher__lion { transition: none !important; }
@@ -2531,22 +2553,36 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 @keyframes mpack-card-shine { from { transform: translate3d(-160%, 0, 0) skewX(-20deg); } to { transform: translate3d(260%, 0, 0) skewX(-20deg); } }
 @keyframes mpack-up { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
 
-/* The sealed pack in the tile: the Society's colour, no border. */
-.mpack-tile { background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(252 68% 24%) 100%); transition: transform 180ms ease; }
+/* The sealed pack in the tile: the Society's colour, no border. Step 120:
+   plainly a button with a code under it: the code as dots, a white
+   "Reveal code" button that lifts under the pointer, and a light passing
+   over the pack every few seconds (none under reduced motion). */
+.mpack-tile { background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(252 68% 24%) 100%); box-shadow: 0 6px 18px -10px hsl(var(--accent) / 0.7); cursor: pointer; transition: transform 180ms ease, box-shadow 180ms ease; }
 .mpack-tile:active { transform: scale(0.985); }
-@media (hover: hover) { .mpack-tile:hover { transform: translate3d(0, -1px, 0); } }
+@media (hover: hover) {
+  .mpack-tile:hover { transform: translate3d(0, -1px, 0); box-shadow: 0 10px 24px -10px hsl(var(--accent) / 0.8); }
+  .mpack-tile:hover .mpack-tile__cta { transform: translate3d(0, -1px, 0); box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.45); }
+}
+.mpack-tile__mask { letter-spacing: 0.22em; opacity: 0.9; }
+@media (min-width: 640px) { .mpack-tile__mask { letter-spacing: 0.32em; } }
+.mpack-tile__cta { box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.4); transition: transform 180ms ease, box-shadow 180ms ease; }
+.mpack-tile__sheen { position: absolute; top: -30%; bottom: -30%; left: 0; width: 30%; pointer-events: none; background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.16), transparent); transform: translate3d(-140%, 0, 0) skewX(-18deg); animation: mpack-tile-sheen 4.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite; }
+@keyframes mpack-tile-sheen { 0% { transform: translate3d(-140%, 0, 0) skewX(-18deg); } 30%, 100% { transform: translate3d(420%, 0, 0) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mpack-tile__sheen { animation: none; display: none; }
+}
 
 /* The stage: the whole screen, dark, the pack in the middle. */
 .mpack-stage { left: 0 !important; top: 0 !important; transform: none !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; display: flex !important; align-items: center; justify-content: center; border-radius: 0 !important; overflow: hidden; }
 .mpack-stage > button[class*='absolute'] { color: #fff; opacity: 0.8; }
 .mpack { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; padding: 1.5rem; background: radial-gradient(ellipse at 50% 45%, hsl(252 68% 16%) 0%, hsl(252 68% 7%) 60%, #000 100%); }
 .mpack__glow { position: absolute; left: 50%; top: 45%; width: 64vmin; height: 64vmin; margin: -32vmin 0 0 -32vmin; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, hsl(252 68% 50% / 0.5) 0%, hsl(252 68% 40% / 0) 66%); opacity: 0.3; }
-.mpack[data-phase='charge'] .mpack__glow { animation: mpack-glow 950ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='charge'] .mpack__glow { animation: mpack-glow 1140ms cubic-bezier(0.4, 0, 0.2, 1) both; }
 .mpack[data-phase='burst'] .mpack__glow, .mpack[data-phase='card'] .mpack__glow { opacity: 1; transform: scale(1.12); transition: opacity 400ms ease; }
 
 /* The pack: one colour, the full logo, two halves that part at the opening. */
-.mpack__pack { position: relative; width: min(58vw, 14rem); aspect-ratio: 3 / 4.2; animation: mpack-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); }
-.mpack[data-phase='charge'] .mpack__pack { animation: mpack-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both, mpack-lift 530ms cubic-bezier(0.45, 0, 0.55, 1) 420ms both; }
+.mpack__pack { position: relative; width: min(58vw, 14rem); aspect-ratio: 3 / 4.2; animation: mpack-in 580ms cubic-bezier(0.22, 1, 0.36, 1) both; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); }
+.mpack[data-phase='charge'] .mpack__pack { animation: mpack-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both, mpack-lift 640ms cubic-bezier(0.45, 0, 0.55, 1) 500ms both; }
 .mpack__half { position: absolute; left: 0; right: 0; overflow: hidden; }
 .mpack__half--top { top: 0; height: 50%; }
 .mpack__half--bottom { bottom: 0; height: 50%; }
@@ -2554,20 +2590,20 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 .mpack__half--top .mpack__face { top: 0; }
 .mpack__half--bottom .mpack__face { bottom: 0; }
 .mpack__logo { position: absolute; left: 50%; top: 50%; width: 72%; height: auto; transform: translate(-50%, -50%); opacity: 0.96; }
-.mpack[data-phase='burst'] .mpack__half--top { animation: mpack-top 380ms cubic-bezier(0.4, 0, 0.2, 1) both; }
-.mpack[data-phase='burst'] .mpack__half--bottom { animation: mpack-bottom 380ms cubic-bezier(0.4, 0, 0.2, 1) both; }
-.mpack[data-phase='burst'] .mpack__logo { opacity: 0; transition: opacity 160ms ease; }
+.mpack[data-phase='burst'] .mpack__half--top { animation: mpack-top 460ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='burst'] .mpack__half--bottom { animation: mpack-bottom 460ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.mpack[data-phase='burst'] .mpack__logo { opacity: 0; transition: opacity 200ms ease; }
 
 /* The flash. */
 .mpack__flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, #fff 0%, hsl(var(--accent-soft) / 0.7) 28%, transparent 66%); opacity: 0; }
-.mpack[data-phase='burst'] .mpack__flash { animation: mpack-flash 560ms ease-out both; }
+.mpack[data-phase='burst'] .mpack__flash { animation: mpack-flash 680ms ease-out both; }
 
 /* The card turns over with one shine across it; a soft glow, no border. */
-.mpack__card { position: relative; width: min(84vw, 22rem); animation: mpack-card 720ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mpack__card { position: relative; width: min(84vw, 22rem); animation: mpack-card 860ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .mpack__cardinner { position: relative; overflow: hidden; padding: 1.75rem 1.25rem 1.375rem; text-align: center; background: hsl(var(--background)); box-shadow: 0 0 70px hsl(252 68% 55% / 0.45), 0 30px 80px -20px rgba(0, 0, 0, 0.8); }
-.mpack__cardshine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, hsl(var(--accent-soft) / 0.4), transparent); animation: mpack-card-shine 1s cubic-bezier(0.4, 0, 0.2, 1) 500ms both; }
+.mpack__cardshine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, hsl(var(--accent-soft) / 0.4), transparent); animation: mpack-card-shine 1.2s cubic-bezier(0.4, 0, 0.2, 1) 600ms both; }
 .mpack__actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; min-height: 2.75rem; }
-.mpack[data-phase='card'] .mpack__actions { animation: mpack-up 400ms ease-out 520ms both; }
+.mpack[data-phase='card'] .mpack__actions { animation: mpack-up 480ms ease-out 620ms both; }
 @media (min-width: 1024px) {
   .mpack__pack { width: 17rem; }
   .mpack__card { width: 27rem; }
@@ -2576,4 +2612,199 @@ html[data-ws-dock] #mobile-ws-content .tm-root { --tm-pb: calc(1.5rem + var(--ws
 }
 @media (prefers-reduced-motion: reduce) {
   .mpack *, .mpack { animation: none !important; transition: none !important; }
+}
+
+/* =====================================================================
+   THE CARD PAGES' WALLPAPER STAYS STILL (Step 120, WallpaperLayer.tsx):
+   signing in and the other account pages, applying, an event
+   registration, a form and the Division Fit test. The picture behind the
+   card covers the whole screen and never moves; only the card (and the
+   header) scroll.
+
+   Everywhere the layer is fixed. On an iPhone or an iPad (html[data-ios],
+   set by index.html's head script) whose browser has scroll-driven
+   animations, it is instead a layer of the page moved down by exactly as
+   much as the page has scrolled, so it looks the same and still never
+   moves: Safari 26 paints its bars solid from anything fixed at the edges
+   of the screen, and only the page's own content shows through its glass
+   (a fixed wallpaper gave a black band behind the clock and behind the
+   tab bar). It reaches --wall-k above and below the screen so the bars
+   always have picture behind them, and its top fades into its own base
+   colour: the colour Safari shows behind the clock before the page moves
+   (the html background, set per route by RouteChrome).
+
+   ON THOSE PAGES THE HEADER SCROLLS WITH THE PAGE ON AN iPHONE (it stays
+   fixed elsewhere): a header fixed at the top is what Safari painted the
+   band behind the clock from. The card already passed over the header
+   while scrolling (z-[55] over 50), so the page reads the same. Nothing
+   is fixed at the foot of these pages either: the safety band over the
+   home indicator (body::after) stands down there, so the tab bar shows
+   the wallpaper.
+   ===================================================================== */
+.wall-clip { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.wall-pin { position: fixed; inset: 0; }
+@keyframes wall-pin {
+  from { transform: translate3d(0, calc(-1 * var(--wall-k)), 0); }
+  to { transform: translate3d(0, calc(100000px - var(--wall-k)), 0); }
+}
+@supports (animation-timeline: scroll()) {
+  html[data-ios] .wall-pin {
+    --wall-k: 5rem;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    height: calc(100lvh + 2 * var(--wall-k));
+    will-change: transform;
+    animation: wall-pin linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 100000px;
+  }
+  html[data-ios] .wall-pin::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: calc(var(--wall-k) + 3.5rem);
+    background: linear-gradient(var(--wall-base), transparent);
+    pointer-events: none;
+  }
+}
+html[data-ios] .site-header--card { position: absolute; }
+html[data-card-route] body::after { display: none; }
+
+/* THE WAY TO THE WHOLE ALUMNI NETWORK (Step 120, Alumni.tsx): a white
+   button on the Society's colour, square as the site's buttons are. */
+.alumni-access__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.875rem 1.75rem;
+  background: hsl(var(--background));
+  color: hsl(var(--accent));
+  border: 1px solid hsl(var(--background));
+  font-family: 'EB Garamond', 'Times New Roman', Times, Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.alumni-access__cta:hover { background: transparent; color: hsl(var(--accent-foreground)); }
+.alumni-access__cta:focus-visible { outline: 2px solid hsl(var(--accent-foreground)); outline-offset: 3px; }
+@media (hover: none) { .alumni-access__cta:hover { background: hsl(var(--background)); color: hsl(var(--accent)); } }
+
+/* =====================================================================
+   THE TRADERMATH BUTTON (Step 120, TradermathLauncher.tsx), on Career >
+   Brainteasers alone: Tradermath's mark on a white disc, just above the
+   help button and centred on it, in a glow of Tradermath's own colour
+   (#EF2F05, the one colour from outside the design system, as the
+   President asked, so it reads as a partner's). It rolls a line out to
+   its left now and then, uncovered with a clip of the disc's own radius
+   (never 9999px, which Safari draws square), and rolls it back. Under the
+   help button (70) and over the page.
+   ===================================================================== */
+.trm-launch {
+  --d: 3rem;
+  --r: calc(var(--d) / 2 - 0.5px);
+  position: fixed;
+  z-index: 69;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1.25rem + var(--ws-bar-h, 0rem) + env(safe-area-inset-bottom) + 3.75rem);
+  width: var(--d);
+  height: var(--d);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: trm-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+}
+html[data-ws-dock] .trm-launch {
+  --d: 3.25rem;
+  right: calc(1.25rem + env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem + 3.25rem + 0.75rem);
+}
+@media (min-width: 1024px) {
+  .trm-launch { --d: 3.75rem; right: 1.875rem; bottom: 6.4rem; }
+}
+.trm-launch__disc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 5px rgba(239, 47, 5, 0.10),
+    0 8px 22px -4px rgba(239, 47, 5, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.trm-launch__mark { width: 58%; height: 58%; object-fit: contain; }
+@media (hover: hover) {
+  .trm-launch:hover .trm-launch__disc { transform: scale(1.05); box-shadow: 0 0 0 6px rgba(239, 47, 5, 0.14), 0 10px 26px -4px rgba(239, 47, 5, 0.55), 0 2px 8px rgba(0, 0, 0, 0.18); }
+}
+.trm-launch:focus-visible { outline: none; }
+.trm-launch:focus-visible .trm-launch__disc { outline: 2px solid #EF2F05; outline-offset: 3px; }
+.trm-launch__pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 calc(var(--d) + 0.75rem) 0 1.1rem;
+  border-radius: var(--r);
+  background: #ffffff;
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 0 0 1px rgba(239, 47, 5, 0.22), 0 12px 30px -10px rgba(239, 47, 5, 0.5), 0 2px 8px rgba(0, 0, 0, 0.12);
+  -webkit-clip-path: inset(0 0 0 calc(100% - var(--d)) round var(--r));
+  clip-path: inset(0 0 0 calc(100% - var(--d)) round var(--r));
+  transition: clip-path 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), -webkit-clip-path 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.trm-launch.is-open .trm-launch__pill {
+  -webkit-clip-path: inset(0 0 0 0 round var(--r));
+  clip-path: inset(0 0 0 0 round var(--r));
+}
+.trm-launch__text {
+  width: max-content;
+  max-width: 12.5rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  opacity: 0;
+  transform: translate3d(10px, 0, 0);
+  transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.trm-launch.is-open .trm-launch__text { opacity: 1; transform: none; transition-delay: 0.16s; }
+@media (min-width: 1024px) {
+  .trm-launch__text { max-width: none; white-space: nowrap; font-size: 0.9375rem; }
+}
+@keyframes trm-in { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .trm-launch { animation: none; }
+  .trm-launch__pill, .trm-launch__text, .trm-launch__disc { transition: none !important; }
+}
+/* A partner's code, sought from elsewhere (Step 120: Brainteasers'
+   Tradermath button): its tile lit by a ring that breathes twice (the
+   ring drawn once, only its opacity moving). */
+.benefit-sought { position: relative; }
+.benefit-sought::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px hsl(var(--accent) / 0.7);
+  pointer-events: none;
+  animation: benefit-sought 1.4s ease-in-out 2 both;
+}
+@keyframes benefit-sought { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .benefit-sought::after { animation: none; opacity: 1; }
 }

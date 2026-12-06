@@ -1,11 +1,11 @@
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Flag, Loader2, Pencil, Shuffle } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Flag, Loader2, Pencil, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import type { Brainteaser, BtProgress, BtStatus } from '@/lib/brainteasers-api';
-import { CareerCard } from '../CareerCard';
 import { MathText } from './MathText';
 import { NO_FIRM_LABEL } from './model';
 import { NoteSection } from './NoteSection';
+import { TrainerCard } from './trainer';
 
 // =====================================================================
 // One question: read it, try it, then open the solution and say how it
@@ -16,6 +16,10 @@ import { NoteSection } from './NoteSection';
 // What the member records here is theirs alone: how it went (solved on
 // their own, or needed the solution), a "hard" flag to come back to, and
 // a note. Nobody else sees any of it.
+//
+// Step 120: drawn as the trainer's card (trainer.tsx): the type and the
+// firms above, where you are in the list as a thin bar, the title large,
+// and Back and Continue at the foot, on a computer and in a phone's sheet.
 // =====================================================================
 
 export function ProblemPanel({
@@ -46,32 +50,29 @@ export function ProblemPanel({
   if (!problem) {
     const empty = (
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center font-body">
-        <p className="font-serif text-xl text-foreground">Choose a question</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">Pick one from the list, or let the page choose one you have not done yet.</p>
-        <Button data-ro type="button" variant="outline" className="mt-4" onClick={onRandom} disabled={!count}><Shuffle className="h-4 w-4" />A random question</Button>
+        <p className="font-serif text-2xl text-foreground">Choose a question</p>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Pick one from the list, or let the page choose one you have not done yet.</p>
+        <Button data-ro type="button" className="mt-5" onClick={onRandom} disabled={!count}><Shuffle className="h-4 w-4" />A random question</Button>
       </div>
     );
-    return compact ? empty : <CareerCard title="Question" className="lg:h-full lg:min-h-0" bodyClassName="lg:min-h-0">{empty}</CareerCard>;
+    return compact ? empty : <section className="flex w-full min-w-0 flex-col rounded-2xl border border-separator bg-background p-6 lg:h-full lg:min-h-0" data-trainer-card>{empty}</section>;
   }
 
   const status = progress?.status ?? null;
   const flagged = !!progress?.flagged;
-  const meta = `${problem.field} · ${problem.firms.length ? problem.firms.join(', ') : NO_FIRM_LABEL}`;
+  const firms = problem.firms.length ? problem.firms.join(', ') : NO_FIRM_LABEL;
 
-  const nav = (
-    <div className="flex items-center gap-1">
+  const actions = (
+    <>
       <Button data-ro type="button" size="sm" variant={flagged ? 'outline' : 'ghost'} onClick={() => onFlag(!flagged)} aria-pressed={flagged}
         title={flagged ? 'Flagged as hard: press to unflag' : 'Flag as hard, to come back to it'}
-        className={flagged ? 'border-amber-500/60 text-amber-800' : ''}>
+        className={`h-8 px-2 ${flagged ? 'border-amber-500/60 text-amber-800' : ''}`}>
         <Flag className={`h-4 w-4 ${flagged ? 'fill-amber-500 text-amber-600' : ''}`} /><span className="hidden sm:inline">{flagged ? 'Flagged' : 'Flag as hard'}</span>
       </Button>
       {canManage && (
-        <Button data-ro type="button" size="sm" variant="ghost" onClick={onEdit} aria-label="Edit this question"><Pencil className="h-4 w-4" /></Button>
+        <Button data-ro type="button" size="sm" variant="ghost" className="h-8 px-2" onClick={onEdit} aria-label="Edit this question"><Pencil className="h-4 w-4" /></Button>
       )}
-      <Button data-ro type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={onPrev} disabled={index <= 0} aria-label="Previous question"><ChevronLeft className="h-4 w-4" /></Button>
-      <span className="min-w-[3.5rem] text-center font-body text-xs tabular-nums text-muted-foreground" aria-live="polite">{index >= 0 ? `${index + 1} / ${count}` : `- / ${count}`}</span>
-      <Button data-ro type="button" size="icon" variant="ghost" className="h-9 w-9" onClick={onNext} disabled={index < 0 || index >= count - 1} aria-label="Next question"><ChevronRight className="h-4 w-4" /></Button>
-    </div>
+    </>
   );
 
   const body = (
@@ -86,11 +87,11 @@ export function ProblemPanel({
       <section aria-labelledby="bt-solution" className="border-t border-separator pt-5">
         <h3 id="bt-solution" className="mb-3 flex items-center gap-2 font-body text-xs font-semibold uppercase tracking-wider text-accent">Solution <HelpDot page="career-brainteasers" topic="solutions" /></h3>
         {answer ? (
-          <div className="bt-protect bt-print-hide" onCopy={(e) => e.preventDefault()}>
+          <div className="bt-protect bt-print-hide rounded-xl border-l-4 border-accent bg-muted/40 px-4 py-3" onCopy={(e) => e.preventDefault()}>
             <MathText text={answer} />
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-separator px-4 py-5 text-center">
+          <div className="rounded-xl border border-dashed border-separator px-4 py-5 text-center">
             <p className="text-sm text-muted-foreground">Give it a real try first: work it out on paper, then compare.</p>
             <Button data-ro type="button" variant="outline" className="mt-3" onClick={onReveal} disabled={revealing}>
               {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Show the solution
@@ -125,18 +126,20 @@ export function ProblemPanel({
     </div>
   );
 
-  if (compact) {
-    return (
-      <div className="font-body">
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-separator pb-3">{nav}</div>
-        {body}
-      </div>
-    );
-  }
   return (
-    <CareerCard title={problem.title} subtitle={meta} action={nav} scroll className="lg:h-full">
+    <TrainerCard
+      eyebrow={problem.field}
+      meta={firms}
+      index={index}
+      count={count}
+      title={compact ? undefined : problem.title}
+      actions={actions}
+      onBack={onPrev}
+      onContinue={onNext}
+      compact={compact}
+    >
       {body}
-    </CareerCard>
+    </TrainerCard>
   );
 }
 

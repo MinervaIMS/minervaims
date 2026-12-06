@@ -333,7 +333,7 @@ test('nothing added carries an em dash', () => {
   ]) assert.ok(!read(f).includes('\u2014'), f);
   // The stylesheets carried em dashes in comments before Step 112: its own blocks carry none.
   const css = read('src/index.css');
-  for (const [from, to] of [['/* THE TIME MACHINE (Step 110)', '.tm-rail'], ['.ws-dock {', '.ws-shell-tall {']]) {
+  for (const [from, to] of [['/* THE TIME MACHINE (Step 110)', '@keyframes tm-arrival'], ['.ws-dock {', '.ws-shell-tall {']]) {
     const block = css.slice(css.indexOf(from), css.indexOf(to, css.indexOf(from)));
     assert.ok(block.length > 0 && !block.includes('\u2014'), from);
   }

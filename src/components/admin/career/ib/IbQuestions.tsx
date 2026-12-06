@@ -19,6 +19,7 @@ import { BookShelf } from '../BookShelf';
 import { Segmented } from '../gpa/shared';
 import { ListFilters, ProblemList } from '../brainteasers/ProblemList';
 import { ProgressView } from '../brainteasers/ProgressView';
+import { ProgressStrip, TrainerTabs } from '../brainteasers/trainer';
 import { EMPTY_FILTERS, filterProblems, firmFacets, pickRandom, typeFacets, type Filters } from '../brainteasers/model';
 import { BANK_INFO, IB_LIST_VOCAB, IB_PROGRESS_VOCAB, metaOf, shuffledOrder, sourceOf, toBtProgress, toListItem } from './ib-model';
 import { QuestionPanel } from './QuestionPanel';
@@ -387,9 +388,11 @@ export default function IbQuestions() {
             filters={filters} setFilters={setFilters} types={subjects} firms={sections} count={list.length} total={items.length}
             canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random} vocab={IB_LIST_VOCAB}
           />
-          <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
-            <ProblemList problems={list} total={items.length} progress={bt} selectedId={selected} onSelect={open} filters={filters} vocab={IB_LIST_VOCAB} />
+          {/* Step 120: the question large on the left, the numbered list
+              beside it on the right, as in the trainer (and Brainteasers). */}
+          <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
             {isDesktop && panel(false)}
+            <ProblemList problems={list} total={items.length} progress={bt} selectedId={selected} onSelect={open} filters={filters} vocab={IB_LIST_VOCAB} />
           </div>
         </div>
         <div className={viewClass('practice')}>
@@ -433,11 +436,16 @@ export default function IbQuestions() {
         />
       ) : undefined}
       toolbar={(
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        // Step 120: the trainer's head (brainteasers/trainer.tsx): one meter
+        // for the bank on screen, then the bank and the views as round tabs.
+        <div className="space-y-4">
+          {data && (
+            <ProgressStrip total={questions.length} solved={right} needed={answered - right} flagged={flagged} words={IB_PROGRESS_VOCAB} />
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <Segmented<IbBank> value={bank} onChange={(b) => { setBank(b); setSheetOpen(false); }} label="Question bank" nowrap className="w-full sm:w-auto sm:inline-flex" options={IB_BANKS} />
-            <Segmented<View>
-              value={view} onChange={setView} label="IB Questions view" nowrap className="w-full sm:w-auto sm:inline-flex"
+            <TrainerTabs<View>
+              value={view} onChange={setView} label="IB Questions view"
               options={[
                 { value: 'questions', label: 'Questions' },
                 { value: 'practice', label: 'Practice' },
@@ -445,13 +453,6 @@ export default function IbQuestions() {
               ]}
             />
           </div>
-          {data && (
-            <p className="font-body text-sm text-muted-foreground" aria-live="polite">
-              <span className="text-foreground tabular-nums">{answered}</span> of {questions.length} answered
-              {answered ? <> · <span className="tabular-nums">{right}</span> right</> : null}
-              {flagged ? <> · <span className="tabular-nums">{flagged}</span> flagged</> : null}
-            </p>
-          )}
         </div>
       )}
     >
@@ -463,7 +464,7 @@ export default function IbQuestions() {
             {current && (
               <SheetHeader className="mb-3 space-y-1 text-left">
                 <SheetTitle className="font-serif text-2xl font-normal leading-tight text-accent">{metaOf(current.subject, current.section)}</SheetTitle>
-                <SheetDescription className="text-xs uppercase tracking-wider">{sourceOf(current.bank, current.page)}</SheetDescription>
+                <SheetDescription className="sr-only">{sourceOf(current.bank, current.page)}</SheetDescription>
               </SheetHeader>
             )}
             {panel(true)}

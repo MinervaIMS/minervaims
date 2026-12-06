@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Seo } from '@/components/shared/Seo';
 import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
 import Beams from '@/components/shared/Beams';
+import { WallpaperLayer } from '@/components/shared/WallpaperLayer';
 
 // =====================================================================
 // Shell: the navy stage, the beams field and the white card.
@@ -49,18 +50,22 @@ export const EventCardShell = ({ children, title = 'Event Registration', descrip
       className="relative min-h-screen w-full flex items-start justify-center overflow-hidden px-4 pb-12 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))]"
       style={{ backgroundColor: '#05030F' }}
     >
-      <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden>
-        <Beams
-          beamWidth={8.4}
-          beamHeight={30}
-          beamNumber={38}
-          lightColor="#afa2d2"
-          speed={2}
-          noiseIntensity={0.6}
-          scale={0.2}
-          rotation={30}
-        />
-      </div>
+      {/* Step 120: the wallpaper stays still and fills the screen
+          (WallpaperLayer); only the card scrolls. */}
+      <WallpaperLayer base="#05030F">
+        <div className="absolute inset-0">
+          <Beams
+            beamWidth={8.4}
+            beamHeight={30}
+            beamNumber={38}
+            lightColor="#afa2d2"
+            speed={2}
+            noiseIntensity={0.6}
+            scale={0.2}
+            rotation={30}
+          />
+        </div>
+      </WallpaperLayer>
       {/* Flat white card per the Minerva Forms design. */}
       {/* z-[55]: over the navigation, under the overlay layer at z-[70].
           See the layer scale at the top of index.css. */}

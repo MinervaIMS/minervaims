@@ -11,18 +11,23 @@ import {
   type Brainteaser, type BrainteaserDraft, type BrainteasersData, type BtProgress, type BtStatus, type Greenbook,
 } from '@/lib/brainteasers-api';
 import { CareerPage } from '../CareerPage';
-import { Segmented } from '../gpa/shared';
 import { ListFilters, ProblemList } from './ProblemList';
 import { ProblemPanel } from './ProblemPanel';
-import { ProgressView } from './ProgressView';
+import { BRAINTEASER_PROGRESS_VOCAB, ProgressView } from './ProgressView';
+import { ProgressStrip, TrainerTabs } from './trainer';
 import { GreenbookView, greenbookActions, greenbookCopy } from './GreenbookView';
 import { BookShelf } from '../BookShelf';
 import { ProblemEditor } from './ProblemEditor';
+import { TradermathLauncher } from './TradermathLauncher';
 import { EMPTY_FILTERS, NO_FIRM_LABEL, filterProblems, firmFacets, pickRandom, typeFacets, type Filters } from './model';
 
 // =====================================================================
 // Career > Brainteasers: interview questions to train on.
 // ---------------------------------------------------------------------
+// Step 120: laid out as a study trainer (trainer.tsx): one meter for the
+// whole bank under the title, the views as round tabs, the question in a
+// large card with Back and Continue, the numbered list beside it.
+//
 // Two views, switched at the top, as in the GPA Converter:
 //
 //   Questions    the list with its filters (type, firm, where you stand,
@@ -251,6 +256,7 @@ export default function Brainteasers() {
 
   // Counted over the questions on the page, so one hidden since is not.
   const done = problems.filter((p) => progress[p.id]?.status).length;
+  const solved = problems.filter((p) => progress[p.id]?.status === 'solved').length;
   const flagged = problems.filter((p) => progress[p.id]?.flagged).length;
 
   const panel = (compact: boolean) => (
@@ -288,20 +294,19 @@ export default function Brainteasers() {
         />
       ) : undefined}
       toolbar={(
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <Segmented<View>
-            value={view} onChange={setView} label="Brainteasers view" nowrap className="w-full sm:w-auto sm:inline-flex"
+        // Step 120: the trainer's head: one meter for the whole bank, then
+        // the views as round tabs (trainer.tsx).
+        <div className="space-y-4">
+          {data && (
+            <ProgressStrip total={problems.length} solved={solved} needed={done - solved} flagged={flagged} words={BRAINTEASER_PROGRESS_VOCAB} />
+          )}
+          <TrainerTabs<View>
+            value={view} onChange={setView} label="Brainteasers view"
             options={[
               { value: 'questions', label: 'Questions' },
               { value: 'progress', label: 'My progress' },
             ]}
           />
-          {data && (
-            <p className="font-body text-sm text-muted-foreground" aria-live="polite">
-              <span className="text-foreground tabular-nums">{done}</span> of {problems.length} done
-              {flagged ? <> · <span className="tabular-nums">{flagged}</span> flagged</> : null}
-            </p>
-          )}
         </div>
       )}
     >
@@ -325,9 +330,11 @@ export default function Brainteasers() {
               filters={filters} setFilters={setFilters} types={types} firms={firms} count={list.length} total={problems.length}
               canManage={data.can_manage} onAdd={() => void startEdit(null)} onRandom={random}
             />
-            <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
-              <ProblemList problems={list} total={problems.length} progress={progress} selectedId={selected} onSelect={open} filters={filters} />
+            {/* Step 120: the question large on the left, the numbered list
+                beside it on the right, as in the trainer. */}
+            <div className="grid grid-cols-1 gap-4 lg:min-h-[26rem] lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
               {isDesktop && panel(false)}
+              <ProblemList problems={list} total={problems.length} progress={progress} selectedId={selected} onSelect={open} filters={filters} />
             </div>
           </div>
           <div className={viewClass('progress')}>
@@ -345,13 +352,16 @@ export default function Brainteasers() {
             {current && (
               <SheetHeader className="mb-3 space-y-1 text-left">
                 <SheetTitle className="font-serif text-2xl font-normal leading-tight text-accent">{current.title}</SheetTitle>
-                <SheetDescription className="text-xs uppercase tracking-wider">{current.field} · {current.firms.length ? current.firms.join(', ') : NO_FIRM_LABEL}</SheetDescription>
+                <SheetDescription className="sr-only">{current.field} · {current.firms.length ? current.firms.join(', ') : NO_FIRM_LABEL}</SheetDescription>
               </SheetHeader>
             )}
             {panel(true)}
           </SheetContent>
         </Sheet>
       )}
+
+      {/* Step 120: Tradermath's full bank, one press away, for members with its code. */}
+      <TradermathLauncher />
 
       <ProblemEditor
         open={editor.open} initial={editor.draft} saving={saving}
