@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
       .from('archive_files')
       .select('title, file_url, status')
       .eq('id', id)
+      .is('deleted_at', null)
       .maybeSingle();
 
     if (error || !file || file.status !== 'published' || !file.file_url) {

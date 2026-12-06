@@ -414,6 +414,13 @@
       "when": 1796544493097,
       "tag": "0058_step120_alumni_and_report_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796545674230,
+      "tag": "0059_security_role_checks_events_applications",
+      "breakpoints": true
     }
   ]
 }

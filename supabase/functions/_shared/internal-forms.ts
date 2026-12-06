@@ -174,7 +174,7 @@ export const itemCount = (answers: unknown) => 1 + moreItems(answers).length;
 export function firstItem(answers: unknown): Answers {
   const out: Answers = {};
   if (!answers || typeof answers !== 'object') return out;
-  for (const [k, v] of Object.entries(answers as Record<string, unknown>)) if (k !== MORE_KEY) out[k] = v as AnswerValue;
+  for (const [k, v] of Object.entries(answers as Record<string, unknown>)) if (k !== MORE_KEY && k !== '__proto__' && k !== 'constructor' && k !== 'prototype') out[k] = v as AnswerValue;
   return out;
 }
 /** An answer with these extra items (none: the key is left out). */

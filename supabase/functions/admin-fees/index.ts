@@ -212,6 +212,7 @@ Deno.serve(audited('admin-fees', async (req, audit) => {
       // Plain text only, kept short: these words go to every member by email.
       const pay = (v: unknown, max = 140) => (typeof v === 'string'
         ? v.replace(/[<>\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+      const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const paymentMethod = pay(body.payment_method);
       const accountHolder = pay(body.payment_account_holder);
       const iban = pay(body.payment_iban);
@@ -251,8 +252,8 @@ Deno.serve(audited('admin-fees', async (req, audit) => {
       // only when the person opening it confirmed the send in the dialog.
       let notified = 0;
       if (body.notify === true) {
-        const block = [paymentMethod, `Account holder: ${accountHolder}`, `IBAN: ${iban}`, `Reference: ${reference}`]
-          .concat(notes ? [notes] : []).join('<br />');
+        const block = [esc(paymentMethod), `Account holder: ${esc(accountHolder)}`, `IBAN: ${esc(iban)}`, `Reference: ${esc(reference)}`]
+          .concat(notes ? [esc(notes)] : []).join('<br />');
         const deadlineLabel = new Date(firstDeadline)
           .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         for (const m of members as any[]) {
