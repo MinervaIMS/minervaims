@@ -253,9 +253,11 @@ export default function ResourceManager({
     setBusy(busyKey);
     setZipProgress({ done: 0, total: files.length });
     try {
-      const signed = await Promise.all(files.map((f) => signResourceFile(session, f.path)));
+      // Each file's link is made just before it is fetched (Step 120b): a
+      // library link lasts one minute, and a large ZIP takes longer than
+      // that, so links made all at the start expired before their turn.
       const names = uniqueNames(files.map((f) => f.name));
-      const { blob, failed } = await zipFromUrls(names.map((n, i) => ({ name: n, url: signed[i] })), (done, total) => setZipProgress({ done, total }));
+      const { blob, failed } = await zipFromUrls(names.map((n, i) => ({ name: n, url: () => signResourceFile(session, files[i].path) })), (done, total) => setZipProgress({ done, total }));
       downloadBlob(blob, `${safeFileName(name)}.zip`);
       if (failed.length) toast({ title: `${failed.length} file${failed.length === 1 ? '' : 's'} could not be added`, description: `The ZIP holds the rest. Missing: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '...' : ''}`, variant: 'destructive' });
     } catch (e) { fail('Could not prepare the ZIP', e); } finally { setBusy(null); setZipProgress(null); }
@@ -514,6 +516,7 @@ export default function ResourceManager({
         onClose={() => setPreview(null)}
         onIndex={stepPreview}
         onDownload={(f) => downloadFile({ kind: 'file', value: f.value, label: f.label })}
+        resign={(value) => signResourceFile(session, value)}
       />
 
       {manage && (

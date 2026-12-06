@@ -7,9 +7,15 @@
 // in a frame, which already fits a PDF to the width. When the item holds
 // several files, Previous and Next (and the arrow keys) step through
 // them without closing.
+//
+// Step 120b: a library's signed link lasts one minute. A video keeps
+// asking for more of its file while it plays, so when a request fails
+// the link is made again (`resign`) and the video goes on from where it
+// was; Open in a new tab makes a fresh link once the one held is older
+// than forty seconds.
 // =====================================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -25,13 +31,49 @@ export interface PreviewState {
   url: string | null;
 }
 
-export function FilePreview({ state, onClose, onIndex, onDownload }: {
+export function FilePreview({ state, onClose, onIndex, onDownload, resign }: {
   state: PreviewState | null;
   onClose: () => void;
   onIndex: (index: number) => void;
   onDownload: (file: { value: string; label: string }) => void;
+  /** A fresh signed link for a file, when the one held has expired. */
+  resign?: (value: string) => Promise<string>;
 }) {
   const file = state ? state.files[state.index] : null;
+  // The link in use, and when it was made.
+  const [src, setSrc] = useState<string | null>(state?.url ?? null);
+  const madeAt = useRef(0);
+  useEffect(() => { setSrc(state?.url ?? null); madeAt.current = Date.now(); }, [state?.url]);
+  // A video that lost its link: where it was, and whether it was playing.
+  const video = useRef<HTMLVideoElement>(null);
+  const resume = useRef<{ at: number; playing: boolean } | null>(null);
+  const lastRetry = useRef(0);
+  const onVideoError = async () => {
+    const v = video.current;
+    if (!v || !file || !resign || Date.now() - lastRetry.current < 5000) return;
+    lastRetry.current = Date.now();
+    resume.current = { at: v.currentTime || 0, playing: !v.paused };
+    try { const fresh = await resign(file.value); madeAt.current = Date.now(); setSrc(fresh); } catch { /* the error stays on screen */ }
+  };
+  const onVideoReady = () => {
+    const v = video.current; const r = resume.current;
+    if (!v || !r) return;
+    resume.current = null;
+    try { v.currentTime = r.at; } catch { /* not seekable yet */ }
+    if (r.playing) void v.play().catch(() => undefined);
+  };
+  const openInTab = async () => {
+    if (!src || !file) return;
+    if (!resign || Date.now() - madeAt.current < 40000) { window.open(src, '_blank', 'noopener'); return; }
+    // Opened at once, so the browser keeps it as the reader's own click,
+    // then sent to the fresh link.
+    const tab = window.open('about:blank', '_blank');
+    try {
+      const fresh = await resign(file.value);
+      madeAt.current = Date.now(); setSrc(fresh);
+      if (tab) { tab.opener = null; tab.location.href = fresh; } else window.open(fresh, '_blank', 'noopener');
+    } catch { tab?.close(); }
+  };
   const count = state?.files.length ?? 0;
   const kind = file ? fileKindOf(file) : 'other';
   // A picture's backdrop: chosen for it (dark behind a white logo), or
@@ -68,7 +110,7 @@ export function FilePreview({ state, onClose, onIndex, onDownload }: {
             </div>
           ) : kind === 'video' ? (
             <div className="flex h-full w-full items-center justify-center bg-black">
-              <video src={state.url} controls className="max-h-full max-w-full" />
+              <video ref={video} src={src ?? state.url} controls className="max-h-full max-w-full" onError={() => void onVideoError()} onLoadedMetadata={onVideoReady} />
             </div>
           ) : (
             <iframe title={`Preview of ${file?.label ?? 'the file'}`} src={state.url} className="block h-full w-full" />
@@ -97,7 +139,7 @@ export function FilePreview({ state, onClose, onIndex, onDownload }: {
               ))}
             </div>
           )}
-          <Button variant="outline" className="h-11 lg:h-10" disabled={!state?.url} onClick={() => state?.url && window.open(state.url, '_blank', 'noopener')}>
+          <Button variant="outline" className="h-11 lg:h-10" disabled={!state?.url} onClick={() => void openInTab()}>
             <ExternalLink className="h-4 w-4" />Open in a new tab
           </Button>
           <Button variant="solid" className="h-11 lg:h-10" disabled={!file} onClick={() => file && onDownload(file)}>

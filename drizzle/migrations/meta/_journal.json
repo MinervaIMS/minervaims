@@ -421,6 +421,13 @@
       "when": 1796545674230,
       "tag": "0059_security_role_checks_events_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796562624013,
+      "tag": "0060_step120b_role_probes_and_alumni_calls",
+      "breakpoints": true
     }
   ]
 }

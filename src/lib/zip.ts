@@ -173,9 +173,14 @@ export function createZip(entries: ZipEntry[], at: Date = new Date()): Blob {
  * A file that cannot be fetched is REPORTED, NOT SILENTLY DROPPED. An
  * archive that is quietly missing three CVs is worse than one that says
  * which three, because nobody would ever notice.
+ *
+ * A file's address may be given as a function (Step 120b): it is then
+ * asked for just before that file is fetched, so a short-lived signed
+ * link (the libraries' last one minute) is still valid when its turn
+ * comes, however long the files before it took.
  */
 export async function zipFromUrls(
-  files: { name: string; url: string }[],
+  files: { name: string; url: string | (() => Promise<string>) }[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<{ blob: Blob; failed: string[] }> {
   const entries: ZipEntry[] = [];
@@ -183,7 +188,8 @@ export async function zipFromUrls(
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     try {
-      const res = await fetch(f.url, { credentials: 'omit' });
+      const url = typeof f.url === 'function' ? await f.url() : f.url;
+      const res = await fetch(url, { credentials: 'omit' });
       if (!res.ok) throw new Error(String(res.status));
       entries.push({ name: f.name, data: new Uint8Array(await res.arrayBuffer()) });
     } catch {
