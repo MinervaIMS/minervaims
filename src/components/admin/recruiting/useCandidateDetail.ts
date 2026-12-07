@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { getApplication, signDocumentUrl, type ApplicationRow, type ApplicationNote, type ApplicationEmail } from '@/lib/applications-api';
+import { getApplication, signDocumentUrl, type ApplicationRow, type ApplicationNote, type ApplicationEmail, type EarlierApplication } from '@/lib/applications-api';
+import type { ApplicationLock } from '@/lib/application-rounds';
 
 // =====================================================================
 // useCandidateDetail — opening a candidate, quickly and once.
@@ -53,6 +54,9 @@ export interface CandidateDetail {
    * whose endpoint has not been redeployed simply shows no table.
    */
   emails?: ApplicationEmail[];
+  /** Step 122: the lock the closed fee collections set, and this applicant's other applications. */
+  lock?: ApplicationLock | null;
+  history?: EarlierApplication[];
 }
 
 interface Entry {

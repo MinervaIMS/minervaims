@@ -86,9 +86,9 @@ const SLOTS: AvailableSlot[] = [
   { id: 'preview-slot-3', division: 'equity', slot_date: isoDay(7), start_time: '18:00', end_time: '18:30', examiner_name: 'Head of Equity Research', meeting_link: 'https://teams.microsoft.com/' },
 ];
 const CALL_SLOTS: AvailableCallSlot[] = [
-  { id: 'preview-call-1', slot_date: isoDay(12), start_time: '18:00', end_time: '18:15', caller_name: 'Vice President' },
-  { id: 'preview-call-2', slot_date: isoDay(12), start_time: '18:15', end_time: '18:30', caller_name: 'Vice President' },
-  { id: 'preview-call-3', slot_date: isoDay(13), start_time: '13:00', end_time: '13:15', caller_name: 'President' },
+  { id: 'preview-call-1', slot_date: isoDay(12), start_time: '18:00', end_time: '18:15', caller_name: 'Sample Board member' },
+  { id: 'preview-call-2', slot_date: isoDay(12), start_time: '18:15', end_time: '18:30', caller_name: 'Sample Board member' },
+  { id: 'preview-call-3', slot_date: isoDay(13), start_time: '13:00', end_time: '13:15', caller_name: 'Sample Board member' },
 ];
 const CALLER_PHONE = '+39 300 000 0001';
 

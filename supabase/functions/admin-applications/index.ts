@@ -9,6 +9,8 @@ import {
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { romeStamp12 } from '../_shared/event-time.ts';
 import { declarationRequired } from '../_shared/declarations.ts';
+import { applicationHistory, lockRefusal, readApplicationLock, readClosedCollections } from '../_shared/application-lock.ts';
+import { applicationLock, isApplicationLocked, roundOf } from '../_shared/application-rounds.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -284,6 +286,21 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
     const action = typeof body.action === 'string' ? body.action : '';
     audit.request(action, body);
 
+    // ── THE LOCK (Step 122) ────────────────────────────────────────────────
+    // Closing a semester's membership fee collection locks the applications
+    // received up to then (_shared/application-rounds.ts): they are read as
+    // they are, and none of these actions may change one of them. Reading,
+    // the documents and the move of an accepted candidate into the member
+    // register (`convert-to-member`) are left as they were.
+    if (['update-status', 'set-priority', 'set-evaluation-division', 'add-note', 'send-offer', 'withdraw-offer'].includes(action)) {
+      const id = typeof body.id === 'string' ? body.id : '';
+      if (id) {
+        const { data: target } = await supabase.from('applications').select('created_at').eq('id', id).maybeSingle();
+        const refusal = lockRefusal(target, await readApplicationLock(supabase));
+        if (refusal) return json({ error: refusal, locked: true }, 409);
+      }
+    }
+
     // ── list ───────────────────────────────────────────────────────────────
     if (action === 'list') {
       // EVERY REVIEWER GETS THE WHOLE SEMESTER. The division filter that
@@ -323,10 +340,19 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
           .select('application_id, signed_at').eq('kind', 'one_association').in('application_id', ids);
         for (const d of decl || []) if (d.application_id) declared[d.application_id] = { signed_at: d.signed_at };
       }
+      // Step 122: the lock, and each applicant's other applications (the
+      // same email, Bocconi ID or account, in any round still kept).
+      const collections = await readClosedCollections(supabase);
+      const lock = applicationLock(collections);
+      const history = applicationHistory(data || []);
       return json({
         applications: (data || []).map((a: any) => ({
           ...a, note_count: counts[a.id] || 0, priority: flagged.has(a.id), declaration: declared[a.id] ?? null,
+          locked: isApplicationLocked(a.created_at, lock),
+          earlier_ids: history.get(a.id)?.earlier ?? [], later_ids: history.get(a.id)?.later ?? [],
         })),
+        lock,
+        collections: collections.map((c) => ({ semester_label: c.semester_label, closed: c.closed, closed_at: c.closed_at })),
       });
     }
 
@@ -387,7 +413,30 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       const { data: prio } = await supabase.from('application_priorities')
         .select('application_id').eq('application_id', app.id).maybeSingle();
 
-      return json({ application: { ...app, priority: !!prio }, notes: notes || [], emails });
+      // Step 122: whether it is locked, and the same applicant's other
+      // applications, read in full from the table so the window has them
+      // even before the list has.
+      const lock = await readApplicationLock(supabase);
+      let history: unknown[] = [];
+      try {
+        const { data: everyone } = await supabase.from('applications')
+          .select('id, email, bocconi_id, user_id, created_at, semester_label, status, first_choice, second_choice, evaluation_division, interview_division');
+        const linked = applicationHistory(everyone || []).get(app.id);
+        const byId = new Map((everyone || []).map((r: any) => [r.id, r]));
+        const pick = (id: string, when: 'earlier' | 'later') => {
+          const r: any = byId.get(id);
+          return r ? {
+            id: r.id, when, created_at: r.created_at, round: roundOf(r.created_at).label, semester_label: r.semester_label, status: r.status,
+            first_choice: r.first_choice, second_choice: r.second_choice, evaluation_division: r.evaluation_division, interview_division: r.interview_division,
+          } : null;
+        };
+        history = [...(linked?.earlier ?? []).map((id) => pick(id, 'earlier')), ...(linked?.later ?? []).map((id) => pick(id, 'later'))].filter(Boolean);
+      } catch (e) { console.error('reading the earlier applications failed', e); }
+
+      return json({
+        application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock) },
+        notes: notes || [], emails, lock, history,
+      });
     }
 
     // ── sign-url (preview/download a document) ───────────────────────────────
@@ -679,11 +728,13 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
         'interview_invitation_sent', 'interview_completed', 'on_hold_post_interview', 'plausible_offer', 'to_be_rejected', 'call_on_hold'];
       const STANDING = ['waiting_interview_confirmation', 'interview_confirmed', 'call_invitation_sent', 'call_confirmed'];
       const { data: rows, error: listErr } = await supabase.from('applications')
-        .select('id, first_name, surname, email, status, first_choice, second_choice, evaluation_division, interview_division')
+        .select('id, first_name, surname, email, status, first_choice, second_choice, evaluation_division, interview_division, created_at')
         .eq('semester_label', round).in('status', [...WAITING, ...STANDING]);
       if (listErr) throw listErr;
-      type Waiting = { id: string; first_name: string; surname: string; email: string; status: string; first_choice: string; second_choice: string | null; evaluation_division: string | null; interview_division: string | null };
-      const inDivision = ((rows || []) as Waiting[]).filter((a) => all || evaluationOf(a) === division);
+      type Waiting = { id: string; first_name: string; surname: string; email: string; status: string; first_choice: string; second_choice: string | null; evaluation_division: string | null; interview_division: string | null; created_at: string };
+      // Step 122: a locked application is kept as it is, so it is left alone.
+      const lock = await readApplicationLock(supabase);
+      const inDivision = ((rows || []) as Waiting[]).filter((a) => (all || evaluationOf(a) === division) && !isApplicationLocked(a.created_at, lock));
       const standing = inDivision.filter((a) => STANDING.includes(a.status));
       const toReject = inDivision.filter((a) => WAITING.includes(a.status));
 

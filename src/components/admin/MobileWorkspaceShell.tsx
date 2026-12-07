@@ -8,6 +8,7 @@ import WorkspaceSearch, { type SearchTarget } from '@/components/admin/Workspace
 import logoWhite from '@/assets/logo-white.svg';
 import { applicantBar, isBarItemActive, isProtectedPage, memberBar, type BarItem } from '@/lib/mobile-bar';
 import { isMenuItemActive, menuItems } from '@/lib/workspace-nav';
+import { useGlideTab } from '@/components/admin/motion/useGlideTab';
 import { helpPageKey } from '@/lib/workspace-guide-keys';
 import TourHost from '@/components/admin/help/TourHost';
 import { MarqueeName, WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
@@ -160,8 +161,20 @@ export default function MobileWorkspaceShell({
   // The current page's chip is scrolled into view: a chip row that opens
   // on its first chips can hide the page being read past the edge.
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
+  // Step 122: the accent chip glides to the page chosen.
+  const chipRow = useRef<HTMLDivElement>(null);
+  const activeChipKey = activeSection
+    ? menuItems(activeSection).find((si) => isMenuItemActive(activeSection, si, activeSubKey))?.key ?? null
+    : null;
+  const chipPill = useGlideTab(chipRow, activeChipKey, activeSectionKey);
+  // Only the chip row scrolls (Step 122): scrollIntoView walks every
+  // scrollable box around the chip, the page and, inside the Applicant
+  // Preview's device, the device's own screen, which slid the page aside.
   useEffect(() => {
-    activeChipRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const chip = activeChipRef.current;
+    const row = chip?.closest('nav');
+    if (!chip || !row) return;
+    row.scrollLeft = Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2);
   }, [activeSectionKey, activeSubKey]);
 
   // Notifications sit above the bottom bar rather than over it (Step 106):
@@ -258,7 +271,9 @@ export default function MobileWorkspaceShell({
       {/* Subsection bar: horizontally scrollable chips for the open section. */}
       {activeSection && menuItems(activeSection).length > 0 && (
         <nav data-tour="subnav" className="ws-subnav border-b border-separator overflow-x-auto" aria-label={`${activeSection.label} pages`}>
-          <div className="flex gap-2 px-3 py-1.5 w-max">
+          <div ref={chipRow} className="relative flex gap-2 px-3 py-1.5 w-max">
+            {/* Step 122: one accent chip that slides to the page chosen. */}
+            {chipPill && <span aria-hidden="true" className="bg-accent border border-accent" style={chipPill} data-glide-pill />}
             {menuItems(activeSection).map((si) => {
               // Step 116: a page opened from a button marks its parent's chip.
               const isActive = isMenuItemActive(activeSection, si, activeSubKey);
@@ -269,11 +284,12 @@ export default function MobileWorkspaceShell({
                   data-tour={`page-${si.key}`}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
+                  data-glide-tab={si.key}
                   onClick={() => go(activeSection.key, si)}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 h-11 border font-body text-sm transition-colors ${
+                  className={`relative z-[1] inline-flex items-center gap-1.5 whitespace-nowrap px-3 h-11 border font-body text-sm transition-colors duration-300 ${
                     isActive
-                      ? 'bg-accent text-accent-foreground border-accent'
-                      : 'bg-background text-accent border-accent/40'
+                      ? `text-accent-foreground border-accent ${chipPill ? '' : 'bg-accent'}`
+                      : `text-accent border-accent/40 ${chipPill ? '' : 'bg-background'}`
                   }`}
                 >
                   {si.label}

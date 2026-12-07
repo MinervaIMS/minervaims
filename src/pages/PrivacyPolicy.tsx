@@ -113,7 +113,7 @@ const PrivacyPolicy = () => (
             <strong>Membership applications:</strong> name and surname, email address, telephone number, Bocconi
             student identifier, academic year and study programme, LinkedIn profile where provided, curriculum
             vitae, written answers, division preferences, interview bookings and outcomes, the booking of the phone
-            call with the President or the Vice President, its outcome and the caller's notes, and, where the Board
+            call with a member of the Board, its outcome and the caller's notes, and, where the Board
             asks for it, the one-association declaration signed when accepting an offer (the name typed, the box
             ticked, the time, and the version and a fingerprint of the text), shared evaluation notes, the status of
             the application through the selection process and, for successful candidates, the offer.
@@ -321,7 +321,7 @@ const PrivacyPolicy = () => (
           privacy policy. We do not record interviews.
         </p>
         <p>
-          After the interview, the President or the Vice President may hold a short phone call with you. We call the
+          After the interview, a member of the Board may hold a short phone call with you. We call the
           number in your application, and the number shown with your booking is the caller's. The call is not
           recorded; the caller records the outcome and brief notes in the Workspace, visible to the reviewers like
           other evaluation notes.

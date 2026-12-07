@@ -301,7 +301,7 @@ export const READS: Record<string, string[]> = {
   'admin-applications': ['get', 'list'],
   'admin-auto-emails': ['list', 'sign', 'member-emails'],
   'admin-calendar': ['list'],
-  'admin-event-reg': ['list', 'members', 'door-status', 'member-attendance', 'my-events', 'import-preview', 'guest-candidates'],
+  'admin-event-reg': ['list', 'members', 'door-status', 'member-attendance', 'my-events', 'my-tickets', 'import-preview', 'guest-candidates'],
   'admin-event-reminders': ['status'],
   'admin-events': ['join-links'],
   'admin-fees': ['current', 'history'],
@@ -400,6 +400,9 @@ export const CLIENT_WRITE_RPCS: Record<string, string> = {
   // Step 116: a member scratching a partner company's code (My Profile,
   // Membership); recorded by the trigger on member_benefit_reveals.
   reveal_member_benefit: 'member_benefit_reveals',
+  // Step 122: the fee card's moment of thanks, once for each collection.
+  // A marker of what the member has seen, not an action, so not recorded.
+  fee_paid_moment: '(a marker of what the member has seen: not recorded)',
 };
 
 /** Database functions the workspace calls directly that only READ. */

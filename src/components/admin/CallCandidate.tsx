@@ -29,7 +29,7 @@ import {
 // =====================================================================
 
 const TITLE = 'Phone Call';
-const DESCRIPTION = 'A short call with the President or the Vice President, after your interview.';
+const DESCRIPTION = 'A short call with a member of the Board, after your interview.';
 
 const CALL_RULES = [
   'Please book within 72 hours (3 days) of the invitation email.',
@@ -46,19 +46,14 @@ function AboutTheCall() {
           <h2 className="font-serif text-lg">What the call is about</h2>
         </div>
         {/* The same words as the invitation email (transactional-emails.ts,
-            CALL_ABOUT and CALL_PREPARE, Step 105). */}
+            CALL_ABOUT and CALL_PREPARE, Step 105; Step 122). */}
         <p className="mt-3 text-foreground leading-relaxed">
-          It is about Minerva Investment Management Society as a whole. Please come prepared to talk about:
+          A short call with a member of the Board, about your motivation to join and the Society&rsquo;s culture. Please come prepared to talk about:
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-foreground leading-relaxed">
-          <li>why you want to join Minerva specifically;</li>
-          <li>how the Society is organised: its divisions and its Board;</li>
-          <li>its events;</li>
-          <li>what membership involves.</li>
+          <li>why you want to join Minerva;</li>
+          <li>what you would bring to the Society.</li>
         </ul>
-        <p className="mt-3 text-foreground leading-relaxed">
-          It is <strong>not</strong> a technical conversation about markets.
-        </p>
       </CardContent>
     </Card>
   );
@@ -149,7 +144,7 @@ export default function CallCandidate() {
             <div className="space-y-2 text-foreground">
               <div className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-accent" aria-hidden="true" /> {format(parseISO(s.slot_date), 'EEEE, d MMMM yyyy')}</div>
               <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-accent" aria-hidden="true" /> {formatClockRange(s.start_time, s.end_time, s.slot_date)}</div>
-              <div className="flex items-center gap-2"><User className="h-4 w-4 text-accent" aria-hidden="true" /> {s.caller_name || 'The President or the Vice President'}</div>
+              <div className="flex items-center gap-2"><User className="h-4 w-4 text-accent" aria-hidden="true" /> {s.caller_name || 'A member of the Board'}</div>
               <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-accent" aria-hidden="true" /> We will call you on <strong className="font-medium">{ctx.phone || 'the number in your application'}</strong></div>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">

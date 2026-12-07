@@ -16,6 +16,7 @@
 // =====================================================================
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { FeePaidMoment } from '@/components/admin/motion/FeePaidMoment';
 import { CalendarClock, Check, CheckCircle2, Copy, Loader2, Sparkles, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,7 +25,7 @@ import { isFeeExempt } from '@/lib/membership-fee';
 import { normalizeRole, type AppRole } from '@/lib/roles';
 import { EmptyState, StatusChip, longDate } from '@/components/admin/profile/profile-ui';
 import {
-  FEE_QUERY, LEAVE_AND_EXCHANGE_NOTE, feeAmountLabel, feeState, fetchMyFees, ibanGroups, nextDeadline, type FeeState, type MyFee,
+  FEE_QUERY, LEAVE_AND_EXCHANGE_NOTE, feeAmountLabel, feePaidMoment, feeState, fetchMyFees, ibanGroups, nextDeadline, type FeeState, type MyFee,
 } from '@/lib/my-fee';
 
 // Step 115: the card reads as a statement made to the member, not as a
@@ -144,13 +145,28 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
   const state = current ? feeState(current) : null;
   const showHowToPay = current && (state === 'due' || state === 'overdue');
 
+  // Step 122: the first time this paid fee is seen (asked of the
+  // server, so once per collection on any device), the card says thank you.
+  const card = useRef<HTMLElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+  const [moment, setMoment] = useState(false);
+  const paidId = !loading && current && state === 'paid' ? current.id : null;
+  useEffect(() => {
+    if (!paidId) return undefined;
+    let live = true;
+    void feePaidMoment(paidId).then((first) => { if (live && first) setMoment(true); });
+    return () => { live = false; };
+  }, [paidId]);
+
   return (
     <div ref={ref} id="fee" className="h-full scroll-mt-4">
       <section
         aria-labelledby="ms-fee"
+        ref={card}
         data-fee-state={state ?? undefined}
-        className={`h-full w-full rounded-xl border border-separator bg-background p-5 sm:p-6 ${focus ? 'ring-2 ring-accent/40' : ''}`}
+        className={`relative h-full w-full overflow-hidden rounded-xl border border-separator bg-background p-5 sm:p-6 ${focus ? 'ring-2 ring-accent/40' : ''}`}
       >
+        {moment && <FeePaidMoment card={card} mark={mark} />}
         <div className="flex items-center justify-between gap-3">
           <h2 id="ms-fee" className="font-serif text-xl leading-tight text-accent">Your membership fee</h2>
           {current && state && <StatusChip tone={STATE[state].tone}>{STATE[state].label}</StatusChip>}
@@ -177,7 +193,7 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
               <div className={showHowToPay ? 'grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start' : ''}>
                 <div className="min-w-0">
                   <div className="flex items-start gap-4">
-                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${ICON[state].ring}`}>{ICON[state].icon}</span>
+                    <span ref={mark} className={`relative z-[2] flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${ICON[state].ring}`}>{ICON[state].icon}</span>
                     <div className="min-w-0">
                       <p className="font-serif text-2xl leading-tight text-foreground sm:text-[1.75rem]" data-fee-headline>{headline(current)}</p>
                       <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{sentence(current)}</p>

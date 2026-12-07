@@ -161,7 +161,7 @@ export default function PhoneCalls() {
       title: `Invite ${c.first_name} ${c.surname} to a phone call?`,
       description: (
         <>
-          <p>They receive the <strong>Phone call invitation</strong> email and a Phone Call page in their workspace, where they book one of the open times within 72 hours. The email says the call is about the Society as a whole, not a technical conversation.</p>
+          <p>They receive the <strong>Phone call invitation</strong> email and a Phone Call page in their workspace, where they book one of the open times within 72 hours. The email says the call is with a member of the Board, about their motivation to join and the Society&rsquo;s culture.</p>
           <p>{freeTimes} free time{freeTimes === 1 ? '' : 's'} open at the moment.</p>
         </>
       ),
@@ -179,13 +179,13 @@ export default function PhoneCalls() {
     setOutcome(''); setNotes('');
   };
 
-  if (loading && !data) return <div><WorkspacePageHeader title="Phone Interviews" description="The call with the President or the Vice President, after the interview and before the offer." /><WorkspaceLoader /></div>;
+  if (loading && !data) return <div><WorkspacePageHeader title="Phone Interviews" description="The short call with a member of the Board, after the interview and before the offer." /><WorkspaceLoader /></div>;
 
   return (
     <div className="font-body">
       <WorkspacePageHeader
         title="Phone Interviews"
-        description="The call with the President or the Vice President, after the division's interview and before the offer. It is about the Society as a whole, not about markets."
+        description="The short call with a member of the Board, after the division's interview and before the offer, about the candidate's motivation to join and the Society's culture."
       />
 
       {/* ── Candidates ───────────────────────────────────────────── */}

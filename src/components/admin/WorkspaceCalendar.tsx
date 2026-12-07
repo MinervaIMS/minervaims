@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useTravel } from '@/components/admin/motion/useTravel';
+import { play } from '@/lib/motion';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarClock, CalendarDays, CalendarRange, CircleCheck, Hourglass, List, Loader2, Plus, Ticket, Trash2, CalendarX2 } from 'lucide-react';
@@ -186,6 +187,25 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [detail, setDetail] = useState<CalItem | null>(null);
+  // Step 122: when the panel closes, the chip it came from lights
+  // once, so the eye finds its place in the month again.
+  const openedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (detail) { openedFrom.current = detail.key; return undefined; }
+    const key = openedFrom.current;
+    openedFrom.current = null;
+    if (!key) return undefined;
+    const t = window.setTimeout(() => {
+      const chip = document.querySelector<HTMLElement>(`[data-cal-chip="${CSS.escape(key)}"]`);
+      if (!chip) return;
+      play(chip, [
+        { boxShadow: '0 0 0 0 hsl(var(--accent) / 0)', transform: 'scale(1)' },
+        { boxShadow: '0 0 0 3px hsl(var(--accent) / 0.45)', transform: 'scale(1.04)', offset: 0.3 },
+        { boxShadow: '0 0 0 6px hsl(var(--accent) / 0)', transform: 'scale(1)' },
+      ], { duration: 900, easing: 'ease-out' });
+    }, 260);
+    return () => window.clearTimeout(t);
+  }, [detail]);
 
   const [cursor, setCursor] = useState(() => `${todayYmd().slice(0, 7)}-01`);
   const monthTravel = useTravel(cursor);

@@ -52,15 +52,18 @@ const STEPS = [
   },
   {
     t: 'Interview',
-    d: 'Invited candidates book their time slot. The invite shows which division has invited you, which might not be one of your original choices.',
+    // Step 122: two lines at most.
+    d: 'Invited candidates book a time slot. The invite names the inviting division, which may differ from your choices.',
   },
   {
     t: 'Phone call',
-    d: 'Candidates who do well at the interview book a short call with the President or the Vice President, about the Society as a whole rather than markets.',
+    // Step 122: a member of the Board, about motivation and culture.
+    d: "Candidates who do well at the interview are invited to a short call with a member of the Board, about their motivation to join and the Society's culture.",
   },
   {
+    // Step 122: the title says it all.
     t: 'Outcome',
-    d: "The final decision. If it's good news, you'll have 48 hours to sign and accept.",
+    d: '',
   },
 ];
 /** The index of the last stage, the outcome. */
@@ -261,9 +264,6 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
                       Open your offer<ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </div>
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    The <strong>Offer</strong> section holds the role, the division and the deadline, and is where you accept or decline.
-                  </p>
                 </CardContent>
               </Card>
             )}
@@ -440,13 +440,14 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
                         different division has taken the candidacy on, and a
                         step that contradicts the notice above it is worse
                         than one that says nothing. */}
-                    <div className="jt-d">
-                      {outcomeStep && withdrawn
+                    {(() => {
+                      const d = outcomeStep && withdrawn
                         ? `You withdrew your application${withdrawnOn ? ` on ${withdrawnOn}` : ''}, so no decision was taken.`
                         : i === 1 && reEvaluated && !withdrawn
                         ? `Our Talent Recruiting Team is reading your profile for ${applyDivisionLabel(evaluationDivision(app))}.`
-                        : s.d}
-                    </div>
+                        : s.d;
+                      return d ? <div className="jt-d">{d}</div> : null;
+                    })()}
                   </div>
                 </div>
               );

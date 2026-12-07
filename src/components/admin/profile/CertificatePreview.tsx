@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useAuth } from '@/contexts/AuthContext';
 import { ownCertificatePreview } from '@/lib/certificate-api';
 import { A4_ASPECT_RATIO, loadPdfJs } from '@/lib/pdfjs';
+import { useTiltLight } from '@/components/admin/motion/useTiltLight';
+import { growFrom, play, prefersLessMotion } from '@/lib/motion';
 
 // =====================================================================
 // THE CERTIFICATE ITSELF, IN SMALL (Step 120), on My Profile > Membership.
@@ -39,6 +41,16 @@ async function drawPage(data: ArrayBuffer, canvas: HTMLCanvasElement, cssWidth: 
   await page.render({ canvasContext: ctx, viewport }).promise;
 }
 
+/** One sheen across the certificate, left to right (nothing under reduced motion). */
+function sweep(el: HTMLElement, delay = 0): void {
+  if (prefersLessMotion()) return;
+  play(el, [
+    { transform: 'translate3d(-130%, 0, 0) skewX(-18deg)', opacity: 0 },
+    { transform: 'translate3d(-40%, 0, 0) skewX(-18deg)', opacity: 1, offset: 0.35 },
+    { transform: 'translate3d(130%, 0, 0) skewX(-18deg)', opacity: 0 },
+  ], { duration: 1150, delay, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+}
+
 export function CertificatePreview({ version, label }: {
   /** Changes when the certificate does (its number once issued), so a new one is drawn. */
   version: string;
@@ -53,6 +65,17 @@ export function CertificatePreview({ version, label }: {
   const [data, setData] = useState<ArrayBuffer | null>(() => memory.get(key) ?? null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'failed'>(memory.has(key) ? 'ready' : 'idle');
   const [open, setOpen] = useState(false);
+  // Step 122: the certificate catches the light. It tilts and
+  // glares under the pointer, a sheen crosses it once when it is drawn, and
+  // pressed, it grows out of its card into the window.
+  useTiltLight(box, state === 'ready');
+  const sheen = useRef<HTMLSpanElement>(null);
+  const largeBox = useRef<HTMLDivElement>(null);
+  const largeSheen = useRef<HTMLSpanElement>(null);
+  // In its window too, where the certificate is large enough to hold the light.
+  const [largeReady, setLargeReady] = useState(false);
+  useTiltLight(largeBox, open && largeReady);
+  const opener = useRef<DOMRect | null>(null);
 
   // Asked for once the card is on screen.
   useEffect(() => {
@@ -76,15 +99,21 @@ export function CertificatePreview({ version, label }: {
 
   useEffect(() => {
     if (!data || !small.current || !box.current) return;
-    void drawPage(data, small.current, box.current.clientWidth || 160).catch(() => setState('failed'));
+    void drawPage(data, small.current, box.current.clientWidth || 160)
+      .then(() => { if (sheen.current) sweep(sheen.current, 260); })
+      .catch(() => setState('failed'));
   }, [data]);
 
   useEffect(() => {
+    if (!open) setLargeReady(false);
     if (!open || !data) return;
     // The window's canvas exists once the dialog has opened.
     const id = window.requestAnimationFrame(() => {
       const c = large.current;
-      if (c) void drawPage(data, c, Math.min(560, window.innerWidth - 48)).catch(() => undefined);
+      if (largeBox.current) growFrom(largeBox.current, opener.current, 460);
+      if (c) void drawPage(data, c, Math.min(560, window.innerWidth - 48))
+        .then(() => { setLargeReady(true); if (largeSheen.current) sweep(largeSheen.current, 120); })
+        .catch(() => undefined);
     });
     return () => window.cancelAnimationFrame(id);
   }, [open, data]);
@@ -96,13 +125,16 @@ export function CertificatePreview({ version, label }: {
         type="button"
         data-ro
         data-certificate-preview={state}
-        onClick={() => { if (state === 'ready') setOpen(true); }}
+        onClick={() => { if (state === 'ready') { opener.current = box.current?.getBoundingClientRect() ?? null; setOpen(true); } }}
         aria-label={`Your certificate: ${label}. Open it larger`}
         disabled={state !== 'ready'}
-        className="group relative block w-full overflow-hidden rounded-[3px] bg-white text-left shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_22px_-10px_hsl(var(--accent)/0.35)] ring-1 ring-black/5 transition-transform duration-200 enabled:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
+        className="cert-lit group relative block w-full overflow-hidden rounded-[3px] bg-white text-left shadow-[0_1px_2px_rgba(0,0,0,0.08),0_8px_22px_-10px_hsl(var(--accent)/0.35)] ring-1 ring-black/5 transition-shadow duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default"
         style={{ aspectRatio: `1 / ${A4_ASPECT_RATIO}` }}
       >
         <canvas ref={small} className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+        {/* The light on the paper: a glare that follows the pointer, and a sheen that crosses it once. */}
+        <span className="cert-glare" aria-hidden="true" />
+        <span ref={sheen} className="cert-sheen" aria-hidden="true" />
         {state !== 'ready' && (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground" aria-hidden="true">
             <Award className={`h-6 w-6 text-accent/60 ${state === 'loading' ? 'motion-safe:animate-pulse' : ''}`} />
@@ -120,8 +152,10 @@ export function CertificatePreview({ version, label }: {
         <DialogContent className="max-h-[92vh] w-[calc(100%-1.5rem)] max-w-[600px] overflow-y-auto p-4 sm:p-6">
           <DialogTitle className="font-serif text-xl font-normal text-accent">Your membership certificate</DialogTitle>
           <DialogDescription className="text-sm">{label}</DialogDescription>
-          <div className="mx-auto mt-2 w-full overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_16px_40px_-18px_hsl(var(--accent)/0.45)] ring-1 ring-black/5" style={{ maxWidth: 560 }}>
+          <div ref={largeBox} className="cert-lit relative mx-auto mt-2 w-full overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_16px_40px_-18px_hsl(var(--accent)/0.45)] ring-1 ring-black/5" style={{ maxWidth: 560 }} data-motion>
             <canvas ref={large} className="block h-auto w-full" aria-hidden="true" />
+            <span className="cert-glare" aria-hidden="true" />
+            <span ref={largeSheen} className="cert-sheen" aria-hidden="true" />
           </div>
         </DialogContent>
       </Dialog>

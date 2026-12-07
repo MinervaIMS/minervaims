@@ -7,14 +7,16 @@ import { romeZone, romeStamp12 } from '../_shared/event-time.ts';
 import { notifyStaff, type StaffRecipient } from '../_shared/staff-notify.ts';
 import { intakeLabel, intakeOf } from '../_shared/recruiting.ts';
 import { readJsonObject, UNREADABLE_BODY, isIsoDate, isClockTime, type LooseBody } from '../_shared/request-body.ts';
+import { lockRefusal, readApplicationLock } from '../_shared/application-lock.ts';
 
 // =====================================================================
 // recruiting-calls: the phone call (Step 97).
 // ---------------------------------------------------------------------
 // AFTER THE DIVISION'S INTERVIEW AND BEFORE THE OFFER, a candidate the
-// division wants is invited to a short phone call with the President or
-// the Vice President. The call is about the Society as a whole, not about
-// markets. It reuses the interview's machinery: slots opened by smart
+// division wants is invited to a short phone call with a member of the
+// Board (today the President or the Vice President run the calls; since
+// Step 122 the candidate is told only "a member of the Board"). The call
+// is about the candidate's motivation to join and the Society's culture. It reuses the interview's machinery: slots opened by smart
 // planning, a booking with one change, "Add to calendar", a reminder to
 // book and one before the call, the booking row as the once-only marker.
 //
@@ -160,6 +162,15 @@ Deno.serve(audited('recruiting-calls', async (req, audit) => {
     // =================================================================
     if (['overview', 'create-slots', 'update-slot', 'delete-slot', 'invite', 'record-outcome'].includes(action)) {
       if (!isCaller) return json({ error: 'The phone call is run by the President and the Vice President.' }, 403);
+    }
+
+    // Step 122: a locked application (its semester's membership fee
+    // collection has closed, _shared/application-rounds.ts) is not invited
+    // to a call and has no outcome recorded.
+    if (['invite', 'record-outcome'].includes(action) && typeof body.id === 'string') {
+      const { data: target } = await supabase.from('applications').select('created_at').eq('id', body.id).maybeSingle();
+      const refusal = lockRefusal(target, await readApplicationLock(supabase));
+      if (refusal) return json({ error: refusal, locked: true }, 409);
     }
 
     if (action === 'overview') {

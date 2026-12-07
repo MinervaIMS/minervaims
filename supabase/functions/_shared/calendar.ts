@@ -334,7 +334,7 @@ export function callAsEvent(c: CallForCalendar, who: 'candidate' | 'caller'): Ca
   if (!start) return null;
   const lines = who === 'candidate'
     ? [
-      `A short phone call with ${c.callerName || 'the President or the Vice President'} of Minerva Investment Management Society, about the Society as a whole: it is not a technical conversation about markets.`,
+      `A short phone call with ${c.callerName || 'a member of the Board'} of Minerva Investment Management Society, about your motivation to join and the Society's culture.`,
       c.candidatePhone ? `We will call you on ${c.candidatePhone}.` : '',
       c.callerPhone ? `If the call does not arrive, call ${c.callerPhone}.` : '',
     ]

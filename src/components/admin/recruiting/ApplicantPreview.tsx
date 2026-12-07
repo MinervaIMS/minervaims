@@ -38,7 +38,7 @@
 // so reading it is all there is to do.
 // =====================================================================
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Eye, Info, Loader2, Mail, Maximize2, Minimize2, MonitorSmartphone, Pause, Play, Sparkles } from 'lucide-react';
+import { Eye, Info, Loader2, Mail, MonitorSmartphone, Pause, Play, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
@@ -112,10 +112,8 @@ export default function ApplicantPreview() {
   const [device, setDevice] = useState<DeviceFamily>(() =>
     (typeof window !== 'undefined' && window.innerWidth < 640 ? 'phone' : 'laptop'));
   const [upright, setUpright] = useState(false);
-  // FULL SIZE: the device as large as the window allows, to click through
-  // the applicant's pages comfortably. The page in the device reloads once
-  // on the way in and once on the way out, at the stage and page shown.
-  const [big, setBig] = useState(false);
+  // No Full size since Step 122: the device stays on the page, as a
+  // computer, a tablet or a phone, as the President asked.
   const deviceKey = deviceKeyOf(device, upright);
   // The width the device lays its page out at, told to the page inside
   // (Step 110), which checks it against what it is given.
@@ -206,9 +204,9 @@ export default function ApplicantPreview() {
 
   const choose = useCallback((s: PreviewStage) => { setPlaying(false); setPreviewStage(s); setPage('applications-status'); }, []);
 
-  // The device with the note of a page just opened: on the page, or at full size.
-  const stageView = (large: boolean) => (
-    <DeviceStage device={deviceKey} page={page} start={{ stage, page }} frameRef={frameRef} onFrameLoad={() => post(now.current)} large={large}>
+  // The device with the note of a page just opened.
+  const stageView = () => (
+    <DeviceStage device={deviceKey} page={page} start={{ stage, page }} frameRef={frameRef} onFrameLoad={() => post(now.current)}>
       {opened.length > 0 && (
         <div className="ap-toast pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 sm:top-6" role="status">
           <span className="inline-flex items-center gap-2 border border-accent/30 bg-background px-3.5 py-2 text-sm text-foreground shadow-[0_18px_40px_-18px_hsl(var(--overlay)/0.45)]">
@@ -327,14 +325,8 @@ export default function ApplicantPreview() {
 
       {tab === 'workspace' ? (
         <section aria-label="The applicant's workspace" className="pt-2">
-          {big ? (
-            <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center text-sm text-muted-foreground">
-              <Maximize2 className="h-5 w-5 text-accent" aria-hidden="true" />
-              Their workspace is open at full size.
-              <Button type="button" data-ro variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => setBig(false)}>Back to this page</Button>
-            </div>
-          ) : stageView(false)}
-          <DeviceSwitch family={device} upright={upright} onChange={setDevice} onRotate={() => setUpright((v) => !v)} onFullSize={() => setBig(true)} />
+          {stageView()}
+          <DeviceSwitch family={device} upright={upright} onChange={setDevice} onRotate={() => setUpright((v) => !v)} />
           <p className="mt-3 text-center text-xs text-muted-foreground">
             Their real pages, at the size this device shows them, with the sample applicant. Click through them as they would: nothing is saved or sent.
           </p>
@@ -374,25 +366,6 @@ export default function ApplicantPreview() {
           )}
         </section>
       )}
-
-      {/* Their workspace at full size, the device as large as the window. */}
-      <Dialog open={big} onOpenChange={setBig}>
-        <DialogContent className="flex h-[96dvh] w-[98vw] max-w-[98vw] flex-col gap-0 overflow-hidden p-0" data-ro>
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-3 space-y-0 border-b border-separator px-4 py-2.5 pr-14 text-left">
-            <div className="min-w-0">
-              <DialogTitle className="font-serif text-lg">Their workspace, {stageInfo.label.toLowerCase()}</DialogTitle>
-              <DialogDescription className="text-xs">Click through it as the applicant would; nothing is saved or sent.</DialogDescription>
-            </div>
-            <DeviceSwitch family={device} upright={upright} onChange={setDevice} onRotate={() => setUpright((v) => !v)} className="shrink-0" />
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-auto">{big && stageView(true)}</div>
-          <div className="flex shrink-0 justify-end border-t border-separator px-4 py-2">
-            <Button type="button" data-ro variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => setBig(false)}>
-              <Minimize2 className="h-4 w-4" aria-hidden="true" />Back to the page
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* One email, as it arrives. The frame runs no script and follows no
           link: it shows the email, it cannot act on it. */}

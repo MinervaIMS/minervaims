@@ -56,10 +56,12 @@ interface Props {
   onChanged: (change: { id: string; status: ApplicationStatus; division?: OrgDivision | null }) => void;
   /** Screening carries the help dots; other pages have their own help. */
   showHelp?: boolean;
+  /** Step 122: the application is locked (its fee collection has closed), so nothing about it can change. */
+  locked?: boolean;
 }
 
 export function CandidateStatusControl({
-  session, app, canChangeStatus, canProgress, onChanged, showHelp = true,
+  session, app, canChangeStatus, canProgress, onChanged, showHelp = true, locked = false,
 }: Props) {
   const { toast } = useToast();
   const [pendingStatus, setPendingStatus] = useState<ApplicationStatus | null>(null);
@@ -171,7 +173,11 @@ export function CandidateStatusControl({
         help={showHelp ? <HelpDot page="applications-screening" topic="status" /> : null}
         badge={hasDropdown ? undefined : statusPill}
       >
-        {!canChangeStatus ? (
+        {locked ? (
+          <p className="text-xs text-muted-foreground border border-separator bg-muted/40 p-2">
+            Locked: this application is kept as it is, so its status cannot change.
+          </p>
+        ) : !canChangeStatus ? (
           <p className="text-xs text-muted-foreground border border-separator bg-muted/40 p-2">
             You can review this candidate and add notes below, but changing the status is reserved for the President, Vice President and the Heads. Your notes are visible to them.
           </p>

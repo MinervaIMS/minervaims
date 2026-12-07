@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { drawnScale, play } from '@/lib/motion';
 import { Check, CircleCheck, Hourglass, Loader2, Lock, Mail, QrCode, BellRing, MousePointerClick, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { monthShort, weekdayShort } from '@/lib/calendar-dates';
@@ -27,6 +28,29 @@ function stateWords(state: RegState | undefined): string {
   return '';
 }
 
+/**
+ * Step 122: the Calendar keeps your place. Pressed, a chip fills
+ * with the Society's colour from the point that was pressed, so the panel
+ * that opens reads as coming from it.
+ */
+function ripple(e: MouseEvent<HTMLButtonElement>): void {
+  const chip = e.currentTarget;
+  const r = chip.getBoundingClientRect();
+  const k = drawnScale(chip);
+  const x = (e.clientX ? e.clientX - r.left : r.width / 2) / k;
+  const y = (e.clientY ? e.clientY - r.top : r.height / 2) / k;
+  const size = Math.hypot(chip.offsetWidth, chip.offsetHeight) * 2;
+  const dot = document.createElement('span');
+  dot.setAttribute('aria-hidden', 'true');
+  Object.assign(dot.style, {
+    position: 'absolute', left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px`,
+    borderRadius: '9999px', background: 'hsl(var(--accent) / 0.22)', pointerEvents: 'none', transform: 'scale(0)',
+  } as Partial<CSSStyleDeclaration>);
+  chip.appendChild(dot);
+  const a = play(dot, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  if (a) a.finished.then(() => dot.remove()).catch(() => dot.remove()); else dot.remove();
+}
+
 /** An item inside a month cell: icon, title (two lines at most) and state. */
 export function ItemChip({ item, state, onOpen }: { item: CalItem; state?: RegState; onOpen: () => void }) {
   const cat = CATEGORY[categoryOf(item)];
@@ -35,8 +59,9 @@ export function ItemChip({ item, state, onOpen }: { item: CalItem; state?: RegSt
   return (
     <button
       data-ro type="button"
-      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+      onClick={(e) => { e.stopPropagation(); ripple(e); onOpen(); }}
       onDoubleClick={(e) => e.stopPropagation()}
+      data-cal-chip={item.key}
       aria-label={`${item.title}, ${cat.label}${time ? `, ${time}` : ''}${stateWords(state)}`}
       title={item.title}
       className={`group/chip relative flex w-full items-start gap-1 overflow-hidden pl-2 pr-1 py-[3px] text-left text-[12px] leading-[1.3] ${cat.chip} ${past ? 'opacity-60' : ''} hover:ring-1 hover:ring-accent/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}

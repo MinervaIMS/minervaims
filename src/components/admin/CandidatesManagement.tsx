@@ -10,10 +10,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { currentSemester, semesterOf, semestersInData } from '@/lib/semester';
+import { currentRound, roundOf, roundsInData, isApplicationLocked, lockDate, lockingCollection, type ApplicationLock, type CollectionForLock } from '@/lib/application-rounds';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import { Recommendation } from '@/components/admin/Recommendation';
-import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap } from 'lucide-react';
+import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
@@ -30,7 +30,7 @@ import { RecordCard, RecordList, Detail } from '@/components/admin/kit/RecordCar
 import { MoreMenu } from '@/components/admin/kit/MoreMenu';
 import { Pinned, REGISTER_FIRST_COLUMN, REGISTER_HEAD, RegisterFrame, RegisterPage } from '@/components/admin/kit/Register';
 import {
-  listApplications, bulkDocumentUrls,
+  listApplicationsAndLock, bulkDocumentUrls,
   addApplicationNote, setEvaluationDivision, setApplicationPriority,
   ACADEMIC_YEAR_LABELS, STATUS_FLOW, STATUS_LABELS, statusBadgeClass,
   isLockedStatus,
@@ -43,6 +43,7 @@ import { PORTFOLIO_FUNDS, PORTFOLIO_FUND_LABELS, PORTFOLIO_FUND_SHORT, fundLabel
 import { useCandidateDetail } from '@/components/admin/recruiting/useCandidateDetail';
 import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile';
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
+import { AppliedBeforeMark, LockedNotice, OtherApplicationsCard } from '@/components/admin/recruiting/EarlierApplications';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
 import { zipFromUrls } from '@/lib/zip';
@@ -148,12 +149,28 @@ export default function CandidatesManagement() {
   );
 
   const [apps, setApps] = useState<ApplicationRow[]>([]);
-  // Semester scope: the active workflow only shows THIS semester's
-  // applications; older semesters stay archived and read-only.
-  const [semKey, setSemKey] = useState(currentSemester().key);
-  const viewingArchived = semKey !== currentSemester().key;
-  const canChangeStatus = canManage('applications-screening') && !viewingArchived;
-  const canAddNotes = (canManage('applications-screening') || hasSpecial('applications-screening', 'candidates_notes_only')) && !viewingArchived;
+  // =================================================================
+  // ROUNDS, AND THE LOCK (Step 122).
+  // -----------------------------------------------------------------
+  // The page shows one recruitment round at a time: the applications
+  // received from mid-August (Fall) or mid-January (Spring), whatever
+  // the round's name (application-rounds.ts). A round stays open to
+  // changes until its semester's membership fee collection closes; from
+  // then on its applications are LOCKED, kept and read as they are, and
+  // the server refuses any change to them. So what may be changed is
+  // asked of each application, not of the round on screen.
+  // =================================================================
+  const [lock, setLock] = useState<ApplicationLock | null>(null);
+  const [collections, setCollections] = useState<CollectionForLock[]>([]);
+  /** The collection whose closing locked an application: the first to close after it arrived. */
+  const lockOf = (createdAt: string) => lockingCollection(createdAt, collections) ?? lock;
+  const [semKey, setSemKey] = useState(currentRound().key);
+  const viewingPast = semKey !== currentRound().key;
+  const isLocked = (a: Pick<ApplicationRow, 'created_at' | 'locked'>) => a.locked ?? isApplicationLocked(a.created_at, lock);
+  const canChangeStatus = canManage('applications-screening');
+  const canAddNotes = canManage('applications-screening') || hasSpecial('applications-screening', 'candidates_notes_only');
+  /** May this application be changed by this reader? Not once it is locked. */
+  const canEdit = (a: Pick<ApplicationRow, 'created_at' | 'locked'>) => canChangeStatus && !isLocked(a);
   // NOTES SURVIVE THE READ-ONLY SWEEP FOR THE ROLES THAT MAY WRITE THEM.
   // Portfolio Managers and Team Leaders hold 'view' on this page, so the
   // workspace-wide guard greyed out their "Add note" button even though the
@@ -180,8 +197,8 @@ export default function CandidatesManagement() {
   // function enforces the same pair; these two are what stop a reviewer
   // being offered a control that would then be refused.
   // =================================================================
-  const canProgress = (a: Pick<ApplicationRow, 'first_choice' | 'second_choice' | 'evaluation_division'>) =>
-    canChangeStatus && canProgressApplication(a, myDivisions);
+  const canProgress = (a: Pick<ApplicationRow, 'first_choice' | 'second_choice' | 'evaluation_division' | 'created_at' | 'locked'>) =>
+    canEdit(a) && canProgressApplication(a, myDivisions);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   // =================================================================
@@ -273,8 +290,8 @@ export default function CandidatesManagement() {
   // and refetching the semester to learn it is what used to make this
   // table flash its loader on every small action.
   // =================================================================
-  const togglePriority = async (a: Pick<ApplicationRow, 'id' | 'first_name' | 'surname' | 'priority'>) => {
-    if (!canChangeStatus || priorityBusy) return;
+  const togglePriority = async (a: Pick<ApplicationRow, 'id' | 'first_name' | 'surname' | 'priority' | 'created_at' | 'locked'>) => {
+    if (!canEdit(a) || priorityBusy) return;
     const next = !a.priority;
     setPriorityBusy(a.id);
     setApps((prev) => prev.map((x) => (x.id === a.id ? { ...x, priority: next } : x)));
@@ -297,19 +314,33 @@ export default function CandidatesManagement() {
 
   const load = async () => {
     setLoading(true);
-    try { setApps(await listApplications(session)); }
+    try { const r = await listApplicationsAndLock(session); setApps(r.applications); setLock(r.lock); setCollections(r.collections); }
     catch (e) { toast({ title: 'Failed to load candidates', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }); }
     finally { setLoading(false); }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
-  // Semesters that actually contain applications (always offering the current one).
+  // Rounds that actually contain applications (always offering the current one).
   const semesterOptions = useMemo(() => {
-    const list = semestersInData(apps.map((a) => a.created_at));
-    if (!list.some((s) => s.key === currentSemester().key)) list.unshift(currentSemester());
+    const list = roundsInData(apps.map((a) => a.created_at));
+    if (!list.some((s) => s.key === currentRound().key)) list.unshift(currentRound());
     return list;
   }, [apps]);
+  // The round on screen: how many of its applications are locked.
+  const roundApps = useMemo(() => apps.filter((a) => roundOf(a.created_at).key === semKey), [apps, semKey]);
+  const lockedInRound = roundApps.filter((a) => isLocked(a)).length;
+  const roundLocked = roundApps.length > 0 && lockedInRound === roundApps.length;
+  // The collection named in the banner: the one that locked the latest locked application on screen.
+  const roundLock = useMemo(() => {
+    const latest = roundApps.filter((a) => isLocked(a)).reduce<string | null>((m, a) => (!m || a.created_at > m ? a.created_at : m), null);
+    return latest ? lockOf(latest) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundApps, collections, lock]);
+  const roundIsLocked = (key: string) => {
+    const these = apps.filter((a) => roundOf(a.created_at).key === key);
+    return these.length > 0 && these.every((a) => isLocked(a));
+  };
 
 
   const clearAllFilters = () => {
@@ -325,7 +356,7 @@ export default function CandidatesManagement() {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return apps
-      .filter((a) => semesterOf(a.created_at).key === semKey)
+      .filter((a) => roundOf(a.created_at).key === semKey)
       .filter((a) => evaluationFilter.length === 0 || evaluationFilter.includes(evaluationDivision(a)))
       .filter((a) => statusFilter.length === 0 || statusFilter.includes(a.status))
       .filter((a) => yearFilter.length === 0 || yearFilter.includes(a.academic_year))
@@ -369,7 +400,7 @@ export default function CandidatesManagement() {
   const programmeOptions = useMemo(() => {
     const seen = new Set<string>();
     for (const a of apps) {
-      if (semesterOf(a.created_at).key !== semKey) continue;
+      if (roundOf(a.created_at).key !== semKey) continue;
       const name = (a.degree_course ?? '').trim();
       if (name) seen.add(name);
     }
@@ -394,7 +425,7 @@ export default function CandidatesManagement() {
   ];
   // "Showing 12 of 41": the 41 is the semester on screen, which is what the
   // filters narrow. Every semester together is a number nobody filters.
-  const semesterTotal = useMemo(() => apps.filter((a) => semesterOf(a.created_at).key === semKey).length, [apps, semKey]);
+  const semesterTotal = roundApps.length;
   const noun = { one: 'application', many: 'applications' };
 
   // THE LIST IS NO LONGER REFETCHED WHEN A CANDIDATE IS OPENED. Opening a CV
@@ -591,7 +622,7 @@ export default function CandidatesManagement() {
           <SelectTrigger className="w-[220px] max-lg:w-auto max-lg:flex-1 h-11 lg:h-10 font-body"><SelectValue /></SelectTrigger>
           <SelectContent>
             {semesterOptions.map((s) => (
-              <SelectItem key={s.key} value={s.key}>{s.label}{s.key === currentSemester().key ? ' (current)' : ' (archive)'}</SelectItem>
+              <SelectItem key={s.key} value={s.key}>{s.label}{s.key === currentRound().key ? ' (current)' : roundIsLocked(s.key) ? ' (locked)' : ''}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -599,14 +630,23 @@ export default function CandidatesManagement() {
         </div>
       </div>
 
-      {viewingArchived && (
-        <div className="mb-4 rounded-lg border border-separator bg-muted/30 px-4 py-2.5 font-body text-sm text-muted-foreground">
-          You are viewing an <span className="text-foreground">archived semester</span>. These candidacies are preserved for consultation and accountability; statuses and notes can no longer be changed.
+      {/* THE LOCK (Step 122): said once, above the register. */}
+      {roundLock && lockedInRound > 0 ? (
+        <div className="mb-4 flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 font-body text-sm text-muted-foreground" role="note" data-screening-lock>
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          <p>
+            <span className="text-foreground">{roundLocked ? 'This round is locked.' : `${lockedInRound} of these ${roundApps.length} applications are locked.`}</span>{' '}
+            The {roundLock.collection} membership fee collection closed on {lockDate(roundLock.closedAt)}, so the applications received up to then are kept as they are: they can be read and their documents downloaded, but no status, division, priority or note can change.
+          </p>
         </div>
-      )}
+      ) : viewingPast && roundApps.length > 0 ? (
+        <div className="mb-4 rounded-lg border border-separator bg-muted/30 px-4 py-2.5 font-body text-sm text-muted-foreground">
+          This is a <span className="text-foreground">past round</span>. Its applications lock when its semester&rsquo;s membership fee collection closes; until then they can still be changed.
+        </div>
+      ) : null}
 
       {/* The two recommendations, as one band: each opens on its own. */}
-      {!viewingArchived && (
+      {!viewingPast && !roundLocked && (
         <div className="mb-4">
           <RecommendationGroup
             items={[
@@ -688,6 +728,8 @@ export default function CandidatesManagement() {
                     {a.first_name} {a.surname}
                     {a.priority && <Zap className="h-4 w-4 shrink-0 text-destructive fill-destructive" aria-label="Priority" />}
                     {!a.cv_viewed_at && <span className="inline-block px-1.5 py-0.5 text-xs uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
+                    <AppliedBeforeMark app={a} apps={apps} />
+                    {!roundLocked && isLocked(a) && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />}
                   </span>
                 )}
                 meta={a.email}
@@ -712,7 +754,7 @@ export default function CandidatesManagement() {
                         : <span className="text-muted-foreground">No profile</span>}
                     </Detail>
                     <Detail label="Notes">{a.note_count || 'None'}</Detail>
-                    {canChangeStatus && !isLockedStatus(a.status) && (
+                    {canEdit(a) && !isLockedStatus(a.status) && (
                       <Detail label="Evaluated for">
                         <Select
                           value={evaluationDivision(a)}
@@ -783,6 +825,8 @@ export default function CandidatesManagement() {
                   <td className={`px-3 py-2 text-foreground whitespace-nowrap ${REGISTER_FIRST_COLUMN}`}>
                     {a.first_name} {a.surname}
                     {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
+                    <AppliedBeforeMark app={a} apps={apps} />
+                    {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}
                     <div className="text-xs text-muted-foreground">{a.email}</div>
                   </td>
                   {/* The profile, openable from the list. A reviewer
@@ -846,7 +890,7 @@ export default function CandidatesManagement() {
                       without that power reads the same fact without being
                       offered a menu that would refuse them. */}
                   <td className="px-3 py-2 whitespace-nowrap">
-                    {canChangeStatus && !isLockedStatus(a.status) ? (
+                    {canEdit(a) && !isLockedStatus(a.status) ? (
                       <Select
                         value={evaluationDivision(a)}
                         onValueChange={(v) => { if (v !== evaluationDivision(a)) setPendingEval({ app: a, target: v as OrgDivision }); }}
@@ -960,13 +1004,13 @@ export default function CandidatesManagement() {
               cvUrl={cvUrl}
               answerUrl={answerUrl}
               docsLoading={docsLoading}
-              canAddNotes={canAddNotes}
+              canAddNotes={canAddNotes && !isLocked(detail.application)}
               notesAllowedInReadOnly={notesAllowedInReadOnly}
 
               addNote={addNote}
               onNoteAdded={afterNote}
               onError={(m) => toast({ title: 'Something went wrong', description: m, variant: 'destructive' })}
-              priorityControl={canChangeStatus ? (
+              priorityControl={canEdit(detail.application) ? (
                 /* =========================================================
                    ONE BIT OF STATE, DRAWN AS ONE BIT OF STATE.
                    ---------------------------------------------------------
@@ -1005,12 +1049,23 @@ export default function CandidatesManagement() {
                 </div>
               ) : undefined}
             >
+              {/* Step 122: the lock, said where the controls would be, and
+                  the applicant's other applications, each one press away. */}
+              {isLocked(detail.application) && (lockOf(detail.application.created_at) ?? detail.lock) && (
+                <LockedNotice lock={(lockOf(detail.application.created_at) ?? detail.lock)!} />
+              )}
+              <OtherApplicationsCard
+                app={apps.find((x) => x.id === detail.application.id) ?? detail.application}
+                apps={apps}
+                history={detail.history}
+                onOpen={openDetail}
+              />
               {/* Evaluated for: the same control as the table's column, in
                   the place a reviewer is most likely to reach for it, having
                   just read the CV. Offered for EVERY candidate a manager of
                   this page can see, including the ones another division is
                   assessing, which is the case reassignment exists for. */}
-              {canChangeStatus && !isLockedStatus(detail.application.status) && (
+              {canEdit(detail.application) && !isLockedStatus(detail.application.status) && (
                 <ControlCard
                   label="Evaluated for"
                   help={<HelpDot page="applications-screening" topic="evaluation-division" />}
@@ -1051,8 +1106,9 @@ export default function CandidatesManagement() {
               <CandidateStatusControl
                 session={session}
                 app={detail.application}
-                canChangeStatus={canChangeStatus}
+                canChangeStatus={canEdit(detail.application)}
                 canProgress={canProgress(detail.application)}
+                locked={isLocked(detail.application)}
                 onChanged={onStatusChanged}
               />
 

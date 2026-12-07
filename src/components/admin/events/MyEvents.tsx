@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarCheck, CalendarX2, History, Loader2, Mail, MessageCircle, Ticket } from 'lucide-react';
+import { Award, CalendarCheck, CalendarX2, History, Loader2, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -18,9 +18,12 @@ import { friendlyError } from '@/lib/errors';
 import { formatDay, formatTime, romeYmd } from '@/lib/event-time';
 import { currentSemester } from '@/lib/semester';
 import {
-  AUDIENCE_LABELS, cancelMyRegistration, myEvents, registerForEvent,
+  AUDIENCE_LABELS, cancelMyRegistration, myEvents, myTickets, registerForEvent,
   type MyEventsData, type MyHistoryStatus, type MyOpenEvent, eventTypeLabel
 } from '@/lib/events-api';
+import { TICKET_PRESENT_SHARE, collectionOf, type MyTicket, type MyTicketsData } from '@/lib/tickets';
+import { semesterOf } from '@/lib/semester';
+import { EventTicket, TicketCollectionHeader, TicketStub } from './EventTicket';
 import { AttendanceStatus } from './attendance-status';
 import { formatClosing, interestOpen } from '@/lib/company-visits-api';
 
@@ -84,14 +87,15 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<MyOpenEvent | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  // Step 122: the member's tickets, at any time. Read beside the semester's
+  // record; if they cannot be read, the page shows its list as before.
+  const [tickets, setTickets] = useState<MyTicketsData | null>(null);
 
   const load = useCallback(async () => {
-    try {
-      setData(await myEvents(session, semester.start, semester.end));
-      setFailed(null);
-    } catch (e) {
-      setFailed(friendlyError(e));
-    }
+    const [events, held] = await Promise.allSettled([myEvents(session, semester.start, semester.end), myTickets(session)]);
+    if (events.status === 'fulfilled') { setData(events.value); setFailed(null); }
+    else setFailed(friendlyError(events.reason));
+    setTickets(held.status === 'fulfilled' && held.value && Array.isArray(held.value.tickets) ? held.value : null);
   }, [session, semester.start, semester.end]);
   useEffect(() => { load(); }, [load]);
 
@@ -135,7 +139,39 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
   const registeredAbsent = history.filter((h) => h.status === 'registered_absent').length;
   const shown = history.filter((h) => filter === 'all' || (filter === 'attended' ? h.status === 'attended' : h.status !== 'attended'));
   const upcoming = data?.upcoming ?? [];
-  const mine = upcoming.filter((u) => u.status !== 'none');
+  // The events still to come, as tickets (Step 122); a place on a waiting
+  // list, or a registration the tickets could not show, stays a row.
+  const upcomingTickets: MyTicket[] = (tickets?.tickets ?? []).filter((t) => t.state === 'upcoming');
+  const ticketed = new Set(upcomingTickets.map((t) => t.event_id));
+  const mine = upcoming.filter((u) => u.status !== 'none' && !(u.status === 'registered' && ticketed.has(u.id)));
+  const collection = tickets ? collectionOf(tickets.tickets) : null;
+  const bySemester = useMemo(() => {
+    const groups = new Map<string, { label: string; sort: number; list: MyTicket[] }>();
+    for (const t of collection?.attended ?? []) {
+      const s = semesterOf(t.start_at || t.date);
+      const g = groups.get(s.key) ?? { label: s.label, sort: s.sort, list: [] };
+      g.list.push(t);
+      groups.set(s.key, g);
+    }
+    return [...groups.values()].sort((a, b) => b.sort - a.sort);
+  }, [collection?.attended]);
+  /** What can be done about a ticket for an event still to come. */
+  const ticketActions = (t: MyTicket) => {
+    const e = upcoming.find((u) => u.id === t.event_id);
+    if (e?.selection || !e) {
+      return (
+        <p className="text-[13px] text-muted-foreground">
+          Can&rsquo;t come? Write to <a data-ro className="text-accent underline" href={`mailto:${OPS_EMAIL}?subject=${encodeURIComponent(`Can't make it: ${t.title}`)}`}>{OPS_EMAIL}</a> at once, so your place can go to somebody else.
+        </p>
+      );
+    }
+    return (
+      <Button data-ro variant="outline" size="sm" className="h-11 w-full lg:h-9 lg:w-auto" disabled={busyId === e.id} onClick={() => setConfirmCancel(e)}>
+        {busyId === e.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        Can&rsquo;t make it
+      </Button>
+    );
+  };
   // A company visit that selects (Step 93B) stays in "to join" while its
   // form is open, or once the member has registered their interest.
   const toJoin = upcoming.filter((u) => u.status === 'none'
@@ -147,7 +183,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
     <div className="font-body">
       <WorkspacePageHeader
         title="My Events"
-        description={`Your events this semester (${semester.label}): what you can still register for, what you attended and what you missed.`}
+        description={`Your tickets, the events you can still register for, and your attendance this semester (${semester.label}).`}
       />
 
       {failed && (
@@ -164,6 +200,22 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
               <Ticket aria-hidden className="h-5 w-5" />Coming up
               <HelpDot page="events-mine" topic="register" />
             </h2>
+
+            {upcomingTickets.length > 0 && (
+              <ul className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-2 lg:grid lg:items-stretch lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-5 lg:overflow-visible" aria-label="Your tickets for the events to come" data-ticket-rail>
+                {upcomingTickets.map((t) => (
+                  <li key={t.id} className="flex w-[min(22rem,86%)] shrink-0 snap-center flex-col lg:w-auto">
+                    <EventTicket ticket={t} holder={tickets?.holder ?? null} />
+                    <div className="mt-3">{ticketActions(t)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {upcomingTickets.length > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                Show the code at the door: it is the one in your confirmation email. An online event has its way in on the ticket instead, and it is yours alone.
+              </p>
+            )}
 
             {mine.length > 0 && (
               <ul className="divide-y divide-separator border border-separator bg-background" aria-label="Events you are registered for">
@@ -250,7 +302,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
                   </li>
                 ))}
               </ul>
-            ) : mine.length === 0 ? (
+            ) : mine.length === 0 && upcomingTickets.length === 0 ? (
               <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="Nothing open for registration right now">
                 New events appear here as soon as their registration opens.
                 {access.canView('events-on-display') ? ' Association on Display days are signed up for in Events > Association on Display.' : ''}
@@ -264,7 +316,45 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
             )}
           </section>
 
-          {/* ---- 2. This semester ------------------------------------- */}
+          {/* ---- 2. Your collection (Step 122) ---------------------------- */}
+          {collection && (
+            <section aria-labelledby="my-collection" className="space-y-3">
+              <h2 id="my-collection" className="flex items-center gap-2 font-serif text-xl text-accent">
+                <Award aria-hidden className="h-5 w-5" />Your collection
+                <HelpDot page="events-mine" topic="tickets" />
+              </h2>
+              <TicketCollectionHeader collected={collection.attended} />
+
+              {collection.awaiting.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-[12px] uppercase tracking-wider text-muted-foreground">Awaiting attendance</h3>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Tickets awaiting attendance">
+                    {collection.awaiting.map((t) => <li key={t.id}><TicketStub ticket={t} /></li>)}
+                  </ul>
+                  <p className="text-[13px] text-muted-foreground">
+                    These events are over and their attendance is still being taken. If you are not marked present once {Math.round((tickets?.share ?? TICKET_PRESENT_SHARE) * 100)}% of the list has been, the ticket leaves your collection; it comes back as soon as your presence is recorded.
+                  </p>
+                </div>
+              )}
+
+              {bySemester.length > 0 ? (
+                bySemester.map((g) => (
+                  <div key={g.label} className="space-y-2">
+                    <h3 className="text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={`Tickets collected in ${g.label}`}>
+                      {g.list.map((t) => <li key={t.id}><TicketStub ticket={t} /></li>)}
+                    </ul>
+                  </div>
+                ))
+              ) : (
+                <EmptyState icon={<Award className="h-5 w-5" />} title="Your first ticket is waiting">
+                  Register for an event and attend it: its ticket stays here for good, with every one that follows.
+                </EmptyState>
+              )}
+            </section>
+          )}
+
+          {/* ---- 3. This semester ------------------------------------- */}
           <section aria-labelledby="my-history" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="my-history" className="flex items-center gap-2 font-serif text-xl text-accent">
@@ -325,7 +415,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
             </p>
           </section>
 
-          {/* ---- 3. Something wrong? ---------------------------------- */}
+          {/* ---- 4. Something wrong? ---------------------------------- */}
           <section aria-labelledby="my-correction" className={`border-l-4 p-4 sm:p-5 ${registeredAbsent ? 'border-amber-500 bg-amber-50' : 'border-accent bg-accent/[0.04]'}`}>
             <h2 id="my-correction" className="font-serif text-lg text-accent">Was your attendance not recorded correctly?</h2>
             <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-foreground">

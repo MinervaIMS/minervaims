@@ -352,8 +352,8 @@ export const TOURS: Tour[] = [
       onPage('applications', 'applications-calls', {
         id: 'calls',
         title: 'Phone Interviews',
-        body: 'After the interview, the short call with the President or the Vice President, about the Society as a whole rather than markets. Candidates choose a time from the ones offered here.',
-        readBody: 'After the interview, the short call with the President or the Vice President, about the Society as a whole rather than markets, and the times offered for it.',
+        body: 'After the interview, the short call with a member of the Board, about the candidate\'s motivation to join and the Society\'s culture. Candidates choose a time from the ones offered here.',
+        readBody: 'After the interview, the short call with a member of the Board, about the candidate\'s motivation to join and the Society\'s culture, and the times offered for it.',
       }),
       onPage('applications', 'applications-joiners', {
         id: 'offers',
@@ -676,7 +676,7 @@ export const TOURS: Tour[] = [
       {
         id: 'call',
         title: 'Your phone call',
-        body: 'The times you can choose from for your call with the President or the Vice President and, once you have booked, the confirmed time.',
+        body: 'The times you can choose from for your call with a member of the Board and, once you have booked, the confirmed time.',
         page: 'applications-call',
         target: pageMark('applications-call'),
       },

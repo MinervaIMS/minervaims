@@ -7,6 +7,7 @@ import type { Session } from '@supabase/supabase-js';
 import { invokeFunction } from '@/lib/errors';
 import type { OrgDivision } from '@/lib/roles';
 import type { AlumniCallStatus, AlumniGuest } from '@/lib/alumni-call';
+import type { MyTicketsData } from '@/lib/tickets';
 
 export type EventType = 'meeting' | 'aperitivo' | 'division_event' | 'online_call' | 'guest' | 'alumni_call' | 'company_visit' | 'association_wide' | 'association_on_display' | 'other';
 export type RegistrationAudience = 'members' | 'members_external' | 'public';
@@ -447,6 +448,11 @@ export interface MyEventsData {
 
 export function myEvents(session: Session | null, from: string, to: string): Promise<MyEventsData> {
   return invoke('admin-event-reg', session, { action: 'my-events', from, to });
+}
+
+/** Step 122: every ticket the member holds, at any time (src/lib/tickets.ts). */
+export function myTickets(session: Session | null): Promise<MyTicketsData> {
+  return invoke('admin-event-reg', session, { action: 'my-tickets' });
 }
 
 // ── Places, the waiting list and "Can't make it" ──────────────────────

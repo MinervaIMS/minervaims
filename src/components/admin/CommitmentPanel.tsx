@@ -13,6 +13,9 @@ import {
   type MyDeclarations,
 } from '@/lib/declarations-api';
 import { DeclarationBody } from '@/components/shared/DeclarationBody';
+import { CommitmentSeal } from '@/components/admin/motion/CommitmentSeal';
+import sealUrl from '@/assets/full-logo-color-mark.svg';
+import { prefersLessMotion } from '@/lib/motion';
 
 // =====================================================================
 // The semester commitment (Step 97), on My Profile, Commitment.
@@ -46,6 +49,10 @@ export function useMyDeclarations() {
   return { data, reload: load };
 }
 
+/** Step 122: the word before the answer (shown, never signed). */
+const PLACE_NOTE_LEAD = 'We would love to have you with us for one more semester.';
+const PLACE_NOTE = 'One honest thought before you answer. Places in the Society are limited, and each one held is a place that a younger you, eager to join and to learn, cannot take. If you are not sure you can, or want to, give this semester the time it asks, please do not hold on to it: saying you cannot commit is a generous answer, and it opens the door to someone else.';
+
 export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null; onDone: () => void }) {
   const { session } = useAuth();
   const { toast } = useToast();
@@ -57,6 +64,10 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
   const [declAgreed, setDeclAgreed] = useState(false);
   const [declName, setDeclName] = useState('');
   const [busy, setBusy] = useState(false);
+  // Step 122: a recorded commitment is sealed before the page moves on.
+  const [sealed, setSealed] = useState<string | null>(null);
+  // The seal is fetched as soon as Confirm is chosen, so it is there to be pressed.
+  useEffect(() => { if (decision === 'confirmed') { const i = new Image(); i.src = sealUrl; } }, [decision]);
 
   // From the email's button: bring the panel into view, if it is not
   // already. It leads the Commitment page, so on most screens it is, and
@@ -89,18 +100,27 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
         declaration: needsDeclaration ? { typed_name: declName.trim(), agreed: declAgreed } : undefined,
       });
       toast({ title: 'Thank you, your answer is recorded', description: needsDeclaration ? 'Two short receipts are on their way to your email address: your answer, and the declaration.' : 'A receipt is on its way to your email address.' });
-      onDone();
+      if (decision === 'confirmed' && !prefersLessMotion()) setSealed(name.trim());
+      else onDone();
     } catch (e) {
       toast({ title: 'Could not record your answer', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
   return (
-    <section ref={ref} id="commitment" aria-labelledby="commitment-heading" className={`${shell} scroll-mt-4 border-accent/40`}>
+    <section ref={ref} id="commitment" aria-labelledby="commitment-heading" className={`${shell} relative overflow-hidden scroll-mt-4 border-accent/40`}>
+      {sealed !== null && <CommitmentSeal name={sealed} semester={semester} onFinish={onDone} />}
       <div className="mb-4 pb-3 border-b border-separator">
         <h2 id="commitment-heading" className="font-serif text-xl text-accent leading-tight">Your commitment for {semester}</h2>
         <p className="mt-1 text-sm text-muted-foreground">Every member is asked once a semester. Please answer: if you cannot commit, the Board would rather know now.</p>
       </div>
+      {/* Step 122: a warm, honest word before the answer, as the President
+          asked. It is not part of the words signed (declaration-text.ts), so
+          no version changes with it. */}
+      <aside aria-label="Before you answer" className="mb-5 max-w-3xl border-l-2 border-accent/50 pl-4" data-commitment-note>
+        <p className="font-serif text-lg italic leading-snug text-accent">{PLACE_NOTE_LEAD}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{PLACE_NOTE}</p>
+      </aside>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-4">
           <RadioGroup value={decision} onValueChange={(v) => { setDecision(v as 'confirmed' | 'declined'); setAgreed(false); }} className="gap-2" aria-label="Your answer">

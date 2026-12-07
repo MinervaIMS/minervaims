@@ -11,6 +11,7 @@ import { callFunction, invokeFunction } from '@/lib/errors';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
 // Step 106: Recruiting, Applicant Preview answers these from a sample, in the browser only.
 import { applicantPreview } from '@/lib/applicant-preview';
+import type { ApplicationLock, CollectionForLock } from '@/lib/application-rounds';
 
 export type AcademicYear = 'bachelor_1' | 'bachelor_2' | 'bachelor_3' | 'master_1' | 'master_2' | 'exchange';
 
@@ -102,6 +103,14 @@ export interface ApplicationRow {
   call_bookings_made?: number;
   /** Step 97: the one-association declaration signed with the offer, merged in by the list. */
   declaration?: { signed_at: string } | null;
+  /**
+   * Step 122: locked because the semester's membership fee collection has
+   * closed (application-rounds.ts): read as it is, never changed.
+   */
+  locked?: boolean;
+  /** Step 122: this applicant's other applications still kept, before and after this one. */
+  earlier_ids?: string[];
+  later_ids?: string[];
   /** Step 97: whether the declaration was asked when they joined. */
   declaration_asked?: boolean;
 }
@@ -807,10 +816,32 @@ async function invoke(session: Session | null, body: Record<string, unknown>): P
 export async function listApplications(session: Session | null): Promise<ApplicationRow[]> {
   return (await invoke(session, { action: 'list' })).applications as ApplicationRow[];
 }
+/** The applications and, since Step 122, the lock the closed fee collections set. */
+export async function listApplicationsAndLock(session: Session | null): Promise<{ applications: ApplicationRow[]; lock: ApplicationLock | null; collections: CollectionForLock[] }> {
+  const r = await invoke(session, { action: 'list' });
+  return {
+    applications: (r.applications ?? []) as ApplicationRow[],
+    lock: (r.lock ?? null) as ApplicationLock | null,
+    collections: (r.collections ?? []) as CollectionForLock[],
+  };
+}
+/** Step 122: one of the applicant's other applications, as the candidate window lists it. */
+export interface EarlierApplication {
+  id: string;
+  when: 'earlier' | 'later';
+  created_at: string;
+  round: string;
+  semester_label: string | null;
+  status: ApplicationStatus;
+  first_choice: OrgDivision;
+  second_choice: OrgDivision | null;
+  evaluation_division: OrgDivision | null;
+  interview_division: OrgDivision | null;
+}
 export async function getApplication(
   session: Session | null,
   id: string,
-): Promise<{ application: ApplicationRow; notes: ApplicationNote[]; emails?: ApplicationEmail[] }> {
+): Promise<{ application: ApplicationRow; notes: ApplicationNote[]; emails?: ApplicationEmail[]; lock?: ApplicationLock | null; history?: EarlierApplication[] }> {
   return await invoke(session, { action: 'get', id });
 }
 export async function signDocumentUrl(session: Session | null, id: string, kind: 'cv' | 'answer', mode: 'preview' | 'download'): Promise<string> {

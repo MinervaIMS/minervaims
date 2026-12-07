@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useGlideTab } from '@/components/admin/motion/useGlideTab';
 import {
   WEEKDAYS_SHORT, addDays, addMonths, longDay, monthTitle, monthWeeks, sameMonth, todayYmd,
 } from '@/lib/calendar-dates';
@@ -66,14 +67,19 @@ export function CalendarToolbar<V extends string>({ cursor, onCursor, views, vie
 
 /** A segmented switch between views. Tabs, so a read-only role keeps it. */
 export function ViewTabs<V extends string>({ views, value, onChange }: { views: ViewOption<V>[]; value: V; onChange: (v: V) => void }) {
+  // Step 122: the accent block slides to the view chosen.
+  const row = useRef<HTMLDivElement>(null);
+  const block = useGlideTab(row, value);
   return (
-    <div role="tablist" aria-label="View" className="inline-flex border border-separator bg-background">
+    <div ref={row} role="tablist" aria-label="View" className="relative inline-flex border border-separator bg-background">
+      {block && <span aria-hidden="true" className="bg-accent" style={block} data-glide-pill />}
       {views.map((v) => (
         <button
           key={v.value} data-ro type="button" role="tab" aria-selected={value === v.value}
+          data-glide-tab={v.value}
           onClick={() => onChange(v.value)}
-          className={`h-9 px-3 inline-flex items-center gap-1.5 font-body text-sm transition-colors ${
-            value === v.value ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-accent hover:bg-accent/5'
+          className={`relative z-[1] h-9 px-3 inline-flex items-center gap-1.5 font-body text-sm transition-colors duration-300 ${
+            value === v.value ? `text-accent-foreground ${block ? '' : 'bg-accent'}` : 'text-muted-foreground hover:text-accent hover:bg-accent/5'
           }`}
         >
           {v.icon}{v.label}

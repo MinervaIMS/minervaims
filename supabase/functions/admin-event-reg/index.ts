@@ -316,6 +316,123 @@ Deno.serve(audited('admin-event-reg', async (req, audit) => {
       return json({ from, to: held.until, history, upcoming, head_of_operations: headOfOperations });
     }
 
+    // =====================================================================
+    // EVENTS > MY EVENTS, THE TICKETS (Step 122).
+    // ---------------------------------------------------------------------
+    // Every event the signed-in member registered for, at any time, as a
+    // ticket: the events still to come, with the entry code of their own
+    // confirmation email; the events they attended, kept for good as their
+    // collection; and the events whose attendance is still being taken. A
+    // ticket for an event they missed leaves the collection once at least
+    // TICKET_PRESENT_SHARE of its list has been marked present without them,
+    // and comes back if their presence is recorded later, because it is
+    // worked out afresh every time it is read. Association on Display days
+    // have their own page and are not tickets; a waiting-list place is not
+    // a ticket either.
+    //
+    // WHOSE ROWS. The member's registrations by their account, by their own
+    // address (exactly, never as a pattern) and through the attendance
+    // view's link to their member record. The entry code goes only with a
+    // row that is theirs by account, by address or by a link somebody made
+    // by hand: a row matched by a name alone is shown without one.
+    // =====================================================================
+    if (action === 'my-tickets') {
+      if (!allows(roles, user.email, 'events-mine', 'view')) return json({ error: 'Access denied' }, 403);
+      const TICKET_PRESENT_SHARE = 0.3;
+      const { data: meRow } = await supabase.from('members').select('id, first_name, surname, email').eq('user_id', user.id).maybeSingle();
+      const me = meRow as { id: string; first_name: string | null; surname: string | null; email: string | null } | null;
+      let holder = me ? [me.first_name, me.surname].filter(Boolean).join(' ') : '';
+      if (!holder) {
+        const { data: prof } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
+        holder = (prof?.full_name as string | undefined) ?? '';
+      }
+      const myEmails = [...new Set([user.email, me?.email].filter((e): e is string => !!e).map((e) => e.trim().toLowerCase()))];
+      type Reg = { id: string; event_id: string; user_id: string | null; email: string | null; attended: boolean | null; registered_at: string | null; checkin_token: string | null; member_id: string | null };
+      const COLS = 'id, event_id, user_id, email, attended, registered_at, checkin_token, member_id';
+      const rows = new Map<string, Reg>();
+      const take = (list: unknown) => { for (const r of (list || []) as Reg[]) rows.set(r.id, r); };
+      const { data: byUser, error: uErr } = await supabase.from('event_registrations').select(COLS).eq('user_id', user.id).limit(1000);
+      if (uErr) throw uErr;
+      take(byUser);
+      for (const e of myEmails) {
+        // ilike for the case only: the wildcards are escaped, so an address is matched exactly.
+        const { data: byEmail, error: eErr } = await supabase.from('event_registrations').select(COLS)
+          .ilike('email', e.replace(/[\\%_]/g, (c) => `\\${c}`)).limit(1000);
+        if (eErr) throw eErr;
+        take(byEmail);
+      }
+      const attendedByView = new Set<string>();
+      if (me) {
+        const { data: linked, error: lErr } = await supabase.from('event_registration_members')
+          .select('registration_id, event_id, attended').eq('member_id', me.id).limit(1000);
+        if (lErr) throw lErr;
+        const missing = ((linked || []) as { registration_id: string; event_id: string; attended: boolean | null }[])
+          .filter((r) => { if (r.attended) attendedByView.add(r.event_id); return !rows.has(r.registration_id); })
+          .map((r) => r.registration_id);
+        for (let i = 0; i < missing.length; i += 200) {
+          const { data: more, error: mErr } = await supabase.from('event_registrations').select(COLS).in('id', missing.slice(i, i + 200));
+          if (mErr) throw mErr;
+          take(more);
+        }
+      }
+      const owned = (r: Reg) => r.user_id === user.id || (!!r.email && myEmails.includes(r.email.trim().toLowerCase())) || (!!me && r.member_id === me.id);
+      // One ticket per event: the row that is most certainly theirs, and the first registered.
+      const byEvent = new Map<string, Reg[]>();
+      for (const r of rows.values()) (byEvent.get(r.event_id) ?? byEvent.set(r.event_id, []).get(r.event_id)!).push(r);
+      const eventIds = [...byEvent.keys()];
+      type Ev = { id: string; title: string | null; date: string; start_at: string | null; end_at: string | null; date_tbc: boolean | null; place: string | null; online: boolean | null; event_type: string; guest: string[] | null; moderator: string | null; division: string | null; poster_url: string | null; aod_day_id: string | null; registration_audience: string | null };
+      const evs: Ev[] = [];
+      for (let i = 0; i < eventIds.length; i += 200) {
+        const { data, error } = await supabase.from('events')
+          .select('id, title, date, start_at, end_at, date_tbc, place, online, event_type, guest, moderator, division, poster_url, aod_day_id, registration_audience')
+          .in('id', eventIds.slice(i, i + 200));
+        if (error) throw error;
+        evs.push(...((data || []) as Ev[]));
+      }
+      const now = Date.now();
+      const endsAt = (ev: Ev) => (ev.end_at ? Date.parse(ev.end_at) : ev.start_at ? Date.parse(ev.start_at) + 3 * 3600_000 : Date.parse(`${ev.date}T22:00:00Z`));
+      const tickets: Record<string, unknown>[] = [];
+      const online: string[] = [];
+      for (const ev of evs) {
+        if (ev.aod_day_id) continue;
+        const mine = (byEvent.get(ev.id) || []).slice().sort((a, b) => Number(owned(b)) - Number(owned(a)) || (a.registered_at || '').localeCompare(b.registered_at || ''));
+        const row = mine[0];
+        if (!row) continue;
+        const attended = mine.some((r) => !!r.attended) || attendedByView.has(ev.id);
+        let state: 'upcoming' | 'attended' | 'awaiting' | 'missed';
+        if (attended) state = 'attended';
+        else if (now < endsAt(ev)) state = 'upcoming';
+        else {
+          // The share of the list marked present, counted in the database (the
+          // data API returns at most 1,000 rows, so the rows are never listed).
+          const [{ count: listed }, { count: present }] = await Promise.all([
+            supabase.from('event_registrations').select('id', { count: 'exact', head: true }).eq('event_id', ev.id),
+            supabase.from('event_registrations').select('id', { count: 'exact', head: true }).eq('event_id', ev.id).eq('attended', true),
+          ]);
+          state = (listed ?? 0) > 0 && (present ?? 0) / (listed ?? 1) >= TICKET_PRESENT_SHARE ? 'missed' : 'awaiting';
+        }
+        if (state === 'missed') continue;
+        if (state === 'upcoming' && ev.online) online.push(ev.id);
+        tickets.push({
+          id: row.id, event_id: ev.id, title: ev.title || 'Event', date: ev.date, start_at: ev.start_at, end_at: ev.end_at, date_tbc: !!ev.date_tbc,
+          place: ev.online ? 'Online' : ev.place, online: !!ev.online, event_type: ev.event_type, guest: ev.guest ?? [], moderator: ev.moderator,
+          division: ev.division, poster_url: ev.poster_url, audience: ev.registration_audience, state,
+          // The entry code: only for an event still to come, held in person, on a row that is theirs.
+          token: state === 'upcoming' && !ev.online && owned(row) ? row.checkin_token : null,
+          join_url: null as string | null,
+          number: `MIMS-${row.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+          registered_at: row.registered_at,
+        });
+      }
+      if (online.length) {
+        const { data: links } = await supabase.from('event_join_links').select('event_id, url').in('event_id', online);
+        const linkOf = new Map(((links || []) as { event_id: string; url: string }[]).map((l) => [l.event_id, l.url]));
+        for (const t of tickets) if (t.state === 'upcoming' && t.online) t.join_url = linkOf.get(t.event_id as string) ?? null;
+      }
+      tickets.sort((a, b) => String(a.start_at || a.date).localeCompare(String(b.start_at || b.date)));
+      return json({ holder: holder || null, share: TICKET_PRESENT_SHARE, tickets });
+    }
+
     // WHO A GUEST MAY BE (Step 108): the people we know (alumni, former
     // members) whose name has the same words as the one typed or read.
     const candidatesFor = async (name: string): Promise<{ id: string; name: string; exact: boolean; alumnus: boolean; class_of: number | null; last_semester: string | null }[]> => {

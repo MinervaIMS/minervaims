@@ -211,7 +211,8 @@ test('the applicant\'s workspace is shown in real devices, safely', () => {
   // The handshake: a page just loaded never pulls the preview back.
   assert.match(frame, /if \(!ready \|\| !synced\.current \|\| window\.parent === window\) return;/);
   assert.match(page, /if \(m\?\.type === PREVIEW_READY_MESSAGE\) \{ post\(now\.current\); return; \}/);
-  assert.match(page, /<Dialog open=\{big\} onOpenChange=\{setBig\}>/, 'Full size');
+  // Full size was taken away in Step 122: the device stays on the page.
+  assert.doesNotMatch(page, /onFullSize|setBig/, 'no Full size since Step 122');
   assert.match(read('src/index.css'), /\.ap-node-active, \.ap-toast, \.ap-new, \.ap-page-in \{ animation: none; \}/);
 });
 

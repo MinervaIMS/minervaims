@@ -70,7 +70,9 @@ export function RejectRemainingDialog({ open, onOpenChange, apps, onDone }: {
     ? roundOver || EVALUATION_DIVISIONS.every((d) => closedEarly.has(d))
     : roundOver || closedEarly.has(division);
 
-  const inScope = useMemo(() => apps.filter((a) => (!round || a.semester_label === round)
+  // Step 122: a locked application (its fee collection has closed) is
+  // kept as it is, and the server leaves it alone, so it is not counted.
+  const inScope = useMemo(() => apps.filter((a) => (!round || a.semester_label === round) && !a.locked
     && (division === 'all' || evaluationDivision(a) === division)), [apps, round, division]);
   const waiting = inScope.filter((a) => WAITING.includes(a.status));
   const standing = inScope.filter((a) => STANDING.includes(a.status));

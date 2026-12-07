@@ -2156,6 +2156,9 @@ html[data-ws-dock] #mobile-ws-content.ws-fab-clear { padding-bottom: calc(1.5rem
 /* A LIVE PAGE IN A DEVICE (Step 110), the design system's DeviceShowcase:
    the device lies on the page itself, lifted by its own shadow (.ap-frame)
    and a soft shadow on the page beneath it. */
+/* Step 122: the device's screen clips its page without ever scrolling it
+   (DeviceShowcase). A browser without overflow: clip keeps hidden. */
+[data-device-showcase] .ds-screen { overflow: clip; }
 .ds-floor {
   background: radial-gradient(50% 50% at 50% 50%, hsl(var(--overlay) / 0.22) 0%, hsl(var(--overlay) / 0) 70%);
   filter: blur(6px);
@@ -2890,3 +2893,61 @@ html[data-ws-dock] .trm-launch {
   .ws-glide { transition: none !important; }
   .ws-rise-in, .ws-dim-in, .ws-slide-next, .ws-slide-prev { animation: none !important; }
 }
+
+/* =====================================================================
+   THE WORKSPACE'S MOMENTS (Step 122, components/admin/motion): the
+   certificate's light, the fee paid. Transform and opacity only; nothing
+   moves under reduced motion.
+   ===================================================================== */
+
+/* A. The certificate catches the light: a glare that follows the pointer
+   (--glare-x, --glare-y, --glare-o, written by useTiltLight) and a sheen
+   that crosses the paper once. */
+.cert-lit { will-change: transform; transform-style: preserve-3d; }
+.cert-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--glare-o, 0);
+  background:
+    radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 30%), hsl(0 0% 100% / 0.75) 0%, hsl(0 0% 100% / 0) 42%),
+    radial-gradient(circle at calc(100% - var(--glare-x, 50%)) calc(100% - var(--glare-y, 30%)), hsl(var(--accent) / 0.10) 0%, hsl(var(--accent) / 0) 55%);
+}
+.cert-sheen {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 55%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, hsl(var(--accent) / 0.08) 28%, hsl(0 0% 100% / 0.85) 50%, hsl(var(--accent) / 0.08) 72%, transparent 100%);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .cert-sheen { display: none; }
+}
+
+/* G. Your fee is paid: the moment inside the fee card (FeePaidMoment),
+   centred on the paid mark (--cx, --cy), all of it clipped by the card. */
+.fee-moment { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.fee-moment__wave {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, hsl(152 60% 40% / 0.22) 0%, hsl(var(--accent) / 0.10) 45%, transparent 70%);
+  opacity: 0;
+}
+.fee-moment__ring { position: absolute; left: calc(var(--cx) - 32px); top: calc(var(--cy) - 32px); z-index: 3; overflow: visible; }
+.fee-moment__ring circle { stroke: rgb(4 120 87); opacity: 0; }
+.fee-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 9999px;
+  background: rgb(5 150 105);
+  opacity: 0;
+}
+.fee-spark--accent { background: hsl(var(--accent)); width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+@media (prefers-reduced-motion: reduce) { .fee-moment { display: none; } }

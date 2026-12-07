@@ -128,9 +128,19 @@ export function DeviceShowcase({ device, src: initialSrc, title, address, frameR
         <div aria-hidden="true" className="ds-floor pointer-events-none absolute inset-x-[10%] -bottom-5 h-9" />
         <div className="relative" style={{ aspectRatio: `${spec.image.width} / ${spec.image.height}` }}>
           {/* The screen: the device's strips and the page, scaled. */}
+          {/* THE SCREEN NEVER SCROLLS (Step 122). The page inside is laid out
+              larger than the screen and drawn smaller, and a browser counts
+              the larger box as something the screen could scroll to: a page
+              inside that brought one of its own parts into view (the phone's
+              chip row centring its chip) scrolled the screen too, and the
+              whole page slid left and up, its edge cut and a white band
+              beside it. `.ds-screen` clips without scrolling (overflow: clip,
+              index.css), and where a browser cannot clip that way any scroll
+              is put straight back. */}
           <div
             ref={screenRef}
-            className="absolute overflow-hidden bg-background"
+            className="ds-screen absolute overflow-hidden bg-background"
+            onScroll={(e) => { const t = e.currentTarget; if (t.scrollLeft || t.scrollTop) { t.scrollLeft = 0; t.scrollTop = 0; } }}
             style={{
               left: pct(s.left, spec.image.width), top: pct(s.top, spec.image.height),
               width: pct(s.width, spec.image.width), height: pct(s.height, spec.image.height),

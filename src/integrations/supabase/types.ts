@@ -2551,6 +2551,33 @@ export type Database = {
         }
         Relationships: []
       }
+      fee_paid_moments: {
+        Row: {
+          fee_id: string
+          seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fee_id: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          fee_id?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_paid_moments_fee_id_fkey"
+            columns: ["fee_id"]
+            isOneToOne: true
+            referencedRelation: "membership_fees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_periods: {
         Row: {
           closed: boolean
@@ -5381,6 +5408,7 @@ export type Database = {
       fee_email_vars: { Args: { p_fee_id: string }; Returns: Json }
       fee_exempt_role: { Args: { p_role: string }; Returns: boolean }
       fee_member_status: { Args: { p_status: string }; Returns: boolean }
+      fee_paid_moment: { Args: { p_fee: string }; Returns: boolean }
       fee_payment_block: { Args: { p_period_id: string }; Returns: string }
       fee_working_day_after: {
         Args: { p_days?: number; p_start: string }

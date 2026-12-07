@@ -435,6 +435,20 @@
       "when": 1796598935105,
       "tag": "0061_step121_certificates_withdrawn_on_expulsion",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796630199499,
+      "tag": "0062_step122_fee_paid_moment",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796630367291,
+      "tag": "0063_step122_call_emails",
+      "breakpoints": true
     }
   ]
 }

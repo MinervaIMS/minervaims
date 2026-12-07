@@ -171,3 +171,18 @@ export function ibanGroups(iban: string | null): string | null {
 
 /** Said with the fee wherever a member reads it, as the fee emails say it. */
 export const LEAVE_AND_EXCHANGE_NOTE = 'Members on a semester of leave or on exchange are also expected to pay the fee.';
+
+/**
+ * Step 122: whether the member is seeing this paid fee for the
+ * first time (fee_paid_moment, on the server: true once per fee, for the
+ * caller's own paid fee, on any device). False when it cannot be asked.
+ */
+export async function feePaidMoment(feeId: string): Promise<boolean> {
+  try {
+    const { data, error } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> })
+      .rpc('fee_paid_moment', { p_fee: feeId });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}

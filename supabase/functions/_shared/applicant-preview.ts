@@ -89,7 +89,7 @@ export function sampleVars(opts: { supabaseUrl: string; presidentName: string; n
     call_date: longDay(call),
     call_time: `6:00 pm to 6:15 pm ${zone(call)} (15 minutes)`,
     candidate_phone: s.phone,
-    caller_name: 'the Vice President',
+    caller_name: 'a member of the Board',
     caller_phone: '+39 300 000 0001',
     acceptance_deadline: `${longDay(inDays(now, 17))}, 11:59 pm`,
     president_name: opts.presidentName,

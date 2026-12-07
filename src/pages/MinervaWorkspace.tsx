@@ -301,6 +301,7 @@ import { downloadCSV } from '@/lib/download-utils';
 import { formatEventWhen } from '@/lib/event-time';
 import logoWhite from '@/assets/logo-white.svg';
 import { useGlideMarker } from '@/components/admin/motion/useGlideMarker';
+import { usePageArrival } from '@/components/admin/motion/usePageArrival';
 
 interface DbEvent {
   id: string;
@@ -1060,6 +1061,16 @@ const MinervaWorkspace = () => {
   const glideSection = visibleNav.find((s) => s.key === activeSectionKey) ?? null;
   const glideKey = glideSection ? menuItems(glideSection).find((si) => isMenuItemActive(glideSection, si, activeSubKey))?.key ?? null : null;
   const glide = useGlideMarker(submenuList, submenuOpen ? glideKey : null);
+  // Step 122: a new page rises in from the direction of travel
+  // (down the menu from below, up the menu from above).
+  const pageOrder = (() => {
+    const si = visibleNav.findIndex((s) => s.key === activeSectionKey);
+    if (si < 0) return 0;
+    const items = menuItems(visibleNav[si]);
+    const ii = items.findIndex((it) => it.key === glideKey);
+    return si * 100 + Math.max(0, ii);
+  })();
+  usePageArrival(activeSubKey ?? activeSectionKey ?? null, pageOrder);
 
   // A signed-in reader whose roles have not arrived sees a loader, not a blank page.
   if (user && !rolesLoaded && !isCandidate) return <PageLoader />;
