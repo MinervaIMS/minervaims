@@ -68,6 +68,11 @@ const VISIT_COMMITMENT: Section[] = [
 
 /** The optional emails only: event reminders and thank-you notes. */
 const EVENTS_OPT_OUT = (reason: string): EmailDoc['unsubscribe'] => ({ topic: 'events', reason, label: 'Unsubscribe from these emails' });
+// Step 123b: the semester's story is optional too, with a topic of its own,
+// so stopping it stops nothing else.
+const STORY_OPT_OUT: EmailDoc['unsubscribe'] = { topic: 'stories', reason: 'You receive this because you were a member this semester.', label: 'Unsubscribe from these emails' };
+// My Profile, Commitment, opening the story at once (SemesterStoryCard, `?story=1`).
+const STORY_PAGE = `${SITE}/workspace/my-profile/commitment?story=1`;
 
 // ── Groups that share one design ───────────────────────────────────────
 
@@ -727,6 +732,22 @@ export const TRANSACTIONAL_TEMPLATES: TransactionalTemplate[] = [
     signoff: 'Warm regards,',
     // Step 120: signed by the Operations Team, as the President asked.
     signature: [OPERATIONS],
+  }),
+
+  // Your semester, in review (Step 123b): to every member on the register
+  // when the semester's story opens (the penultimate weekend of January or
+  // of June), once each, from process_semester_story_emails, in working hours.
+  t('ws_semester_story', 'Workspace · your semester in review', 'Your {{semester_label}} at Minerva, in review', {
+    preheader: 'Your semester at Minerva, told in a short story on the night sky over Milan, is waiting for you in the Workspace.',
+    heading: 'Your {{semester_label}}, in review',
+    sections: [
+      { p: 'Your semester at Minerva is now a short story: the role you held, the events you were at, the reports with your name on the cover, and what the Society achieved together, on the night sky over Milan.' },
+      { button: ['Open your story', STORY_PAGE] },
+      { small: 'You can keep it as pictures, one for each part, from the story itself. It stays on My Profile, Commitment, in the Workspace until {{story_until}}.' },
+    ],
+    signoff: 'Thank you for your contributions,',
+    signature: [BOARD],
+    unsubscribe: STORY_OPT_OUT,
   }),
 ];
 

@@ -36,6 +36,7 @@ const AT_A_GLANCE = [
 // Newest first. Kept to what a person would actually notice: a change
 // nobody can see from a page does not belong in a manual about pages.
 const RECENT_IMPROVEMENTS = [
+  'Your semester, in review (Step 123b): twice a year, from the penultimate weekend of January and of June, My Profile, Commitment opens your semester as a short story on the true night sky over Milan, told for your role, with Minerva\'s semester and the alumni globe; download it as pictures for a phone story. An email tells you when it is ready.',
   'Opening the workspace (Step 123): opening the workspace again, in a new tab or the next day while your sign-in is being restored, no longer leaves a white page. If a page ever fails to draw, it says so and offers Try again, and the rest of the workspace keeps working.',
   'Your collection (Step 123): in Events, My Events the tickets of the events you attended now rest upright in a deck for each semester, and fan out like a hand of cards when you point at a deck on a computer or tap it on a phone; point at or tap a ticket to lift it and read it. A used ticket has lost its stub, torn along the perforation, as at the door. Only the number of tickets collected is shown. Every ticket catches the light, with deeper shadows, and none has round notches any more.',
   'A new ticket (Step 123): registering for an event from My Events brings you to your tickets, and the new one is printed: it comes out of the slot from the top, its entry code last.',

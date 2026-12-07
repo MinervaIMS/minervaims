@@ -7,14 +7,32 @@ import AuthLayout from '@/components/shared/AuthLayout';
 import { AuthButton } from '@/components/shared/AuthUI';
 
 type State = 'validating' | 'ready' | 'already' | 'invalid' | 'confirming' | 'success' | 'error';
+type Topic = 'events' | 'stories';
+
+/** What each optional kind of email is called on this page. */
+const TOPIC_WORDS: Record<Topic, { title: string; subtitle: string; button: string; done: string }> = {
+  events: {
+    title: 'Stop event reminders',
+    subtitle: 'Confirm below to stop event reminders and thank-you notes at this address.',
+    button: 'Stop event reminders',
+    done: 'Done. You will no longer receive event reminders or thank-you notes at this address. Everything else still reaches you.',
+  },
+  stories: {
+    title: 'Stop the semester stories',
+    subtitle: 'Confirm below to stop the emails that tell you your semester in review is ready.',
+    button: 'Stop these emails',
+    done: 'Done. You will no longer receive an email when your semester in review is ready. The story itself stays in the Workspace, and everything else still reaches you.',
+  },
+};
 
 export default function Unsubscribe() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   // Step 96: the link at the foot of an optional email (an event reminder,
   // a thank-you note) stops that kind of email only. The reader can still
-  // choose to stop everything instead.
-  const [scope, setScope] = useState<'events' | null>(params.get('topic') === 'events' ? 'events' : null);
+  // choose to stop everything instead. Step 123b: the semester's story.
+  const asked = params.get('topic');
+  const [scope, setScope] = useState<Topic | null>(asked === 'events' || asked === 'stories' ? asked : null);
   const [state, setState] = useState<State>('validating');
   const [error, setError] = useState<string | null>(null);
 
@@ -94,12 +112,24 @@ export default function Unsubscribe() {
     </div>
   );
 
+  const storiesCopy = (
+    <div className="font-body text-left" style={{ fontSize: '14px', color: '#404040', lineHeight: 1.6 }}>
+      <p style={{ marginBottom: '12px', color: '#141414' }}>
+        You will no longer receive the email that tells you your semester in review is ready.
+      </p>
+      <p style={{ color: '#737373' }}>
+        The story stays on My Profile, Commitment, in the Workspace, and everything you need still reaches you: every email about your membership, your forms and the Society&rsquo;s events.
+      </p>
+    </div>
+  );
+  const scopedCopy = scope === 'stories' ? storiesCopy : eventsCopy;
+
   return (
     <AuthLayout
       title="Unsubscribe"
-      cardTitle={scope ? 'Stop event reminders' : 'Unsubscribe from Minerva IMS'}
+      cardTitle={scope ? TOPIC_WORDS[scope].title : 'Unsubscribe from Minerva IMS'}
       cardSubtitle={scope
-        ? 'Confirm below to stop event reminders and thank-you notes at this address.'
+        ? TOPIC_WORDS[scope].subtitle
         : 'Confirm below to stop receiving emails from the Society at this address.'}
     >
       {state === 'validating' && (
@@ -110,9 +140,9 @@ export default function Unsubscribe() {
 
       {state === 'ready' && (
         <div className="space-y-6">
-          {scope ? eventsCopy : missOutCopy}
+          {scope ? scopedCopy : missOutCopy}
           <AuthButton onClick={confirm} className="w-full">
-            {scope ? 'Stop event reminders' : 'Confirm unsubscribe'}
+            {scope ? TOPIC_WORDS[scope].button : 'Confirm unsubscribe'}
           </AuthButton>
           {scope && (
             <button
@@ -135,7 +165,7 @@ export default function Unsubscribe() {
 
       {state === 'success' && scope && (
         <p className="font-body text-center" style={{ fontSize: '14.5px', color: '#141414', lineHeight: 1.6 }}>
-          Done. You will no longer receive event reminders or thank-you notes at this address. Everything else still reaches you.
+          {TOPIC_WORDS[scope].done}
         </p>
       )}
       {state === 'success' && !scope && (

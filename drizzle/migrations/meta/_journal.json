@@ -449,6 +449,20 @@
       "when": 1796630367291,
       "tag": "0063_step122_call_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796661545334,
+      "tag": "0064_step123b_semester_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796661604719,
+      "tag": "0065_step123b_semester_story_email",
+      "breakpoints": true
     }
   ]
 }

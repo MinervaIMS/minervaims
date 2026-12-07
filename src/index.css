@@ -3065,3 +3065,66 @@ html[data-ws-dock] .trm-launch {
 @media (prefers-reduced-motion: reduce) {
   .ticket-deck__card, .ticket-deck__lift { transition: none; }
 }
+
+/* =====================================================================
+   YOUR SEMESTER, IN REVIEW (Step 123b): the story on the sky over Milan.
+   The Division Fit backdrop with its purple a little softer, the night's
+   sky painted on a canvas (sky-draw.ts), and over it the bright stars'
+   twinkling and each part's arrival: transform and opacity only, and
+   nothing moves under reduced motion.
+   ===================================================================== */
+.semester-review .fitbg__glow--a { background: radial-gradient(circle, hsl(252 40% 38% / 0.5) 0%, hsl(252 40% 38% / 0) 64%); }
+.semester-review .fitbg__glow--b { background: radial-gradient(circle, hsl(252 40% 34% / 0.46) 0%, hsl(252 40% 34% / 0) 64%); }
+.semester-review .fitbg__horizon { background: radial-gradient(ellipse at 50% 50%, hsl(252 34% 36% / 0.42) 0%, hsl(252 34% 36% / 0) 66%); }
+.semester-review__sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* A soft darkness behind the words, so they read over the brightest stars. */
+.semester-review__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(58% 46% at 50% 50%, rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0) 100%);
+}
+.sr-twinkle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: sr-twinkle var(--sr-d, 2.6s) ease-in-out var(--sr-delay, 0s) infinite;
+}
+@keyframes sr-twinkle {
+  0% { opacity: 0; }
+  14% { opacity: calc(var(--sr-amp, 0.6) * 0.9); }
+  27% { opacity: calc(var(--sr-amp, 0.6) * 0.2); }
+  43% { opacity: var(--sr-amp, 0.6); }
+  58% { opacity: calc(var(--sr-amp, 0.6) * 0.35); }
+  74% { opacity: calc(var(--sr-amp, 0.6) * 0.8); }
+  88% { opacity: calc(var(--sr-amp, 0.6) * 0.15); }
+  100% { opacity: 0; }
+}
+.semester-review__fill { animation-name: sr-fill; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes sr-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.sr-in { animation: sr-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sr-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+.sr-logo { animation: sr-logo 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sr-logo { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
+.sr-card { animation: sr-card 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sr-card { from { opacity: 0; transform: perspective(900px) translate3d(0, 34px, 0) rotateX(64deg); } to { opacity: 1; transform: perspective(900px) none; } }
+.sr-fan { opacity: 0; animation: sr-fan 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sr-fan { from { opacity: 0; transform: translate3d(0, 46px, 0) rotate(0deg); } to { opacity: 1; transform: rotate(var(--fan, 0deg)); } }
+.sr-press { animation: sr-press 0.8s cubic-bezier(0.55, 0, 0.6, 1) both; }
+@keyframes sr-press { 0% { opacity: 0; transform: scale(1.6); } 78% { opacity: 1; transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
+.sr-globe { animation: sr-globe 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sr-globe { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
+/* A ticket on the night: a faint rim of light, then its shadow. */
+.sr-rim {
+  filter:
+    drop-shadow(0 0 0.5px hsl(var(--accent-foreground) / 0.55))
+    drop-shadow(0 0 1px hsl(var(--accent-foreground) / 0.18))
+    drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-twinkle { display: none; }
+  .semester-review__fill, .sr-in, .sr-logo, .sr-card, .sr-press, .sr-globe { animation: none; }
+  .sr-fan { animation: none; opacity: 1; transform: rotate(var(--fan, 0deg)); }
+}

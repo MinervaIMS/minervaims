@@ -9,8 +9,9 @@ function jsonResponse(data: Record<string, unknown>, status = 200): Response {
 }
 
 // The kinds of email a reader can stop on their own (auto_email_templates
-// .optout_topic): only optional ones, never what a member needs.
-const OPT_OUT_TOPICS = new Set(['events'])
+// .optout_topic): only optional ones, never what a member needs. Step 123b:
+// 'stories', the email that says a semester's story is open.
+const OPT_OUT_TOPICS = new Set(['events', 'stories'])
 
 Deno.serve(async (req) => {
   // Handle CORS preflight

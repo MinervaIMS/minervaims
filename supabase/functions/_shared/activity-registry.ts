@@ -421,6 +421,9 @@ export const CLIENT_READ_RPCS: string[] = [
   'alumni_call_prefill',
   // Step 116: an alumnus's last role in the Society, for a testimonial.
   'alumni_last_role',
+  // Step 123b: the Society's figures for a semester's story (the caller on
+  // that semester's register only; counts and public titles).
+  'semester_review',
 ];
 
 /** Files the workspace uploads straight to storage, and what records them. */
@@ -457,6 +460,8 @@ export const BROWSER_DOWNLOADS: Record<string, string> = {
   'src/lib/career-api.ts': 'exempt: reads an image size before upload',
   'src/lib/qr-decode.ts': 'exempt: reads a photo of a ticket in the browser',
   'src/lib/company-visits-api.ts': 'server: company-visits:cvs-zip (one CV: company-visits:cv-url)',
+  // Step 123b: the pictures of a semester's story, drawn in the member's browser.
+  'src/components/admin/motion/semester-story.ts': 'exempt: the member saving pictures of their own semester story, drawn in the browser',
 };
 
 /**

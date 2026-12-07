@@ -4725,6 +4725,33 @@ export type Database = {
         }
         Relationships: []
       }
+      semester_story_notices: {
+        Row: {
+          member_id: string
+          semester_key: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          semester_key: string
+          sent_at?: string
+        }
+        Update: {
+          member_id?: string
+          semester_key?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "semester_story_notices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signed_documents: {
         Row: {
           agreed: boolean
@@ -5627,6 +5654,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      process_semester_story_emails: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       profile_missing_block: {
         Args: { p_linkedin: boolean; p_phone: boolean; p_photo: boolean }
         Returns: string
@@ -5818,6 +5849,8 @@ export type Database = {
       semester_key_of_label: { Args: { p_label: string }; Returns: string }
       semester_label: { Args: { p_key: string }; Returns: string }
       semester_ordinal: { Args: { p_key: string }; Returns: number }
+      semester_review: { Args: { p_semester: string }; Returns: Json }
+      semester_story_opens: { Args: { p_semester: string }; Returns: string }
       send_event_notice: {
         Args: {
           p_email: string

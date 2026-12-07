@@ -219,7 +219,16 @@ export default function MyProfile({ page }: { page?: string | null }) {
         />
       )}
       {current === 'my-commitment' && (
-        <CommitmentPage data={declarations} onDone={reloadDeclarations} switches={switches} canSign={!!member} />
+        <CommitmentPage
+          data={declarations}
+          onDone={reloadDeclarations}
+          switches={switches}
+          canSign={!!member}
+          history={history}
+          projects={projects}
+          firstName={member?.first_name?.trim() || null}
+          canPreview={primaryRole === 'president' || primaryRole === 'vice_president'}
+        />
       )}
 
       <p className="mt-6 text-center text-xs text-muted-foreground">

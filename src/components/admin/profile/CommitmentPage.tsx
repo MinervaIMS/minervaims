@@ -4,6 +4,8 @@ import { CalendarCheck, ExternalLink, FileSignature, Scale, Users } from 'lucide
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CommitmentPanel } from '@/components/admin/CommitmentPanel';
+import { SemesterStoryCard } from '@/components/admin/profile/SemesterStoryCard';
+import type { CareerHistory, MyProjects } from '@/lib/profile-api';
 import { DeclarationBody } from '@/components/shared/DeclarationBody';
 import {
   ONE_ASSOCIATION, textOfSignature, type DeclarationSwitches, type MyDeclarations, type SignedDocument,
@@ -232,17 +234,24 @@ function StatuteCard() {
   );
 }
 
-export function CommitmentPage({ data, onDone, switches, canSign }: {
+export function CommitmentPage({ data, onDone, switches, canSign, history = null, projects = null, firstName = null, canPreview = false }: {
   data: MyDeclarations | null;
   onDone: () => void;
   switches: DeclarationSwitches | null;
   /** False for the association account, which signs nothing. */
   canSign: boolean;
+  /** Step 123b: the semester's story, told from the member's semesters and reports. */
+  history?: CareerHistory | null;
+  projects?: MyProjects | null;
+  firstName?: string | null;
+  /** The President and the Vice-President preview the story before it opens. */
+  canPreview?: boolean;
 }) {
   const policyActive = !!switches && (switches.declaration_at_offer || switches.declaration_at_commitment);
   return (
     <div className="space-y-4">
       <ThisSemester data={data} onDone={onDone} canSign={canSign} />
+      <SemesterStoryCard history={history} projects={projects} firstName={firstName} canPreview={canPreview} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-7">
           <SignedList docs={data?.documents ?? []} />

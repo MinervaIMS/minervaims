@@ -814,3 +814,68 @@ export default function AlumniGlobe({ onShowCity }: { onShowCity?: (cityKey: str
   );
 }
 
+
+/* ---- The night globe (Step 123b) -------------------------------------------
+   The same globe, on the semester story's night sky: a dark sea, the land in
+   a soft greyed lilac, arcs and pulses of light from Milan to every city
+   where two alumni or more work, read from the directory's figures. A slow,
+   decorative turn (none under reduced motion), and a still frame of the same
+   globe for the pictures downloaded from the story. */
+const NIGHT_THEME = {
+  seaGrad: true, seaHi: "rgba(52, 46, 78, 0.95)", seaLo: "rgba(12, 10, 22, 0.97)",
+  grid: "rgba(255,255,255,1)", gridAlpha: 0.05,
+  land: "rgba(198, 191, 226, 0.30)",
+  border: "rgba(222, 217, 240, 0.5)", borderWidth: 0.4, borderAlpha: 0.32,
+  coast: "rgba(222, 217, 240, 0.42)", coastWidth: 0.5,
+  arc: "#CAC3E4", arcWidth: 1.1, arcAlpha: 0.55,
+  flash: "#FFFFFF", flashFade: "rgba(255,255,255,0)",
+  dot: "#EEEBF7", dotHi: "#FFFFFF", origin: "#FFFFFF",
+  rim: "rgba(202,195,228,0.42)", rimWidth: 1,
+  labelFont: SERIF, labelBg: "#1F0F4D", labelText: "#FFFFFF", labelBorder: "#1F0F4D",
+};
+
+async function nightCities(): Promise<{ name: string; coord: [number, number] }[]> {
+  try {
+    const dest = globeDestinations(await loadCityStats());
+    if (dest.length) return dest.map((c) => ({ name: c.name, coord: c.coord as [number, number] }));
+  } catch { /* the cities of Step 120 stand */ }
+  return CITIES;
+}
+
+export function NightAlumniGlobe({ className = "", still = false }: { className?: string; still?: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let disposed = false;
+    const api = createGlobe(canvas, NIGHT_THEME, null, { autoRotate: !still, interactive: false, fps: 30, maxDpr: 2 });
+    if (still) api.pause();
+    loadWorld().then((w) => { if (!disposed) api.setWorld(w); }).catch(() => { /* the base globe stands */ });
+    nightCities().then((list) => { if (!disposed) api.setCities(list); });
+    return () => { disposed = true; api.destroy(); };
+  }, [still]);
+  return <canvas ref={canvasRef} className={`block h-full w-full pointer-events-none ${className}`} aria-hidden data-night-globe />;
+}
+
+/** A still frame of the night globe, framed on Europe, painted on a picture. */
+export async function paintNightGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): Promise<void> {
+  const [world, cities] = await Promise.all([loadWorld().catch(() => baseWorld()), nightCities()]);
+  const canvas = document.createElement("canvas");
+  canvas.style.position = "fixed";
+  canvas.style.left = "-10000px";
+  canvas.style.top = "0";
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  document.body.appendChild(canvas);
+  try {
+    const api = createGlobe(canvas, NIGHT_THEME, world, { autoRotate: false, interactive: false, maxDpr: 1 });
+    api.setCities(cities);
+    api.pause();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    api.pause();
+    ctx.drawImage(canvas, x, y, size, size);
+    api.destroy();
+  } finally {
+    canvas.remove();
+  }
+}
