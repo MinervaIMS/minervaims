@@ -1,11 +1,13 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CheckCircle2, Hourglass, Landmark, MapPin, Mic2, Ticket as TicketIcon, Video } from 'lucide-react';
 import seal from '@/assets/logo-white.svg';
+import { useTiltLight } from '@/components/admin/motion/useTiltLight';
 import { JoinMeetingLink } from '@/components/shared/JoinMeetingLink';
 import { formatDay, formatTime, romeYmd } from '@/lib/event-time';
 import { eventTypeLabel } from '@/lib/events-api';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
 import {
-  TICKET_KIND_LABELS, TICKET_LEVELS, platformOf, ticketKind, ticketLevel, ticketQrUrl,
+  DECK_LIFT, DECK_LIFT_SCALE, DECK_PIVOT, DECK_REST, DECK_REST_STEP, DECK_SHOWN, TICKET_KIND_LABELS, deckLayout, platformOf, ticketKind, ticketQrUrl,
   type MyTicket, type TicketKind,
 } from '@/lib/tickets';
 
@@ -20,8 +22,11 @@ import {
 //   guest speaker  the speaker's name leads, under a large quotation mark;
 //   online         a fine grid of dots, and the way in instead of a code;
 //   meeting        the seal pressed into the paper, formal.
-// Collected tickets are drawn small, as stubs, in the member's collection.
-// Colours are the accent and white only; nothing moves.
+// Since Step 123 the paper catches the light (a gloss, and on a computer
+// a glare that follows the pointer as the ticket tilts a little), with
+// deeper, layered shadows; and the tickets of events attended are kept
+// as a deck that fans out, each one with its stub torn off at the door.
+// Colours are the accent and white only.
 // =====================================================================
 
 const KIND_ICON: Record<TicketKind, typeof MapPin> = {
@@ -99,27 +104,23 @@ function TicketArt({ kind, poster }: { kind: TicketKind; poster: string | null }
   );
 }
 
-/** The perforation between the ticket and its stub. */
-function Perforation({ vertical = false }: { vertical?: boolean }) {
-  if (vertical) {
-    return (
-      <>
-        <span aria-hidden className="absolute -left-2 -top-2 h-4 w-4 rounded-full bg-background" />
-        <span aria-hidden className="absolute -bottom-2 -left-2 h-4 w-4 rounded-full bg-background" />
-      </>
-    );
-  }
+/**
+ * The perforation between the ticket and its stub: a dashed line, nothing
+ * more (Step 123). The round notches drawn at its ends were white discs, which
+ * showed as white circles wherever a ticket lay over anything but white.
+ */
+function Perforation() {
   return (
     <div aria-hidden className="relative h-0">
-      <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-background" />
-      <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-background" />
-      <span className="absolute inset-x-6 top-0 border-t-2 border-dashed border-accent-foreground/25" />
+      <span className="absolute inset-x-4 top-0 border-t-2 border-dashed border-accent-foreground/25" />
     </div>
   );
 }
 
 /** A ticket in full: an event still to come, or one just held. */
 export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: string | null }) {
+  const paper = useRef<HTMLElement>(null);
+  useTiltLight(paper, true);
   const kind = ticketKind(t);
   const KindIcon = KIND_ICON[kind];
   const guests = guestsOf(t);
@@ -135,10 +136,12 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
 
   return (
     <article
-      className="relative flex w-full flex-1 flex-col overflow-hidden rounded-[1.4rem] bg-accent font-body text-accent-foreground shadow-[0_26px_50px_-28px_hsl(var(--overlay)/0.6)]"
+      ref={paper}
+      className="ticket-paper relative flex w-full flex-1 flex-col overflow-hidden rounded-[1.4rem] bg-accent font-body text-accent-foreground"
       aria-label={`Ticket: ${t.title}`}
       data-ticket={kind}
       data-ticket-state={t.state}
+      data-motion
     >
       <div className="relative flex flex-1 flex-col px-5 pb-6 pt-5">
         <TicketArt kind={kind} poster={t.poster_url} />
@@ -211,87 +214,210 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
           </div>
         ))}
       </div>
+      {/* The light on the paper: a gloss, and a glare that follows the pointer. */}
+      <div aria-hidden className="ticket-gloss" />
+      <div aria-hidden className="ticket-glare" />
     </article>
   );
 }
 
-/** A collected ticket, drawn small: the event on the left, the stamped stub on the right. */
-export function TicketStub({ ticket: t }: { ticket: MyTicket }) {
+function longDay(t: MyTicket): string {
+  const d = new Date(t.start_at || `${t.date}T12:00:00Z`);
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+}
+
+/**
+ * A ticket of an event attended, kept for good (Step 123): upright, the
+ * event and its day, the seal pressed on it, and no stub, torn off at the
+ * door along the perforation. Few words, on purpose.
+ */
+export function UsedTicket({ ticket: t }: { ticket: MyTicket }) {
   const kind = ticketKind(t);
   const KindIcon = KIND_ICON[kind];
   const guests = guestsOf(t);
-  const attended = t.state === 'attended';
   return (
-    <article
-      className={`relative flex min-h-[7.5rem] overflow-hidden rounded-xl font-body text-accent-foreground ${attended ? 'bg-accent' : 'bg-accent/75'}`}
-      aria-label={`${attended ? 'Collected ticket' : 'Ticket awaiting attendance'}: ${t.title}`}
-      data-ticket-stub={t.state}
-    >
-      <div className="relative min-w-0 flex-1 p-3.5">
-        <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-accent-foreground/65">
-          <KindIcon aria-hidden className="h-3 w-3" />{TICKET_KIND_LABELS[kind]} · {shortDay(t)}
-        </p>
-        <p className="mt-1 line-clamp-2 font-serif text-[1.05rem] leading-snug">{t.title}</p>
-        {guests && <p className="mt-0.5 truncate text-[12px] text-accent-foreground/75">With {guests}</p>}
-        <p className="mt-1 text-[11px] tracking-wide text-accent-foreground/55">{t.number}</p>
+    <div className="ticket-torn relative flex h-full w-full flex-col overflow-hidden rounded-t-[1.1rem] bg-accent font-body text-accent-foreground" data-ticket-used>
+      <TicketArt kind={kind} poster={t.poster_url} />
+      <div className="relative flex flex-1 flex-col px-4 pb-6 pt-4 text-left">
+        <div className="flex items-center justify-between">
+          <img src={seal} alt="" aria-hidden className="h-7 w-7" />
+          <KindIcon aria-hidden className="h-4 w-4 text-accent-foreground/70" />
+        </div>
+        <p className="mt-5 text-[10px] uppercase tracking-[0.18em] text-accent-foreground/65">{TICKET_KIND_LABELS[kind]}</p>
+        <p className="mt-1 line-clamp-4 font-serif text-[1.12rem] leading-[1.15]">{t.title}</p>
+        {guests && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-accent-foreground/75">With {guests}</p>}
+        <p className="mt-auto pt-3 text-[12px] text-accent-foreground/80">{longDay(t)}</p>
       </div>
-      <div className="relative flex w-[5.75rem] shrink-0 flex-col items-center justify-center gap-1.5 border-l-2 border-dashed border-accent-foreground/25 bg-[hsl(var(--overlay)/0.24)] px-2 text-center">
-        <Perforation vertical />
-        {attended ? (
-          <>
-            <img src={seal} alt="" aria-hidden className="h-9 w-9 -rotate-12 opacity-90" />
-            <span className="text-[10px] uppercase tracking-[0.14em]">Admitted</span>
-          </>
-        ) : (
-          <>
-            <Hourglass aria-hidden className="h-5 w-5 text-accent-foreground/80" />
-            <span className="text-[10px] uppercase leading-tight tracking-[0.12em]">Awaiting attendance</span>
-          </>
-        )}
-      </div>
-    </article>
+      <div aria-hidden className="ticket-gloss" />
+    </div>
   );
 }
 
-/** Where a member's collection stands: the count, the level, the next milestone and what it holds. */
-export function TicketCollectionHeader({ collected }: { collected: MyTicket[] }) {
-  const n = collected.length;
-  const { level, next, progress } = ticketLevel(n);
-  const byKind = (['in_person', 'speaker', 'virtual', 'meeting'] as TicketKind[])
-    .map((k) => ({ k, count: collected.filter((t) => ticketKind(t) === k).length }))
-    .filter((x) => x.count > 0);
+/** A ticket whose event is over while its attendance is being taken: still whole, waiting. */
+export function AwaitingTicket({ ticket: t }: { ticket: MyTicket }) {
+  const kind = ticketKind(t);
+  const KindIcon = KIND_ICON[kind];
   return (
-    <div className="border border-separator bg-background p-4 sm:p-5" data-ticket-collection>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-        <div className="flex items-center gap-3">
-          <span className="font-serif text-[2.75rem] leading-none text-accent tabular-nums">{n}</span>
-          <span className="text-[12px] uppercase leading-tight tracking-wider text-muted-foreground">{n === 1 ? 'ticket' : 'tickets'}<br />collected</span>
+    <div className="ticket-shadow relative flex w-36 flex-col overflow-hidden rounded-[1rem] bg-accent/80 font-body text-accent-foreground" data-ticket-awaiting>
+      <div className="relative flex flex-1 flex-col px-3.5 pb-4 pt-3.5">
+        <div className="flex items-center justify-between">
+          <img src={seal} alt="" aria-hidden className="h-6 w-6 opacity-90" />
+          <KindIcon aria-hidden className="h-3.5 w-3.5 text-accent-foreground/70" />
         </div>
-        <div className="min-w-[12rem] flex-1">
-          <p className="font-serif text-lg leading-tight text-foreground">{level ? level.name : 'Your first ticket is one event away'}</p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden bg-muted" role="progressbar" aria-label="To the next milestone" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-full bg-accent" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </div>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">
-            {next ? `${next.at - n} more to ${next.name}.` : 'Every milestone reached. Thank you for always being there.'}
-          </p>
-        </div>
+        <p className="mt-3 line-clamp-3 font-serif text-[0.98rem] leading-[1.15]">{t.title}</p>
+        <p className="mt-auto pt-2 text-[11px] text-accent-foreground/75">{shortDay(t)}</p>
       </div>
-      <ol className="mt-4 flex flex-wrap gap-1.5" aria-label="Milestones">
-        {TICKET_LEVELS.map((l) => {
-          const reached = n >= l.at;
-          return (
-            <li key={l.at} className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[12px] ${reached ? 'border-accent bg-accent text-accent-foreground' : 'border-separator text-muted-foreground'}`}>
-              {reached && <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />}{l.name}<span className={reached ? 'text-accent-foreground/70' : 'text-muted-foreground/70'}>{l.at}</span>
-            </li>
-          );
-        })}
-      </ol>
-      {byKind.length > 0 && (
-        <p className="mt-3 text-[13px] text-muted-foreground">
-          {byKind.map(({ k, count }) => `${count} ${TICKET_KIND_LABELS[k].toLowerCase()}`).join(' · ')}
-        </p>
-      )}
+      <Perforation />
+      <div className="flex items-center justify-center gap-1.5 bg-[hsl(var(--overlay)/0.24)] px-2 pb-2.5 pt-3 text-[10px] uppercase tracking-[0.12em]">
+        <Hourglass aria-hidden className="h-3.5 w-3.5" />Awaiting
+      </div>
+      <div aria-hidden className="ticket-gloss" />
+    </div>
+  );
+}
+
+/**
+ * THE DECK (Step 123): one semester's used tickets, newest on top. It
+ * rests stacked; pointed at on a computer, or tapped on a phone, it fans
+ * out like a hand of cards, and the ticket pointed at or tapped lifts so
+ * it can be read. Pointing away, tapping outside or Escape gathers it
+ * again. Transform only; under reduced motion the cards move without
+ * travelling.
+ */
+export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(320);
+  const [open, setOpen] = useState(false);
+  const [lifted, setLifted] = useState<string | null>(null);
+  // While the deck opens or gathers, the cards follow one another; a lift answers at once.
+  const [fanning, setFanning] = useState(false);
+  const shown = tickets.slice(0, DECK_SHOWN);
+  const n = shown.length;
+
+  // The cards' size follows the space the deck has, in its own units.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const measure = () => { if (el.offsetWidth) setWidth(el.offsetWidth); };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  const cardW = Math.round(Math.min(176, Math.max(132, width * 0.42)));
+  const cardH = Math.round(cardW * 1.5);
+  const { angles, top, height } = deckLayout(n, width, cardW, cardH);
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return undefined; }
+    setFanning(true);
+    const id = window.setTimeout(() => setFanning(false), 520 + n * 18);
+    return () => window.clearTimeout(id);
+  }, [open, n]);
+
+  const gather = () => { setOpen(false); setLifted(null); };
+  // A tap outside, or Escape, gathers the deck again.
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) gather(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') gather(); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key); };
+  }, [open]);
+
+  // Which card a point falls on, read from its angle about the fan's pivot
+  // (each card's own turn), so pointing travels card by card both ways and a
+  // tap finds the card whose edge shows there, even beside a lifted one.
+  const cardAt = (clientX: number, clientY: number): number | null => {
+    const el = box.current;
+    if (!el || n === 0) return null;
+    const rect = el.getBoundingClientRect();
+    const scale = rect.width / (el.offsetWidth || rect.width || 1);
+    const x = (clientX - rect.left) / scale - width / 2;
+    const y = top + DECK_PIVOT * cardH - (clientY - rect.top) / scale;
+    const r = Math.hypot(x, y);
+    if (r < (DECK_PIVOT - 1) * cardH - 4 || r > DECK_PIVOT * cardH + DECK_LIFT + 8) return null;
+    const theta = (Math.atan2(x, y) * 180) / Math.PI;
+    const half = (Math.asin(Math.min(1, cardW / 2 / r)) * 180) / Math.PI;
+    if (theta < angles[0] - half || theta > angles[n - 1] + half) return null;
+    let best = 0;
+    angles.forEach((a, j) => { if (Math.abs(a - theta) < Math.abs(angles[best] - theta)) best = j; });
+    return n - 1 - best;
+  };
+  const keyboard = (e: React.FocusEvent) => (e.target as HTMLElement).matches?.(':focus-visible') ?? false;
+  const mouse = (e: React.PointerEvent) => e.pointerType === 'mouse';
+  const pivot = `50% ${DECK_PIVOT * 100}%`;
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={`${label}: ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`}
+      className="ticket-deck relative mx-auto w-full"
+      style={{ height }}
+      data-open={open ? '' : undefined}
+      data-ticket-deck
+      onPointerEnter={(e) => { if (mouse(e)) setOpen(true); }}
+      onPointerMove={(e) => {
+        if (!mouse(e) || !open) return;
+        const i = cardAt(e.clientX, e.clientY);
+        const id = i === null ? null : shown[i].id;
+        setLifted((l) => (l === id ? l : id));
+      }}
+      onPointerLeave={(e) => { if (mouse(e)) gather(); }}
+      onClick={(e) => {
+        // A tap opens the deck, then lifts the card it falls on, or lays it back.
+        if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType === 'mouse') return;
+        if (!open) { setOpen(true); return; }
+        const i = cardAt(e.clientX, e.clientY);
+        const id = i === null ? null : shown[i].id;
+        setLifted((l) => (l === id ? null : id));
+      }}
+      onFocus={(e) => { if (keyboard(e)) setOpen(true); }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) gather(); }}
+    >
+      {shown.map((t, i) => {
+        // The newest lies on top, and at the right end of the fan.
+        const angle = angles[n - 1 - i] ?? 0;
+        const up = open && lifted === t.id;
+        // The card turns in place; only its paper is drawn out of the hand.
+        const transform = open
+          ? `translateX(-50%) rotate(${angle}deg)`
+          : `translateX(-50%) translateY(${i * DECK_REST_STEP}px) rotate(${DECK_REST[i] ?? 0}deg)`;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            data-ro
+            data-motion
+            className="ticket-deck__card absolute left-1/2 rounded-t-[1.1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            style={{
+              top, width: cardW, height: cardH, transform, transformOrigin: pivot,
+              zIndex: up ? 60 : n - i,
+              transitionDelay: fanning ? `${(open ? n - 1 - i : i) * 18}ms` : '0ms',
+            }}
+            aria-label={`${t.title}, ${longDay(t)}`}
+            aria-pressed={up}
+            onFocus={(e) => { if (keyboard(e)) setLifted(t.id); }}
+            onClick={(e) => {
+              // From the keyboard (Enter or Space), the focused card is laid back or lifted.
+              if (e.detail !== 0) return;
+              setOpen(true);
+              setLifted((l) => (l === t.id ? null : t.id));
+            }}
+          >
+            <span
+              className="ticket-deck__lift ticket-shadow block h-full w-full"
+              data-motion
+              data-lifted={up ? '' : undefined}
+              style={{ transform: up ? `translateY(-${DECK_LIFT}px) scale(${DECK_LIFT_SCALE})` : 'translateY(0) scale(1)', transformOrigin: pivot }}
+            >
+              <UsedTicket ticket={t} />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

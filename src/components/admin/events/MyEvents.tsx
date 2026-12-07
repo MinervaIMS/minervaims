@@ -1,3 +1,5 @@
+import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
+import { prefersLessMotion } from '@/lib/motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Award, CalendarCheck, CalendarX2, History, Loader2, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,9 +23,9 @@ import {
   AUDIENCE_LABELS, cancelMyRegistration, myEvents, myTickets, registerForEvent,
   type MyEventsData, type MyHistoryStatus, type MyOpenEvent, eventTypeLabel
 } from '@/lib/events-api';
-import { TICKET_PRESENT_SHARE, collectionOf, type MyTicket, type MyTicketsData } from '@/lib/tickets';
+import { collectionOf, type MyTicket, type MyTicketsData } from '@/lib/tickets';
 import { semesterOf } from '@/lib/semester';
-import { EventTicket, TicketCollectionHeader, TicketStub } from './EventTicket';
+import { AwaitingTicket, EventTicket, TicketDeck } from './EventTicket';
 import { AttendanceStatus } from './attendance-status';
 import { formatClosing, interestOpen } from '@/lib/company-visits-api';
 
@@ -90,6 +92,32 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
   // Step 122: the member's tickets, at any time. Read beside the semester's
   // record; if they cannot be read, the page shows its list as before.
   const [tickets, setTickets] = useState<MyTicketsData | null>(null);
+  // Step 123 (M): the ticket of the event just registered for is
+  // brought into view, then printed. `printed` waits for the ticket to be
+  // drawn; `printing` starts its motion once it is in view.
+  const [printed, setPrinted] = useState<string | null>(null);
+  const [printing, setPrinting] = useState<string | null>(null);
+  useEffect(() => {
+    if (!printed) return undefined;
+    const li = document.querySelector<HTMLElement>(`[data-ticket-for="${printed}"]`);
+    if (!li) return undefined;
+    const rail = li.parentElement as HTMLElement | null;
+    const scroller = workspaceScroller(li);
+    const box = li.getBoundingClientRect();
+    const view = scrollerViewport(scroller);
+    if (box.top < view.top + 80 || box.bottom > view.bottom - 80) {
+      const y = box.top - view.top - 96;
+      scroller.scrollBy({ top: y, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+    }
+    if (rail && rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: li.offsetLeft - (rail.clientWidth - li.offsetWidth) / 2, behavior: 'smooth' });
+    const t1 = window.setTimeout(() => { setPrinting(printed); setPrinted(null); }, 520);
+    return () => window.clearTimeout(t1);
+  }, [printed, tickets]);
+  useEffect(() => {
+    if (!printing) return undefined;
+    const t = window.setTimeout(() => setPrinting(null), 1500);
+    return () => window.clearTimeout(t);
+  }, [printing]);
 
   const load = useCallback(async () => {
     const [events, held] = await Promise.allSettled([myEvents(session, semester.start, semester.end), myTickets(session)]);
@@ -106,6 +134,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
       if (res?.waitlisted) {
         toast({ title: 'You are on the waiting list', description: `${e.title} is full${res.position ? `: you are number ${res.position}` : ''}. If a place opens up you are registered and emailed at once.` });
       } else {
+        if (!res?.alreadyRegistered && !prefersLessMotion()) setPrinted(e.id);
         toast({
           title: res?.alreadyRegistered ? 'You were already registered' : `Registered for ${e.title}`,
           description: e.online
@@ -145,6 +174,8 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
   const ticketed = new Set(upcomingTickets.map((t) => t.event_id));
   const mine = upcoming.filter((u) => u.status !== 'none' && !(u.status === 'registered' && ticketed.has(u.id)));
   const collection = tickets ? collectionOf(tickets.tickets) : null;
+  // How to open a deck: pointing at it on a computer, tapping it elsewhere.
+  const finePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const bySemester = useMemo(() => {
     const groups = new Map<string, { label: string; sort: number; list: MyTicket[] }>();
     for (const t of collection?.attended ?? []) {
@@ -204,7 +235,8 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
             {upcomingTickets.length > 0 && (
               <ul className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-2 lg:grid lg:items-stretch lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-5 lg:overflow-visible" aria-label="Your tickets for the events to come" data-ticket-rail>
                 {upcomingTickets.map((t) => (
-                  <li key={t.id} className="flex w-[min(22rem,86%)] shrink-0 snap-center flex-col lg:w-auto">
+                  <li key={t.id} className="flex w-[min(22rem,86%)] shrink-0 snap-center flex-col lg:w-auto" data-ticket-for={t.event_id}
+                    data-print-wait={printed === t.event_id ? '' : undefined} data-printing={printing === t.event_id ? '' : undefined}>
                     <EventTicket ticket={t} holder={tickets?.holder ?? null} />
                     <div className="mt-3">{ticketActions(t)}</div>
                   </li>
@@ -316,36 +348,48 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
             )}
           </section>
 
-          {/* ---- 2. Your collection (Step 122) ---------------------------- */}
+          {/* ---- 2. Your collection (Step 122; a deck since Step 123) ---- */}
           {collection && (
-            <section aria-labelledby="my-collection" className="space-y-3">
-              <h2 id="my-collection" className="flex items-center gap-2 font-serif text-xl text-accent">
-                <Award aria-hidden className="h-5 w-5" />Your collection
-                <HelpDot page="events-mine" topic="tickets" />
-              </h2>
-              <TicketCollectionHeader collected={collection.attended} />
+            <section aria-labelledby="my-collection" className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 id="my-collection" className="flex items-center gap-2 font-serif text-xl text-accent">
+                  <Award aria-hidden className="h-5 w-5" />Your collection
+                  <HelpDot page="events-mine" topic="tickets" />
+                </h2>
+                {collection.attended.length > 0 && (
+                  <p className="text-sm text-muted-foreground" data-ticket-count>
+                    <span className="font-serif text-2xl leading-none text-accent tabular-nums">{collection.attended.length}</span>{' '}
+                    {collection.attended.length === 1 ? 'ticket' : 'tickets'}
+                  </p>
+                )}
+              </div>
 
               {collection.awaiting.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-[12px] uppercase tracking-wider text-muted-foreground">Awaiting attendance</h3>
-                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Tickets awaiting attendance">
-                    {collection.awaiting.map((t) => <li key={t.id}><TicketStub ticket={t} /></li>)}
+                  <ul className="flex flex-wrap gap-4" aria-label="Tickets awaiting attendance">
+                    {collection.awaiting.map((t) => <li key={t.id}><AwaitingTicket ticket={t} /></li>)}
                   </ul>
-                  <p className="text-[13px] text-muted-foreground">
-                    These events are over and their attendance is still being taken. If you are not marked present once {Math.round((tickets?.share ?? TICKET_PRESENT_SHARE) * 100)}% of the list has been, the ticket leaves your collection; it comes back as soon as your presence is recorded.
+                  <p className="max-w-2xl text-[13px] text-muted-foreground">
+                    A ticket joins your collection once your attendance is recorded.
                   </p>
                 </div>
               )}
 
               {bySemester.length > 0 ? (
-                bySemester.map((g) => (
-                  <div key={g.label} className="space-y-2">
-                    <h3 className="text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={`Tickets collected in ${g.label}`}>
-                      {g.list.map((t) => <li key={t.id}><TicketStub ticket={t} /></li>)}
-                    </ul>
+                <>
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+                    {bySemester.map((g) => (
+                      <div key={g.label}>
+                        <h3 className="text-center text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
+                        <TicketDeck tickets={g.list} label={g.label} />
+                      </div>
+                    ))}
                   </div>
-                ))
+                  <p className="text-center text-[13px] text-muted-foreground">
+                    {finePointer ? 'Point at a deck to fan it out.' : 'Tap a deck to fan it out, and a ticket to lift it.'}
+                  </p>
+                </>
               ) : (
                 <EmptyState icon={<Award className="h-5 w-5" />} title="Your first ticket is waiting">
                   Register for an event and attend it: its ticket stays here for good, with every one that follows.

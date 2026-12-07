@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Loader2 } from 'lucide-react';
+import { Armchair, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -51,7 +51,12 @@ export function useMyDeclarations() {
 
 /** Step 122: the word before the answer (shown, never signed). */
 const PLACE_NOTE_LEAD = 'We would love to have you with us for one more semester.';
-const PLACE_NOTE = 'One honest thought before you answer. Places in the Society are limited, and each one held is a place that a younger you, eager to join and to learn, cannot take. If you are not sure you can, or want to, give this semester the time it asks, please do not hold on to it: saying you cannot commit is a generous answer, and it opens the door to someone else.';
+// Step 123: the point the President asked to stand out, said first and on its own.
+const PLACE_NOTE_POINT = 'Confirming now and stepping back later takes someone else\'s place.';
+const PLACE_NOTE = 'Places in the Society are limited, and each one held is a place that a younger you, eager to join and to learn, cannot take. A place left during the semester stays empty: the student who could have had it will already have been turned away.';
+const PLACE_NOTE_ASK = 'If you are not sure you can, or want to, give this semester the time it asks, please tell us now: saying you cannot commit is a generous answer, and it opens the door to someone else.';
+// Shown once I confirm is chosen, beside the words to sign (never part of them).
+const PLACE_HOLD = 'You are holding a place for the whole semester: if you step back later, it cannot go to anyone else.';
 
 export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null; onDone: () => void }) {
   const { session } = useAuth();
@@ -115,11 +120,19 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
         <p className="mt-1 text-sm text-muted-foreground">Every member is asked once a semester. Please answer: if you cannot commit, the Board would rather know now.</p>
       </div>
       {/* Step 122: a warm, honest word before the answer, as the President
-          asked. It is not part of the words signed (declaration-text.ts), so
-          no version changes with it. */}
-      <aside aria-label="Before you answer" className="mb-5 max-w-3xl border-l-2 border-accent/50 pl-4" data-commitment-note>
+          asked; Step 123 sets its point apart: confirming now and stepping
+          back later takes someone else's place. None of it is part of the
+          words signed (declaration-text.ts), so no version changes with it. */}
+      <aside aria-label="Before you answer" className="mb-5 max-w-3xl" data-commitment-note>
         <p className="font-serif text-lg italic leading-snug text-accent">{PLACE_NOTE_LEAD}</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{PLACE_NOTE}</p>
+        <div className="mt-3 flex gap-3 border-l-[3px] border-accent bg-accent/[0.05] px-4 py-3" data-commitment-point>
+          <Armchair aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <div>
+            <p className="font-serif text-[1.08rem] leading-snug text-accent">{PLACE_NOTE_POINT}</p>
+            <p className="mt-1 text-sm leading-relaxed text-foreground/80">{PLACE_NOTE}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PLACE_NOTE_ASK}</p>
       </aside>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-4">
@@ -131,6 +144,13 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
               </label>
             ))}
           </RadioGroup>
+          <div aria-live="polite">
+            {decision === 'confirmed' && (
+              <p className="flex items-start gap-2 text-[13px] leading-snug text-accent" data-commitment-hold>
+                <Armchair aria-hidden className="mt-px h-4 w-4 shrink-0" />{PLACE_HOLD}
+              </p>
+            )}
+          </div>
           {text && (
             <>
               <TextBox text={text} />

@@ -125,7 +125,7 @@ test('Candidates Screening: rounds, a lock per application, a banner, and Applie
 
 // ── 2. The tickets ──────────────────────────────────────────────────
 
-test('tickets: four designs, the milestones, the collection and the code of the email', async () => {
+test('tickets: four designs, the collection and the code of the email', async () => {
   const T = await load('src/lib/tickets.ts', 'tickets');
   assert.equal(T.TICKET_PRESENT_SHARE, 0.3);
   assert.equal(T.ticketKind({ online: true, event_type: 'guest', guest: ['A'] }), 'virtual');
@@ -134,11 +134,8 @@ test('tickets: four designs, the milestones, the collection and the code of the 
   assert.equal(T.ticketKind({ online: false, event_type: 'alumni_call', guest: [] }), 'speaker');
   assert.equal(T.ticketKind({ online: false, event_type: 'aperitivo', guest: ['Guest Name'] }), 'speaker');
   assert.equal(T.ticketKind({ online: false, event_type: 'company_visit', guest: [] }), 'in_person');
-  assert.deepEqual(T.TICKET_LEVELS.map((l) => l.at), [1, 5, 10, 20, 35]);
-  assert.deepEqual(T.ticketLevel(0), { level: null, next: { at: 1, name: 'First ticket' }, progress: 0 });
-  assert.equal(T.ticketLevel(7).level.name, 'Regular');
-  assert.equal(T.ticketLevel(7).progress, 0.4);
-  assert.equal(T.ticketLevel(40).next, null);
+  // Step 123 replaced the milestones with the decks (scripts/step123.test.mjs).
+  assert.equal(T.TICKET_LEVELS, undefined, 'no milestones since Step 123');
   assert.equal(T.platformOf('https://teams.microsoft.com/l/meetup-join/x'), 'Microsoft Teams');
   assert.equal(T.platformOf('https://example.org/x'), null);
   assert.equal(T.ticketQrUrl('ab/c', 'https://x.supabase.co/'), 'https://x.supabase.co/functions/v1/checkin-qr?t=ab%2Fc');

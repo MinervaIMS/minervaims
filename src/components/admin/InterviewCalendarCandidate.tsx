@@ -67,9 +67,11 @@ export default function InterviewCalendarCandidate() {
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [available]);
 
+  // Step 123 (L): the booking just made settles in.
+  const [justBooked, setJustBooked] = useState(false);
   const book = async (slotId: string) => {
     setBusy(true);
-    try { await bookSlot(session, slotId); toast({ title: 'Interview booked', description: 'Your slot is confirmed.' }); await load(); }
+    try { await bookSlot(session, slotId); toast({ title: 'Interview booked', description: 'Your slot is confirmed.' }); setJustBooked(true); await load(); }
     catch (e) { toast({ title: 'Could not book this slot', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }); }
     finally { setBusy(false); }
   };
@@ -124,16 +126,16 @@ export default function InterviewCalendarCandidate() {
 
   const divisionName = applyDivisionLabel(ctx.division);
 
-  // Already booked — show the confirmation.
+  // Already booked: show the confirmation.
   if (ctx.booking?.slot) {
     const s = ctx.booking.slot;
     return (
       <div>
         <WorkspacePageHeader title="Interview" description={`Your ${divisionName} interview.`} />
-        <Card className="max-w-2xl">
+        <Card className={`max-w-2xl${justBooked ? ' booked-in' : ''}`} data-booked={justBooked ? '' : undefined} data-motion={justBooked ? '' : undefined}>
           <CardContent className="pt-6 font-body">
             <div className="flex items-center gap-2 text-accent mb-4">
-              <CheckCircle2 className="h-5 w-5" />
+              <CheckCircle2 className="booked-in__tick h-5 w-5" data-motion="" />
               <span className="font-serif text-lg">Your interview is confirmed</span>
             </div>
             <div className="space-y-2 text-foreground">
@@ -206,7 +208,7 @@ export default function InterviewCalendarCandidate() {
     );
   }
 
-  // Invited, not yet booked — pick a slot.
+  // Invited, not yet booked: pick a slot.
   return (
     <div>
       <WorkspacePageHeader

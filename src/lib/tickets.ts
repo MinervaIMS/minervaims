@@ -102,32 +102,89 @@ export function ticketQrUrl(token: string, base: string = import.meta.env.VITE_S
   return `${String(base).replace(/\/+$/, '')}/functions/v1/checkin-qr?t=${encodeURIComponent(token)}`;
 }
 
-/** The milestones of a collection, by the number of tickets of events attended. */
-export const TICKET_LEVELS: readonly { at: number; name: string }[] = [
-  { at: 1, name: 'First ticket' },
-  { at: 5, name: 'Regular' },
-  { at: 10, name: 'Familiar face' },
-  { at: 20, name: 'Cornerstone' },
-  { at: 35, name: 'Hall of Fame' },
-];
+// =====================================================================
+// THE DECK (Step 123). The tickets of the events attended rest as a
+// stacked deck, one per semester, and fan out like a hand of cards when
+// the deck is pointed at or tapped. Each card turns about a point below
+// its own foot (DECK_PIVOT card heights from its top); the fan is as wide
+// as the page allows and never wider, so it never spills sideways.
+// =====================================================================
 
-/** Where a collection stands: its level, the next one and how far there is to go. */
-export function ticketLevel(collected: number): {
-  level: { at: number; name: string } | null;
-  next: { at: number; name: string } | null;
-  /** 0 to 1, from the level reached to the next one. */
-  progress: number;
-} {
-  const n = Math.max(0, Math.floor(collected));
-  let level: { at: number; name: string } | null = null;
-  let next: { at: number; name: string } | null = null;
-  for (const l of TICKET_LEVELS) {
-    if (n >= l.at) level = l;
-    else { next = l; break; }
+/** How many cards a deck shows; older ones of a long semester stay underneath. */
+export const DECK_SHOWN = 9;
+/** Where the cards turn: this many card heights below the top of the card. */
+export const DECK_PIVOT = 1.35;
+/** The widest a fan opens on either side, and the most between two cards, in degrees. */
+export const DECK_MAX_ANGLE = 24;
+export const DECK_MAX_STEP = 9;
+/** A lifted card is drawn this far out of the hand, along its own length, and grows this much. */
+export const DECK_LIFT = 24;
+export const DECK_LIFT_SCALE = 1.03;
+/** The space kept clear between the deck's widest card and the edge of its column. */
+export const DECK_MARGIN = 8;
+/** The small turn of each card resting in the deck, so it reads as a stack of paper. */
+export const DECK_REST = [0, -2.2, 1.8, -1.4, 2.6, -3, 1.2, -2.4, 3] as const;
+/** How far each resting card sits below the one above it. */
+export const DECK_REST_STEP = 3;
+
+const RAD = Math.PI / 180;
+
+/**
+ * The widest angle, in degrees, at which a card turned about the pivot and
+ * lifted still keeps its outer top corner inside a column `width` wide.
+ * That corner lies at A cos(a) + B sin(a) from the centre line.
+ */
+function deckReach(width: number, cardW: number, cardH: number): number {
+  const A = (DECK_LIFT_SCALE * cardW) / 2;
+  const B = DECK_LIFT_SCALE * DECK_PIVOT * cardH + DECK_LIFT;
+  const C = width / 2 - DECK_MARGIN;
+  if (C <= A) return 0;
+  const R = Math.hypot(A, B);
+  if (C >= R) return 90;
+  return (Math.atan2(B, A) - Math.acos(C / R)) / RAD;
+}
+
+/** The angle of each card of a fanned deck of `n`, left to right, in a column `width` wide. */
+export function deckFan(n: number, width: number, cardW: number, cardH: number): number[] {
+  if (n <= 1) return [0];
+  const max = Math.max(0, Math.min(DECK_MAX_ANGLE, deckReach(width, cardW, cardH)));
+  const step = Math.min(DECK_MAX_STEP, (2 * max) / (n - 1));
+  const span = step * (n - 1);
+  return Array.from({ length: n }, (_, i) => Number((-span / 2 + i * step).toFixed(3)));
+}
+
+export interface DeckLayout {
+  /** Each card's angle when the deck is fanned, left to right. */
+  angles: number[];
+  /** Where the top edge of a resting card sits, leaving room above for a lifted one. */
+  top: number;
+  /** The deck's height, leaving room below for the fan's lowest corner. */
+  height: number;
+}
+
+/**
+ * Where a deck of `n` cards, each `cardW` by `cardH`, is drawn in a column
+ * `width` wide: the room above a lifted card and below a fanned or resting
+ * one is measured from the same turns the cards are given, so a deck never
+ * reaches over the line above it or the deck below it.
+ */
+export function deckLayout(n: number, width: number, cardW: number, cardH: number): DeckLayout {
+  const angles = deckFan(n, width, cardW, cardH);
+  const widest = Math.max(0, ...angles.map((a) => Math.abs(a))) * RAD;
+  const below = (DECK_PIVOT - 1) * cardH;
+  // Above: the lifted card's outer top corner, highest where tan(a) = A / B.
+  const A = (DECK_LIFT_SCALE * cardW) / 2;
+  const B = DECK_LIFT_SCALE * DECK_PIVOT * cardH + DECK_LIFT;
+  const turn = Math.min(widest, Math.atan2(A, B));
+  const above = A * Math.sin(turn) + B * Math.cos(turn) - DECK_PIVOT * cardH;
+  // Below: the outer bottom corner of the widest card, fanned or resting.
+  const drop = (a: number) => (cardW / 2) * Math.sin(a) + below * (1 - Math.cos(a));
+  let low = drop(widest);
+  for (let i = 0; i < Math.min(n, DECK_SHOWN); i += 1) {
+    low = Math.max(low, i * DECK_REST_STEP + drop(Math.abs(DECK_REST[i] ?? 0) * RAD));
   }
-  const from = level?.at ?? 0;
-  const progress = next ? Math.min(1, Math.max(0, (n - from) / (next.at - from))) : 1;
-  return { level, next, progress };
+  const top = Math.ceil(Math.max(0, above)) + 6;
+  return { angles, top, height: Math.ceil(top + cardH + low) + 6 };
 }
 
 /** The tickets of a collection, newest first: attended ones, and those still awaiting attendance. */

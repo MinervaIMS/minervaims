@@ -1449,7 +1449,8 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
       "Your own record of the semester's events. Coming up lists the events whose registration is open, from today on: Register signs you up with your account in one click, or puts you on the waiting list when the event is full, and the confirmation email follows at once. The events you hold a place at come first, with Can't make it to give the place back.",
       "An online event you hold a place at shows a Join button: its link is private, and reaches only the people registered.",
       "Step 122: every event you are registered for is a ticket: your name, the event's day, time and place, its number and the entry code of your confirmation email, the code the door scans; an online event has its way in instead. Four designs: in person (with the event's poster), guest speaker, online and meeting. On a phone the tickets sit side by side and slide.",
-      "Step 122: Your collection keeps the ticket of every event you attended, at any time, by semester, with milestones (First ticket at 1, Regular at 5, Familiar face at 10, Cornerstone at 20, Hall of Fame at 35). An event that is over waits under Awaiting attendance until attendance is taken; if you were not marked present once 30% of the list has been, its ticket leaves the collection, and it comes back as soon as your presence is recorded. Association on Display days and waiting-list places are not tickets. Apple and Google Wallet are planned for a later step.",
+      "Step 123: registering from My Events brings you to your tickets and prints the new one, its entry code last. The tickets catch the light, with deeper shadows, and have no round notches.",
+      "Step 122, as Step 123 draws it: Your collection keeps the ticket of every event you attended, at any time, upright in a deck for each semester that fans out like a hand of cards when you point at it (on a computer) or tap it (on a phone); a ticket you point at or tap lifts so you can read it. A used ticket has lost its stub, torn along the perforation, and only the number collected is shown. An event that is over waits under Awaiting attendance until attendance is taken; if you were not marked present once 30% of the list has been, its ticket leaves the collection, and it comes back as soon as your presence is recorded. Association on Display days and waiting-list places are not tickets. Apple and Google Wallet are planned for a later step.",
       "A company visit shows Register your interest instead of Register: its places are given by selection, and the row then says where your interest stands (received, invited, reserve). Received is not yet a place: the time, the place and the entry code come with the invitation. Once invited there is no Can't make it: write to as.minerva@unibocconi.it if you cannot come.",
       "This semester lists the events held so far where attendance was taken, Association on Display days included, each Attended, Registered but not present, or Not registered, with the totals above. They are the same events, counted the same way, as the Events column of People, Members.",
       "If you were at an event that shows as missed, tell the Head of Operations on WhatsApp or write to as.minerva@unibocconi.it with the event's name and date: attendance can be corrected until the end of the semester.",
@@ -1670,7 +1671,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
   'my-commitment': {
     detail: [
       "Once a semester, when the application window opens, the semester commitment leads this page until you answer it; then the page shows your answer and its date. It works on a phone, where the email is usually read.",
-      "Step 122: above the answers, a short note says what holding a place means: places are limited, each one held is a place a younger student eager to join cannot take, and saying you cannot commit is a generous answer. It is not part of the words signed. Confirming shows your name written on the line and the Society's seal pressed beside it, unhurried, before the confirmed card.",
+      "Step 122: above the answers, a short note says what holding a place means: places are limited, each one held is a place a younger student eager to join cannot take, and saying you cannot commit is a generous answer. Step 123 sets its point apart in its own panel: confirming now and stepping back later takes someone else's place, as a place left during the semester stays empty. Choosing I confirm adds a line: you are holding a place for the whole semester. None of it is part of the words signed. Confirming shows your name written on the line and the Society's seal pressed beside it, unhurried, before the confirmed card.",
       "What you have signed lists every commitment and declaration, newest first; Read shows the exact words of the version you signed, with your typed name and the date.",
       "While the Board asks for it, One association at a time explains the policy (no other Bocconi student association in the categories Management, Finance, or Economics and Social Sciences of Bocconi's list), says whether you have signed, links to the list and opens the declaration. The Society Statute card opens the Statute and what it asks of every member.",
     ],
@@ -1698,6 +1699,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "Where your application has got to, and what happens next.",
       "The five stages are the association's whole selection process: received, under review, interview, phone call and outcome. Only the ones your application has reached are lit.",
+      "Step 123: when a new step opens (an interview, the phone call or an offer), its dot is marked once in a session, with a line under it and Open, which takes you to its page.",
       "It is also where you can withdraw, if you no longer wish to be considered. You sign by writing your name, exactly as you would to accept an offer, and we confirm it by email.",
       "What you submitted, including your documents, is in My Profile. It is not repeated here.",
     ],
@@ -1707,6 +1709,7 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     detail: [
       "Your phone call with a member of the Board, a short conversation about your motivation to join and the Society's culture. Come prepared to talk about why you want to join Minerva and what you would bring to the Society.",
       "Choose one of the times on offer within 72 hours of the invitation. You can move it once, up to an hour before it starts. We call you on the number in your application; the number we call from is shown with your booking.",
+      "Step 123: when you open the page after being invited, the phone beside What the call is about rings once in a session; booking a time settles the confirmation into place with its tick, as booking an interview slot does.",
     ],
     related: ['applications-status'],
   },

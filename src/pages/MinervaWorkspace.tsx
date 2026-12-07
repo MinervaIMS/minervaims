@@ -26,6 +26,7 @@ import { EVENT_TYPE_LABELS, fetchJoinLinks, type EventRow, type EventType, event
 import { AlumniCallDialog } from '@/components/admin/events/AlumniCallDialog';
 import ContactPrompt from '@/components/admin/ContactPrompt';
 import { rememberPage } from '@/lib/recent-pages';
+import { WorkspacePageBoundary } from '@/components/admin/WorkspacePageBoundary';
 import { PageLoader } from '@/components/shared/PageLoader';
 import WorkspaceDashboard from '@/components/admin/WorkspaceDashboard';
 
@@ -1047,14 +1048,13 @@ const MinervaWorkspace = () => {
   // Workspace sits below the public header (h-20 mobile / h-24 desktop = 6rem)
   const shellHeight = 'h-screen';
 
-  if (authLoading) {
-    return <PageLoader />;
-  }
-
-  // Applicants open their workspace on a phone as on a computer (Step 98):
-  // most of them meet it through an email read on a phone, and every page
-  // of theirs works there. The notice that sent them to a computer is gone.
-
+  // STEP 123: EVERY HOOK ABOVE THE FIRST RETURN. These three (the menu's
+  // band and the page's arrival) once sat below `if (authLoading)`: a
+  // workspace opened while sign-in was still being restored (a new tab, a
+  // bookmark, the next day) drew the loader with fewer hooks, then the next
+  // render called three more and React stopped the whole app, leaving a
+  // white page. scripts/step123.test.mjs keeps any hook from coming back
+  // below a return.
   // Step 121: the section menu's one band, gliding to the page chosen
   // (components/admin/motion/useGlideMarker.ts).
   const submenuList = useRef<HTMLDivElement>(null);
@@ -1071,6 +1071,15 @@ const MinervaWorkspace = () => {
     return si * 100 + Math.max(0, ii);
   })();
   usePageArrival(activeSubKey ?? activeSectionKey ?? null, pageOrder);
+
+  if (authLoading) {
+    return <PageLoader />;
+  }
+
+  // Applicants open their workspace on a phone as on a computer (Step 98):
+  // most of them meet it through an email read on a phone, and every page
+  // of theirs works there. The notice that sent them to a computer is gone.
+
 
   // A signed-in reader whose roles have not arrived sees a loader, not a blank page.
   if (user && !rolesLoaded && !isCandidate) return <PageLoader />;
@@ -1762,7 +1771,9 @@ const MinervaWorkspace = () => {
               data is arriving, so a page whose chunk is still in flight
               and a page whose rows are still in flight look identical:
               there is one waiting state in the workspace, not two. */}
-          <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
+          <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)}>
+            <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
+          </WorkspacePageBoundary>
         </MobileWorkspaceShell>
       </>
     );
@@ -1969,7 +1980,9 @@ const MinervaWorkspace = () => {
                     identical: there is one waiting state in the workspace,
                     not two. It fills this pane because the pane is
                     `relative`, exactly as WorkspaceLoader is written for. */}
-                <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
+                <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)}>
+                  <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
+                </WorkspacePageBoundary>
                 {/* CONTEXTUAL HELP, ON EVERY PAGE INCLUDING AN APPLICANT'S.
                     The floating question mark used to be withheld from
                     applicants, which is exactly backwards: a member has a

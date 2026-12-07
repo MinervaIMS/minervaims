@@ -30,8 +30,11 @@ export function useMyForms(userId: string | null) {
     let active = true;
     const timer = window.setTimeout(() => { if (active) setSettled(true); }, WAIT_MS);
     myForms(session)
-      .then((list) => {
+      .then((answer) => {
         if (!active) return;
+        // Step 123: only a list is kept; anything else reads as no forms,
+        // never as something the Dashboard would fail on while drawing.
+        const list = Array.isArray(answer) ? answer : [];
         cache = { userId, forms: list };
         setForms(list);
       })

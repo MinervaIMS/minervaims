@@ -259,6 +259,20 @@ export function Header() {
     };
   }, [mobileOpen]);
 
+  // Step 123: worked out, and its effect run, before the early return below,
+  // so the header calls the same hooks on every page.
+  const isCardRoute =
+    CARD_ROUTES_EXACT.has(location.pathname) ||
+    CARD_ROUTE_PATTERNS.some((re) => re.test(location.pathname));
+  // Step 120: a card page says so on <html>, for the rules that hold its
+  // wallpaper still and stand the safety band down there (index.css).
+  useEffect(() => {
+    if (!isCardRoute) return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-card-route', '');
+    return () => root.removeAttribute('data-card-route');
+  }, [isCardRoute]);
+
   if (location.pathname.startsWith(WORKSPACE_BASE) || location.pathname.startsWith(LEGACY_WORKSPACE_BASE)) return null;
 
   // These three depend on nothing but the path, and are read by the loading
@@ -268,20 +282,9 @@ export function Header() {
   const hasHero =
     HERO_ROUTES_EXACT.has(pathname) ||
     HERO_ROUTE_PREFIXES.some((p) => pathname.startsWith(p));
-  const isCardRoute =
-    CARD_ROUTES_EXACT.has(pathname) ||
-    CARD_ROUTE_PATTERNS.some((re) => re.test(pathname));
   const lightHero = LIGHT_HERO_PATTERNS.some((re) => re.test(pathname));
   const clearLight = CLEAR_LIGHT_ROUTES.has(pathname);
 
-  // Step 120: a card page says so on <html>, for the rules that hold its
-  // wallpaper still and stand the safety band down there (index.css).
-  useEffect(() => {
-    if (!isCardRoute) return undefined;
-    const root = document.documentElement;
-    root.setAttribute('data-card-route', '');
-    return () => root.removeAttribute('data-card-route');
-  }, [isCardRoute]);
 
   // =====================================================================
   // WHILE A ROUTE LOADS, THE HEADER STILL HOLDS ITS SPACE.

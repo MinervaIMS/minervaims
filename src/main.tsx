@@ -25,8 +25,12 @@ const isRecoverableModuleError = (value: unknown) => {
     // A long-lived Vite tab can briefly retain React from the previous
     // optimized-dependency generation while react-dom has already updated.
     // Hooks then reach the inactive singleton dispatcher and the app blanks.
+    // Step 123: only those precise messages. A bare "useState" matched the
+    // stack of ANY error thrown by a component (React's frames are named
+    // useState), so an ordinary bug reloaded the page twice and then left
+    // it white for the rest of the session.
     msg.includes("dispatcher.useState") ||
-    msg.includes("useState") ||
+    /reading ['"]useState['"]/.test(msg) ||
     msg.includes("Invalid hook call")
   );
 };
@@ -72,7 +76,20 @@ interface ModuleRecoveryBoundaryProps {
   children: ReactNode;
 }
 
-class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps> {
+interface ModuleRecoveryBoundaryState {
+  failed: boolean;
+}
+
+// Step 123: a boundary that draws something. Without a fallback, an error
+// anywhere unmounted the whole app and the reader was left with a white,
+// unresponsive page; now they are told, and can reload.
+class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps, ModuleRecoveryBoundaryState> {
+  state: ModuleRecoveryBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): ModuleRecoveryBoundaryState {
+    return { failed: true };
+  }
+
   componentDidMount() {
     // This lifecycle runs only after React has committed successfully. The
     // static loader already inside #root must not be mistaken for a commit.
@@ -89,7 +106,25 @@ class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps> {
   }
 
   render() {
-    return this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="flex min-h-screen items-center justify-center bg-background px-4 font-body" data-app-error>
+        <div className="max-w-md text-center">
+          <h1 className="font-serif text-2xl text-accent">Something went wrong</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            The page stopped while it was being drawn. Reloading usually brings it back.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" className="inline-flex h-11 items-center rounded-md bg-accent px-5 text-sm text-accent-foreground" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+            <a href="/" className="inline-flex h-11 items-center rounded-md border border-separator px-5 text-sm text-accent">
+              Back to the website
+            </a>
+          </div>
+        </div>
+      </div>
+    );
   }
 }
 

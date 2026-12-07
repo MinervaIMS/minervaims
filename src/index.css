@@ -2951,3 +2951,117 @@ html[data-ws-dock] .trm-launch {
 }
 .fee-spark--accent { background: hsl(var(--accent)); width: 6px; height: 6px; margin: -3px 0 0 -3px; }
 @media (prefers-reduced-motion: reduce) { .fee-moment { display: none; } }
+
+/* =====================================================================
+   THE CANDIDATE'S MOMENTS AND THE NEW TICKET (Step 123: J, K, L and M,
+   approved from the Step 122 proposals). Transform and opacity only;
+   nothing moves under reduced motion.
+   ===================================================================== */
+/* J. Your next step is open: the dot is pressed and a ring of ink spreads. */
+.jstep-arrive .jdot { animation: jarrive-pop .7s cubic-bezier(.3, 0, .2, 1) both; }
+.jstep-arrive .jrail::before,
+.jstep-arrive .jrail::after {
+  content: ''; position: absolute; top: 0; left: 50%; width: 60px; height: 60px; margin-left: -30px;
+  border-radius: 50%; border: 2px solid hsl(var(--accent)); opacity: 0; pointer-events: none;
+  animation: jarrive-ring 1.5s cubic-bezier(.2, .8, .2, 1) .1s both;
+}
+.jstep-arrive .jrail::after { animation-delay: .55s; }
+@media (max-width: 380px) {
+  .jstep-arrive .jrail::before, .jstep-arrive .jrail::after { width: 48px; height: 48px; margin-left: -24px; }
+}
+@keyframes jarrive-pop { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes jarrive-ring { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+.jnext { animation: jnext-in .6s cubic-bezier(.2, .8, .2, 1) .45s both; }
+@keyframes jnext-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .jstep-arrive .jdot, .jstep-arrive .jrail::before, .jstep-arrive .jrail::after, .jnext { animation: none; }
+}
+/* K. The phone rings: the badge rocks and two soft rings spread from it, once. */
+.call-ring::before, .call-ring::after {
+  content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 2px solid hsl(var(--accent));
+  opacity: 0; pointer-events: none; animation: call-ring-wave 1.4s cubic-bezier(.2, .8, .2, 1) .2s 2 both;
+}
+.call-ring::after { animation-delay: .55s; }
+.call-ring__icon { animation: call-ring-rock 1.4s ease-in-out .2s 2 both; transform-origin: 50% 60%; }
+@keyframes call-ring-wave { 0% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes call-ring-rock {
+  0%, 100% { transform: rotate(0deg); } 8% { transform: rotate(-16deg); } 16% { transform: rotate(14deg); }
+  24% { transform: rotate(-12deg); } 32% { transform: rotate(10deg); } 40% { transform: rotate(-6deg); } 48% { transform: rotate(0deg); }
+}
+/* L. Booked: the confirmation settles and its tick is drawn. */
+.booked-in { animation: booked-settle .55s cubic-bezier(.2, .8, .2, 1) both; }
+.booked-in__tick { animation: booked-tick .5s cubic-bezier(.3, 0, .2, 1) .25s both; }
+@keyframes booked-settle { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes booked-tick { 0% { opacity: 0; transform: scale(.4) rotate(-30deg); } 60% { opacity: 1; transform: scale(1.15) rotate(0deg); } 100% { opacity: 1; transform: none; } }
+/* M. A new ticket is printed: it comes out of the slot from the top, the code last.
+   The slot is the ticket's own top edge, a still clip on its place (only above
+   it, so the shadow is never cut); the ticket itself moves with transform only. */
+[data-print-wait] > article { opacity: 0; }
+[data-printing] { clip-path: inset(0 -4rem -6rem -4rem); }
+[data-printing] > article { animation: ticket-print 1s cubic-bezier(.3, 0, .2, 1) both; }
+[data-printing] > article img[alt^="Your entry code"] { animation: ticket-code .45s ease-out .85s both; }
+@keyframes ticket-print { from { transform: translate3d(0, -100%, 0); } to { transform: none; } }
+@keyframes ticket-code { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .call-ring::before, .call-ring::after, .call-ring__icon, .booked-in, .booked-in__tick,
+  [data-printing] > article, [data-printing] > article img { animation: none; }
+}
+
+/* =====================================================================
+   TICKETS (Step 123): the light on the paper, the torn stub, the deck.
+   Transform and opacity only; the deck's cards move without travelling
+   under reduced motion.
+   ===================================================================== */
+/* The paper: layered shadows (a contact shadow, a soft drop and a long
+   purple fall), a lit top edge, a gloss and a glare that follows the
+   pointer (--glare-x, --glare-y, --glare-o, from useTiltLight). */
+.ticket-paper {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--accent-foreground) / 0.16),
+    0 2px 5px -2px hsl(var(--overlay) / 0.45),
+    0 20px 40px -22px hsl(var(--overlay) / 0.6),
+    0 46px 80px -46px hsl(var(--accent) / 0.7);
+  will-change: transform;
+}
+.ticket-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, hsl(0 0% 100% / 0.17) 0%, hsl(0 0% 100% / 0.05) 22%, hsl(0 0% 100% / 0) 38%, hsl(0 0% 100% / 0) 64%, hsl(0 0% 100% / 0.06) 100%),
+    linear-gradient(180deg, hsl(0 0% 100% / 0.08) 0, hsl(0 0% 100% / 0) 2.5rem);
+}
+.ticket-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--glare-o, 0);
+  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 30%), hsl(0 0% 100% / 0.26) 0%, hsl(0 0% 100% / 0) 46%);
+}
+/* A ticket's shadow drawn from its own shape, so a torn edge keeps it. */
+.ticket-shadow {
+  filter:
+    drop-shadow(0 2px 3px hsl(var(--overlay) / 0.35))
+    drop-shadow(0 16px 22px hsl(var(--overlay) / 0.28));
+}
+/* Used: the stub torn off along the perforation. */
+.ticket-torn {
+  -webkit-mask: radial-gradient(circle at 7px 100%, transparent 4.5px, #000 5px) 0 0 / 14px 100% repeat-x;
+  mask: radial-gradient(circle at 7px 100%, transparent 4.5px, #000 5px) 0 0 / 14px 100% repeat-x;
+}
+/* The deck: each card turns about a point below its foot, and a lifted
+   card's paper is drawn out along its own length while the card's place
+   stays still under the pointer. */
+.ticket-deck__card {
+  padding: 0;
+  transition: transform 0.46s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.ticket-deck__lift {
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.ticket-deck:not([data-open]) .ticket-deck__card { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .ticket-deck__card, .ticket-deck__lift { transition: none; }
+}

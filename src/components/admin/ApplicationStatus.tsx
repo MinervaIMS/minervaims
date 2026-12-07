@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import { divisionLabels } from '@/lib/roles';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -69,6 +69,10 @@ const STEPS = [
 /** The index of the last stage, the outcome. */
 const OUTCOME_INDEX = STEPS.length - 1;
 
+// Step 123 (J): a step newly reached is announced once a session
+// (kept in memory only: nothing is written to the browser).
+const ARRIVED = new Set<string>();
+
 export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
   onOpenOffer?: () => void;
   /** Open the Interview or the Phone Call page (the next step). */
@@ -113,6 +117,23 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
       : rejected || withdrawn || cs.step === 4 ? STEPS.length
       : callStage ? 4 : Math.min(cs.step, 3))
     : 0;
+
+  // YOUR NEXT STEP IS OPEN (Step 123, J). When the newest step lights, the
+  // interview, the phone call or the offer, its dot is pressed, a ring of
+  // ink spreads from it, and a line says which page has just opened, with
+  // the way there.
+  const newest = targetLit - 1;
+  const nextPage: 'applications-interview' | 'applications-call' | 'offer' | null = !app || rejected || withdrawn ? null
+    : offerLive && newest === OUTCOME_INDEX ? 'offer'
+    : newest === 2 ? 'applications-interview' : newest === 3 ? 'applications-call' : null;
+  const arriveKey = app && nextPage ? `${app.id}:${newest}:${nextPage}` : null;
+  const [arrived, setArrived] = useState<number | null>(null);
+  useEffect(() => {
+    if (!arriveKey || litCount < targetLit || ARRIVED.has(arriveKey)) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    ARRIVED.add(arriveKey);
+    setArrived(newest);
+  }, [arriveKey, litCount, targetLit, newest]);
 
   useEffect(() => {
     if (!targetLit) return;
@@ -429,9 +450,9 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
               const label = outcomeStep && withdrawn ? 'Withdrawn'
                 : outcomeStep && rejected ? 'Not selected' : s.t;
               return (
-                <div key={s.t} className={`jstep${lit ? ' lit' : ''}`}>
+                <div key={s.t} className={`jstep${lit ? ' lit' : ''}${arrived === i ? ' jstep-arrive' : ''}`}>
                   <div className="jrail">
-                    <div className="jdot">{i + 1}</div>
+                    <div className="jdot" data-motion={arrived === i ? '' : undefined}>{i + 1}</div>
                     <div className="jline" aria-hidden><div className="fill" style={lit ? { height: 'calc(100% + var(--jstep-gap))' } : undefined} /></div>
                   </div>
                   <div>
@@ -448,6 +469,19 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
                         : s.d;
                       return d ? <div className="jt-d">{d}</div> : null;
                     })()}
+                    {arrived === i && nextPage && (
+                      <div className="jnext mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-accent/30 bg-accent/5 py-1.5 pl-3.5 pr-1.5 text-sm text-accent" role="status" data-next-step data-motion>
+                        <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {nextPage === 'offer' ? 'Your offer is waiting for you' : nextPage === 'applications-call' ? 'Your Phone Call page is open' : 'Your Interview page is open'}
+                        <button
+                          type="button"
+                          onClick={() => (nextPage === 'offer' ? onOpenOffer?.() : onOpenPage?.(nextPage))}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-3.5 text-accent-foreground transition-colors hover:bg-accent/90"
+                        >
+                          Open<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

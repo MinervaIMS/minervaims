@@ -37,12 +37,20 @@ const CALL_RULES = [
   'We call you on the phone number in your application. If the call has not arrived five minutes after the start, call the number shown with your booking.',
 ];
 
-function AboutTheCall() {
+// Step 123 (K): the phone rings once a session for an invitation
+// still to book (kept in memory only).
+const RANG = new Set<string>();
+
+function AboutTheCall({ ringing = false }: { ringing?: boolean }) {
   return (
     <Card className="max-w-2xl mb-5 border-accent/30 bg-accent/5">
       <CardContent className="pt-6 font-body">
         <div className="flex items-center gap-2 text-accent">
-          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          {ringing ? (
+            <span className="call-ring relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground" aria-hidden="true" data-call-ring data-motion>
+              <Phone className="call-ring__icon h-4 w-4" data-motion="" />
+            </span>
+          ) : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
           <h2 className="font-serif text-lg">What the call is about</h2>
         </div>
         {/* The same words as the invitation email (transactional-emails.ts,
@@ -57,6 +65,14 @@ function AboutTheCall() {
       </CardContent>
     </Card>
   );
+}
+
+/** The About card on the page to book: the phone rings the first time this session. */
+function InvitedAbout({ ringKey }: { ringKey: string }) {
+  const [ringing] = useState(() => !RANG.has(ringKey)
+    && !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+  useEffect(() => { RANG.add(ringKey); }, [ringKey]);
+  return <AboutTheCall ringing={ringing} />;
 }
 
 export default function CallCandidate() {
@@ -94,9 +110,11 @@ export default function CallCandidate() {
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [available]);
 
+  // Step 123 (L): the booking just made settles in.
+  const [justBooked, setJustBooked] = useState(false);
   const book = async (slotId: string) => {
     setBusy(true);
-    try { await bookCall(session, slotId); toast({ title: 'Phone call booked', description: 'Your time is confirmed.' }); await load(); }
+    try { await bookCall(session, slotId); toast({ title: 'Phone call booked', description: 'Your time is confirmed.' }); setJustBooked(true); await load(); }
     catch (e) { toast({ title: 'Could not book this time', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }); await load(); }
     finally { setBusy(false); }
   };
@@ -135,10 +153,10 @@ export default function CallCandidate() {
       <div>
         <WorkspacePageHeader title={TITLE} description={DESCRIPTION} />
         <AboutTheCall />
-        <Card className="max-w-2xl">
+        <Card className={`max-w-2xl${justBooked ? ' booked-in' : ''}`} data-booked={justBooked ? '' : undefined} data-motion={justBooked ? '' : undefined}>
           <CardContent className="pt-6 font-body">
             <div className="flex items-center gap-2 text-accent mb-4">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              <CheckCircle2 className="booked-in__tick h-5 w-5" aria-hidden="true" data-motion="" />
               <span className="font-serif text-lg">Your phone call is confirmed</span>
             </div>
             <div className="space-y-2 text-foreground">
@@ -199,7 +217,7 @@ export default function CallCandidate() {
         title={TITLE}
         description="Congratulations on your interview. Choose a time below; your booking confirms the call."
       />
-      <AboutTheCall />
+      <InvitedAbout ringKey={`call:${ctx.bookBy ?? ''}`} />
       {ctx.bookBy && (
         <p className="max-w-2xl mb-4 font-body text-sm text-foreground">
           Please book by <strong>{ctx.bookBy}</strong>. We will call you on <strong>{ctx.phone || 'the number in your application'}</strong>.
