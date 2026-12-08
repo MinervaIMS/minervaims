@@ -98,7 +98,7 @@ interface Overview {
 
 interface OpenCell { role: AppRole; resource: ResourceKey; label: string }
 
-const rpc = supabase.rpc as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
 
 /** The workspace's date and time, on Rome's clock. */
 function when(iso: string): string {

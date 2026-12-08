@@ -198,7 +198,8 @@
 
 ## Step 124
 - [x] Copy all 97 package files unchanged.
-- [ ] Apply the two supplied migrations in order and verify the five database answers.
-- [ ] Redeploy the 44 specified functions.
-- [ ] Verify preview build and focused rule regressions.
-- [ ] Check Role Permissions, Membership story/career, and Time Machine with the specified authorized account.
+- [x] Apply migrations 0066 and 0067 in order; 0068 corrects two copied defaults and one email formatting detail. Verified 352 defaults, zero changes, five functions, one presence column and the correct email link.
+- [x] Redeploy all 44 specified functions.
+- [x] Preview build OK; focused rule regressions: 45 passed, two skipped (database replica unavailable). Two minimal package compatibility corrections: story File bytes and bound permission RPC.
+- [x] President checks passed: Calendar cell opens Hidden/View/Full with default marked; Cancel closes without saving. Membership story/download button and one career line render; Time Machine has no People eyebrow. No page errors after correction.
+- [x] Keep mixed-case public navigation as confirmed; save the standing preference.
