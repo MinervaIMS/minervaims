@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
 import type { CommitmentCampaign, CommitmentRequestRow } from '@/lib/declarations-api';
+import { PRESENCE, PRESENCE_LABEL } from '@/lib/commitment-presence';
 
 // =====================================================================
 // The semester commitment, as the Board reads it (Step 97).
@@ -9,6 +10,8 @@ import type { CommitmentCampaign, CommitmentRequestRow } from '@/lib/declaration
 // Each member's answer as a pill, and above the register the completion
 // by division: how many were asked, how many confirmed, declined or have
 // still to answer, and how many received the one reminder.
+// Step 124: and, of those who confirmed, how many are active, on exchange
+// or on a semester of leave, as each said when signing.
 // =====================================================================
 
 export type CommitmentKey = 'confirmed' | 'pending' | 'declined' | 'not_asked';
@@ -46,6 +49,7 @@ export function CommitmentBoard({ campaign, requests }: { campaign: CommitmentCa
   }, [requests]);
   const total = requests.length;
   const answered = requests.filter((r) => r.status !== 'pending').length;
+  const where = PRESENCE.map((p) => ({ p, n: requests.filter((r) => r.status === 'confirmed' && r.presence === p).length }));
   const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
   // On a phone the board is its one line until it is opened, so the
   // register below it starts on the first screen (Step 98). On a computer
@@ -60,6 +64,11 @@ export function CommitmentBoard({ campaign, requests }: { campaign: CommitmentCa
           {answered} of {total} answered ({pct(answered, total)}%), launched {new Date(campaign.launched_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
       </div>
+      {where.some((w) => w.n > 0) && (
+        <p className="mt-1 text-sm text-foreground" data-commitment-presence>
+          This semester: {where.map((w) => `${w.n} ${PRESENCE_LABEL[w.p].toLowerCase()}`).join(', ')}.
+        </p>
+      )}
       <button
         type="button"
         data-ro

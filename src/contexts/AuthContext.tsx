@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { changesFromRows } from '@/lib/access/role-access';
+import type { AccessChanges } from '@/lib/access/matrix';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -28,6 +30,10 @@ interface AuthContextType {
   /** True once the user's roles have been fetched at least once (prevents
       redirecting a freshly-signed-in candidate before their role loads). */
   rolesLoaded: boolean;
+  /** The President's changes to Role Permissions that concern this
+      account's roles (Step 124), applied by useAccess. Empty when none, or
+      when they could not be read: the code's table then decides alone. */
+  accessChanges: AccessChanges;
   memberPhotoUrl: string | null;
   /** The member's first name and surname as the register holds them
       (Step 108), or null when the account has no member record. */
@@ -52,6 +58,7 @@ const authContextFallback: AuthContextType = {
   profile: null,
   roles: [],
   rolesLoaded: false,
+  accessChanges: {},
   memberPhotoUrl: null,
   memberName: null,
   isLoading: true,
@@ -85,6 +92,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [rolesLoaded, setRolesLoaded] = useState(false);
+  const [accessChanges, setAccessChanges] = useState<AccessChanges>({});
+  const accessReadAt = useRef(0);
   const [memberPhotoUrl, setMemberPhotoUrl] = useState<string | null>(null);
   const [memberName, setMemberName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,15 +112,35 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setProfile(profileData);
   };
 
+  // Step 124: the President's changes to Role Permissions for this
+  // account's roles, read with the roles so the menu is right from its
+  // first frame. Never throws: if they cannot be read (or the database does
+  // not have them yet), the code's table decides alone, as before.
+  const fetchAccessChanges = async (): Promise<AccessChanges> => {
+    try {
+      const rpc = supabase.rpc as unknown as (fn: string) => PromiseLike<{ data: unknown; error: unknown }>;
+      const { data, error } = await rpc('my_role_access');
+      accessReadAt.current = Date.now();
+      if (error || !Array.isArray(data)) return {};
+      return changesFromRows(data as { role: string; resource: string; level: string }[]);
+    } catch {
+      return {};
+    }
+  };
+
   const fetchRoles = async (userId: string) => {
-    const { data: rolesData } = await supabase
-      .from('user_roles')
-      .select('*')
-      .eq('user_id', userId);
+    const [{ data: rolesData }, changes] = await Promise.all([
+      supabase
+        .from('user_roles')
+        .select('*')
+        .eq('user_id', userId),
+      fetchAccessChanges(),
+    ]);
 
     // `division` is added by the Phase 0 migration; cast until the generated
     // Supabase types are regenerated to include it.
     setRoles((rolesData as unknown as UserRole[]) || []);
+    setAccessChanges(changes);
     setRolesLoaded(true);
   };
 
@@ -193,6 +222,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setProfile(null);
           setRoles([]);
           setRolesLoaded(false);
+          setAccessChanges({});
           setMemberPhotoUrl(null);
           setMemberName(null);
           setIsSessionExpired(false);
@@ -322,6 +352,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setProfile(null);
     setRoles([]);
     setRolesLoaded(false);
+    setAccessChanges({});
     setMemberPhotoUrl(null);
     setMemberName(null);
     setIsSessionExpired(false);
@@ -336,6 +367,19 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
+  // Step 124: a change to Role Permissions reaches an open workspace when
+  // its tab comes back into view (at most every two minutes), as well as
+  // at the next sign-in or page load.
+  useEffect(() => {
+    if (!user) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - accessReadAt.current < 120_000) return;
+      void fetchAccessChanges().then((changes) => setAccessChanges((prev) => (JSON.stringify(prev) === JSON.stringify(changes) ? prev : changes)));
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <AuthContext.Provider
       value={{
@@ -344,6 +388,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         profile,
         roles,
         rolesLoaded,
+        accessChanges,
         memberPhotoUrl,
         memberName,
         isLoading,

@@ -109,7 +109,8 @@ test('the Dashboard and the Calendar are left as they are', () => {
 });
 
 test('on a phone the applicant\'s actions and the page chips are 44 px tall, on a computer as before', () => {
-  assert.match(read('src/components/admin/MobileWorkspaceShell.tsx'), /whitespace-nowrap px-3 h-11 border/);
+  // Step 124: the page chips are words with no boxes, still 44 px tall.
+  assert.match(read('src/components/admin/MobileWorkspaceShell.tsx'), /whitespace-nowrap px-3 h-11 /);
   for (const [p, n] of [
     ['src/components/admin/ApplicationStatus.tsx', 5],
     ['src/components/admin/InterviewCalendarCandidate.tsx', 3],

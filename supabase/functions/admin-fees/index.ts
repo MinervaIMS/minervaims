@@ -2,7 +2,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
-import { allows, rolesOf } from '../_shared/access.ts';
+import { allows, allowsWithDefaults, rolesOf } from '../_shared/access.ts';
 import { FEE_MEMBERSHIP_STATUSES, isFeeMemberStatus } from '../_shared/fee-membership.ts';
 import { readJsonObject, textOf, optionalTextOf, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { feeSemesterFromLabel, registerSemesterFor } from '../_shared/fee-semester.ts';
@@ -96,7 +96,8 @@ Deno.serve(audited('admin-fees', async (req, audit) => {
     const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
     const roles = rolesOf(roleRows);
     audit.actor(user, roles);
-    const canManage = user.email === 'as.minerva@unibocconi.it' || roles.some((r: string) => MANAGE.includes(r));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const canManage = allowsWithDefaults(roles, user.email, ['ops-fee'], 'manage', MANAGE);
     const canRead = canManage || allows(roles, user.email, RESOURCE, 'view');
     if (!canRead) return json({ error: 'Access denied' }, 403);
 

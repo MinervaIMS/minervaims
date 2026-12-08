@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, CalendarDays, MapPin, Users, Ticket } from 'lucide-react';
+import { Loader2, CalendarDays, MapPin, Users, Ticket, CheckCircle2, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -164,24 +164,31 @@ export default function EventRegister() {
       <p className="font-body text-muted-foreground text-center">Registration is not open for this event.</p></Shell>;
   }
 
+  // Step 124 (proposal S): the confirmation rises, its mark is pressed in
+  // with one ring of ink and the line beneath follows (the Step 124 block
+  // of src/index.css; nothing moves under reduced motion).
   if (done?.kind === 'waitlist') {
-    return <Shell head={head}><h1 className="font-serif text-2xl text-accent mb-3 text-center">You are on the waiting list</h1>
-      <p className="font-body text-muted-foreground text-center max-w-[460px] mx-auto">
+    return <Shell head={head}><div className="sent-in text-center" role="status" data-event-sent="waitlist">
+      <span className="sent-stamp mb-3 text-accent"><Clock className="h-8 w-8" aria-hidden /></span>
+      <h1 className="font-serif text-2xl text-accent mb-3 text-center">You are on the waiting list</h1>
+      <p className="sent-line font-body text-muted-foreground text-center max-w-[460px] mx-auto">
         {done.already ? 'You were already on the waiting list for ' : `${event.title} is full at the moment, so you have been added to the waiting list for `}
         <span className="text-foreground">{event.title}</span>{done.position ? `: you are number ${done.position}` : ''}. If a place opens up, it goes to the first person on the list, and we will email you at once to confirm it, with your entry code.
       </p>
-      <div className="text-center"><Link to="/events" className="inline-block mt-6 text-accent underline font-body">Back to events</Link></div></Shell>;
+      <div className="text-center"><Link to="/events" className="inline-block mt-6 text-accent underline font-body">Back to events</Link></div></div></Shell>;
   }
 
   if (done) {
-    return <Shell head={head}><h1 className="font-serif text-2xl text-accent mb-3 text-center">{done.already ? 'You are already registered' : 'You are registered'}</h1>
-      <p className="font-body text-muted-foreground text-center max-w-[460px] mx-auto">
+    return <Shell head={head}><div className="sent-in text-center" role="status" data-event-sent="registered">
+      <span className="sent-stamp mb-3 text-accent"><CheckCircle2 className="h-8 w-8" aria-hidden /></span>
+      <h1 className="font-serif text-2xl text-accent mb-3 text-center">{done.already ? 'You are already registered' : 'You are registered'}</h1>
+      <p className="sent-line font-body text-muted-foreground text-center max-w-[460px] mx-auto">
         Thank you for registering for <span className="text-foreground">{event.title}</span>. {done.already ? 'Your confirmation email has your entry code.' : 'A confirmation with your entry code is on its way to your inbox.'}
       </p>
       <div className="flex flex-col items-center gap-3 mt-6">
         <AddToCalendar eventId={event.id} size="default" />
         <Link to="/events" className="text-accent underline font-body">Back to events</Link>
-      </div></Shell>;
+      </div></div></Shell>;
   }
 
   const membersOnly = event.registration_audience === 'members';

@@ -1,3 +1,4 @@
+import { CopyMark, useCopied } from '@/components/admin/motion/CopyMark';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight, Camera, CircleUserRound, Copy, Check, Download, FileText, Loader2, MessageSquareText,
@@ -97,15 +98,11 @@ async function copyText(text: string): Promise<boolean> {
 
 function CopyPromptButton({ text, what }: { text: string; what: string }) {
   const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(t);
-  }, [copied]);
+  // Step 124: the shared Copied answer, on the button pressed.
+  const [copied, markCopied] = useCopied(2500);
   const copy = async () => {
     if (await copyText(text)) {
-      setCopied(true);
+      markCopied();
       toast({ title: 'Prompt copied', description: `Paste it into the AI chat, together with ${what}.` });
     } else {
       toast({
@@ -117,8 +114,7 @@ function CopyPromptButton({ text, what }: { text: string; what: string }) {
   };
   return (
     <Button variant="solid" className="w-full h-11 lg:h-10" onClick={copy} data-ro-allow aria-live="polite">
-      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      {copied ? 'Copied' : 'Copy prompt'}
+      <CopyMark copied={copied} label="Copy prompt" done="Copied" />
     </Button>
   );
 }

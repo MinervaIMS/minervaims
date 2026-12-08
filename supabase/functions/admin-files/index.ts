@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { roleChange } from '../_shared/access.ts'
 import { audited } from '../_shared/activity.ts'
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 import { readFileField } from '../_shared/form-file.ts';
@@ -373,22 +374,41 @@ Deno.serve(audited('admin-files', async (req, audit) => {
       .select('role, division')
       .eq('user_id', user.id)
 
-    const roleRows = (userRoles || []) as { role: string; division: string | null }[]
-    audit.actor(user, roleRows.map((r) => r.role))
-    const userRoleNames = roleRows.map(r => r.role)
-    const hasFullAccess = isAdminEmail || userRoleNames.some(r => fullAccessRoles.includes(r))
-    const canBlock = isAdminEmail || userRoleNames.some(r => blockRoles.includes(r))
-    const isHead = roleRows.some(r => r.role === 'head_of_division')
-
-    // Divisions the user is scoped to (head_of_division / portfolio_manager /
-    // team_leader / analyst carry their division on the role row).
-    const scopedDivisions = roleRows
-      .filter(r => scopedRoles.includes(r.role))
-      .map(r => r.division || (r.role === 'portfolio_manager' ? 'portfolio' : null))
-      .filter((d): d is string => !!d && d !== 'none' && d !== 'board')
-
-    const allowedDivisions: string[] | null = hasFullAccess ? null : (scopedDivisions.length ? scopedDivisions : null)
-    const hasFileAccess = hasFullAccess || scopedDivisions.length > 0
+    const allRoleRows = (userRoles || []) as { role: string; division: string | null }[]
+    audit.actor(user, allRoleRows.map((r) => r.role))
+    // Step 124: a role the President took this page from, or took below
+    // Full (Settings > Role Permissions), counts here no more. The page is
+    // known from the request: an upload and `create` are Upload Report,
+    // `division-page-save` is Division Pages, everything else the Report
+    // Archive. With no change saved, every role counts, as before.
+    const onPage = (page: string) => allRoleRows.filter((r) => {
+      const c = roleChange(r.role, page)
+      return c === null || c === 'manage'
+    })
+    let roleRows = allRoleRows
+    let userRoleNames = roleRows.map(r => r.role)
+    let hasFullAccess = false as boolean
+    let canBlock = false as boolean
+    let isHead = false as boolean
+    let scopedDivisions = [] as string[]
+    let allowedDivisions = null as string[] | null
+    let hasFileAccess = false as boolean
+    const scopeFrom = (rows: { role: string; division: string | null }[]) => {
+      roleRows = rows
+      userRoleNames = rows.map(r => r.role)
+      hasFullAccess = isAdminEmail || userRoleNames.some(r => fullAccessRoles.includes(r))
+      canBlock = isAdminEmail || userRoleNames.some(r => blockRoles.includes(r))
+      isHead = rows.some(r => r.role === 'head_of_division')
+      // Divisions the user is scoped to (head_of_division / portfolio_manager /
+      // team_leader / analyst carry their division on the role row).
+      scopedDivisions = rows
+        .filter(r => scopedRoles.includes(r.role))
+        .map(r => r.division || (r.role === 'portfolio_manager' ? 'portfolio' : null))
+        .filter((d): d is string => !!d && d !== 'none' && d !== 'board')
+      allowedDivisions = hasFullAccess ? null : (scopedDivisions.length ? scopedDivisions : null)
+      hasFileAccess = hasFullAccess || scopedDivisions.length > 0
+    }
+    scopeFrom(allRoleRows)
 
     if (!hasFileAccess) {
       return new Response(
@@ -402,6 +422,13 @@ Deno.serve(audited('admin-files', async (req, audit) => {
     
     // Handle multipart form data (file uploads)
     if (contentType.includes('multipart/form-data')) {
+      scopeFrom(onPage('reports-upload'))
+      if (!hasFileAccess) {
+        return new Response(
+          JSON.stringify({ error: 'Upload Report is not open to your role' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
       try {
         const formData = await req.formData()
         // `readFileField` instead of a cast: a field that is not actually a file
@@ -518,6 +545,13 @@ Deno.serve(audited('admin-files', async (req, audit) => {
 
     const action = actionResult.data
     audit.request(action, body as Record<string, unknown>)
+    scopeFrom(onPage(action === 'create' ? 'reports-upload' : action === 'division-page-save' ? 'reports-divisions' : 'reports-archive'))
+    if (!hasFileAccess && action !== 'division-page-save') {
+      return new Response(
+        JSON.stringify({ error: 'This page is not open to your role' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
     const file = (body as { file?: unknown }).file
 
     console.log('Admin files action:', action)
@@ -1011,7 +1045,8 @@ Deno.serve(audited('admin-files', async (req, audit) => {
           return new Response(JSON.stringify({ error: 'Some of these reports no longer exist or are deleted. Reload the archive and try again.' }),
             { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
         }
-        const outside = allowedDivisions ? found.filter((r) => !allowedDivisions.includes(r.division)).length : 0
+        const scope = allowedDivisions
+        const outside = scope ? found.filter((r) => !scope.includes(r.division)).length : 0
         if (outside) {
           return new Response(JSON.stringify({ error: `${outside} of these reports belong to another division, which you cannot edit. Nothing was changed.` }),
             { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })

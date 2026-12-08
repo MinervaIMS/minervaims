@@ -403,6 +403,10 @@ export const CLIENT_WRITE_RPCS: Record<string, string> = {
   // Step 122: the fee card's moment of thanks, once for each collection.
   // A marker of what the member has seen, not an action, so not recorded.
   fee_paid_moment: '(a marker of what the member has seen: not recorded)',
+  // Step 124: Settings > Role Permissions, the President's changes and their
+  // undoing; each change is a row of the history, recorded by its trigger.
+  role_access_apply: 'role_access_history',
+  role_access_undo: 'role_access_history',
 };
 
 /** Database functions the workspace calls directly that only READ. */
@@ -424,6 +428,10 @@ export const CLIENT_READ_RPCS: string[] = [
   // Step 123b: the Society's figures for a semester's story (the caller on
   // that semester's register only; counts and public titles).
   'semester_review',
+  // Step 124: the President's changes to Role Permissions: those for the
+  // caller's own roles (at sign-in), and all of them with their history
+  // for the readers of the page.
+  'my_role_access', 'role_access_overview',
 ];
 
 /** Files the workspace uploads straight to storage, and what records them. */

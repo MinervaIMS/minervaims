@@ -1576,6 +1576,7 @@ export type Database = {
           id: string
           member_id: string
           membership_ended_at: string | null
+          presence: string | null
           reminder_sent_at: string | null
           request_sent_at: string | null
           responded_at: string | null
@@ -1592,6 +1593,7 @@ export type Database = {
           id?: string
           member_id: string
           membership_ended_at?: string | null
+          presence?: string | null
           reminder_sent_at?: string | null
           request_sent_at?: string | null
           responded_at?: string | null
@@ -1607,6 +1609,7 @@ export type Database = {
           id?: string
           member_id?: string
           membership_ended_at?: string | null
+          presence?: string | null
           reminder_sent_at?: string | null
           request_sent_at?: string | null
           responded_at?: string | null
@@ -4509,6 +4512,90 @@ export type Database = {
         }
         Relationships: []
       }
+      role_access_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          level: string
+          resource: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          level: string
+          resource: string
+          role: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          level?: string
+          resource?: string
+          role?: string
+        }
+        Relationships: []
+      }
+      role_access_defaults: {
+        Row: {
+          level: string
+          resource: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          level: string
+          resource: string
+          role: string
+        }
+        Update: {
+          level?: string
+          resource?: string
+          role?: string
+        }
+        Relationships: []
+      }
+      role_access_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          changed_by_name: string | null
+          from_level: string
+          id: number
+          resource: string
+          role: string
+          summary: string
+          to_level: string
+          undo_of: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          from_level: string
+          id?: number
+          resource: string
+          role: string
+          summary: string
+          to_level: string
+          undo_of?: number | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          from_level?: string
+          id?: number
+          resource?: string
+          role?: string
+          summary?: string
+          to_level?: string
+          undo_of?: number | null
+        }
+        Relationships: []
+      }
       role_fix_backup_step110: {
         Row: {
           backed_up_at: string
@@ -5553,6 +5640,7 @@ export type Database = {
       my_onboarding_context: { Args: Record<PropertyKey, never>; Returns: Json }
       my_person_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_report_projects: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_role_access: { Args: Record<PropertyKey, never>; Returns: Json }
       my_roster_history: { Args: Record<PropertyKey, never>; Returns: Json }
       network_input: { Args: Record<PropertyKey, never>; Returns: Json }
       network_read: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -5774,6 +5862,13 @@ export type Database = {
         Args: { p_partner_id: string }
         Returns: boolean
       }
+      role_access_apply: {
+        Args: { p_changes: Json; p_undo_of?: number }
+        Returns: Json
+      }
+      role_access_can_edit: { Args: { uid: string }; Returns: boolean }
+      role_access_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      role_access_undo: { Args: { p_id: number }; Returns: Json }
       role_to_team_position: {
         Args: {
           _division: Database["public"]["Enums"]["org_division"]
@@ -5893,11 +5988,30 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      ws_canonical_role: { Args: { p_role: string }; Returns: string }
+      ws_level_rank: { Args: { p_level: string }; Returns: number }
+      ws_page_label: { Args: { p_resource: string }; Returns: string }
+      ws_page_rule: { Args: { p_resource: string }; Returns: string }
       ws_resource_file_open: {
         Args: { p_path: string; uid: string }
         Returns: boolean
       }
+      ws_role_aliases: { Args: { p_role: string }; Returns: string[] }
+      ws_role_changed: {
+        Args: { p_resources: string[]; p_role: string }
+        Returns: boolean
+      }
+      ws_role_hidden: {
+        Args: { p_resource: string; p_role: string }
+        Returns: boolean
+      }
+      ws_role_label: { Args: { p_role: string }; Returns: string }
+      ws_role_level: {
+        Args: { p_resource: string; p_role: string }
+        Returns: string
+      }
       ws_view_roles: { Args: { p_resource: string }; Returns: string[] }
+      ws_view_roles_default: { Args: { p_resource: string }; Returns: string[] }
       ws_views: { Args: { p_resource: string; uid: string }; Returns: boolean }
     }
     Enums: {

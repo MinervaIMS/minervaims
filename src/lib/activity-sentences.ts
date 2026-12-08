@@ -331,6 +331,8 @@ const SENTENCES: Record<string, Sentence> = {
   // Step 116: a member scratching a partner company's code (reveal_member_benefit).
   'table:member_benefit_reveals:create': ['Revealed the member code of {n}', 'Revealed a member code'],
   'table:member_benefit_reveals:update': ['Revealed the new member code of {n}', 'Revealed a new member code'],
+  // Step 124: Settings > Role Permissions.
+  'table:role_access_history:create': ['Changed what a role can do: {n}', 'Changed what a role can do'],
 };
 
 /** Has this action (`fn:action`, or `table:<name>:<verb>`) a sentence of its own? */

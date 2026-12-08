@@ -49,6 +49,12 @@ import { formatClosing, interestOpen } from '@/lib/company-visits-api';
 
 const OPS_EMAIL = 'as.minerva@unibocconi.it';
 
+// Step 124 (proposal N): the newest ticket collected, while its event is
+// less than FRESH_DAYS old, arrives in its deck with its stub torn, once a
+// session (kept in memory only, nothing written to the browser).
+const TORN = new Set<string>();
+const FRESH_DAYS = 14;
+
 type Filter = 'all' | 'attended' | 'missed';
 
 /** Where a member's interest in a company visit stands (Step 93B). */
@@ -186,6 +192,11 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
     }
     return [...groups.values()].sort((a, b) => b.sort - a.sort);
   }, [collection?.attended]);
+  const newest = collection?.attended[0] ?? null;
+  const fresh = newest && !TORN.has(newest.id)
+    && Date.now() - new Date(newest.start_at || `${newest.date}T12:00:00Z`).getTime() < FRESH_DAYS * 86_400_000 ? newest.id : null;
+  const [arriving, setArriving] = useState<string | null>(null);
+  useEffect(() => { if (fresh && !prefersLessMotion()) setArriving(fresh); }, [fresh]);
   /** What can be done about a ticket for an event still to come. */
   const ticketActions = (t: MyTicket) => {
     const e = upcoming.find((u) => u.id === t.event_id);
@@ -335,15 +346,15 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
                 ))}
               </ul>
             ) : mine.length === 0 && upcomingTickets.length === 0 ? (
-              <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="Nothing open for registration right now">
-                New events appear here as soon as their registration opens.
-                {access.canView('events-on-display') ? ' Association on Display days are signed up for in Events > Association on Display.' : ''}
-              </EmptyState>
+              // Step 124: the title alone. That new events appear here once
+              // their registration opens goes without saying.
+              <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="Nothing open for registration right now" />
             ) : null}
-            {toJoin.length > 0 && (
+            {/* Step 124: fewer words. Register says what it does; only a
+                company visit, which selects, keeps its line. */}
+            {toJoin.some((e) => e.selection) && (
               <p className="text-[13px] text-muted-foreground">
-                One click registers you with your account: the confirmation email follows at once, with your entry code, or the link to join for an online event.
-                {toJoin.some((e) => e.selection) && ' A company visit selects its participants instead: you register your interest with your CV, and everyone is told the decision at the same time.'}
+                A company visit selects its participants: you register your interest with your CV.
               </p>
             )}
           </section>
@@ -356,12 +367,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
                   <Award aria-hidden className="h-5 w-5" />Your collection
                   <HelpDot page="events-mine" topic="tickets" />
                 </h2>
-                {collection.attended.length > 0 && (
-                  <p className="text-sm text-muted-foreground" data-ticket-count>
-                    <span className="font-serif text-2xl leading-none text-accent tabular-nums">{collection.attended.length}</span>{' '}
-                    {collection.attended.length === 1 ? 'ticket' : 'tickets'}
-                  </p>
-                )}
+                {/* Step 124: no count of the tickets: the decks are the collection. */}
               </div>
 
               {collection.awaiting.length > 0 && (
@@ -382,7 +388,11 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
                     {bySemester.map((g) => (
                       <div key={g.label}>
                         <h3 className="text-center text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
-                        <TicketDeck tickets={g.list} label={g.label} />
+                        <TicketDeck
+                          tickets={g.list} label={g.label}
+                          arriving={arriving && g.list.some((t) => t.id === arriving) ? arriving : null}
+                          onArrived={() => { if (arriving) TORN.add(arriving); setArriving(null); }}
+                        />
                       </div>
                     ))}
                   </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Rewind, SkipForward } from 'lucide-react';
 import type { TimeMachineSemester } from '@/lib/rosters-api';
-import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
+import { isDocumentScroller, scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 
 // =====================================================================
 // THE MACHINE (Step 110), People > Time Machine.
@@ -35,6 +35,12 @@ import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 // Since Step 112 only the console is dark (it carries `.dark`); the page
 // around it is light and darkens only for the length of a trip.
 //
+// Since Step 124, on a phone or a tablet (the workspace's phone layout,
+// where the page itself scrolls), the page glides as a trip starts until
+// the dial sits in the middle of the screen, between the top bar and the
+// dock, and the light covers the screen as it will then be; on a
+// computer the trip is watched from the top of the pane, as before.
+//
 // It is a way into the list, never in its way: Skip (or Escape) ends a
 // trip at once, a semester can be opened from the list below without a
 // trip, and under reduced motion there is no trip at all, only the
@@ -64,6 +70,27 @@ function reducedMotion(): boolean {
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+/** The workspace's phone layout (a phone or a tablet), where the page itself scrolls. */
+function phoneLayout(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-ws-mobile');
+}
+
+/**
+ * How far the page must scroll (in the window's pixels, within what it can)
+ * for a point at `y` on the screen to sit in the middle of what the reader
+ * sees: between the phone's top bar and its dock (Step 124).
+ */
+function centreShift(scroller: HTMLElement, y: number): number {
+  const root = document.documentElement;
+  const barBottom = parseFloat(getComputedStyle(root).getPropertyValue('--ws-mobile-top')) || 0;
+  const dock = document.querySelector<HTMLElement>('.ws-dock');
+  const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight;
+  const foot = dockTop > barBottom + 200 ? dockTop : window.innerHeight;
+  const want = y - (barBottom + foot) / 2;
+  const max = Math.max(0, scroller.scrollHeight - window.innerHeight);
+  return Math.max(-scroller.scrollTop, Math.min(max - scroller.scrollTop, want));
+}
+
 /** A point on the dial: `a` in degrees clockwise from the top. */
 function pt(a: number, r: number, c = 160): [number, number] {
   const rad = (a * Math.PI) / 180;
@@ -87,12 +114,14 @@ export interface WarpEngine {
   active?: boolean;
   cx: number;
   cy: number;
+  /** Where the light's canvas starts, in the page's pixels from the top of the stage (Step 124: on a phone, the top of the screen once the dial is centred). */
+  top?: number;
   /** Set by TimeWarp once it is on the page. */
   run?: () => void;
 }
 
 export function useWarpEngine() {
-  return useRef<WarpEngine>({ intensity: 0, cx: 0, cy: 0 });
+  return useRef<WarpEngine>({ intensity: 0, cx: 0, cy: 0, top: 0 });
 }
 
 /** HSL triplet of a design-system colour, for the canvas. */
@@ -128,12 +157,15 @@ export function TimeWarp({ engine, stageRef }: { engine: MutableRefObject<WarpEn
       // as tall as a long semester would cost memory for nothing.
       const view = scrollerViewport(workspaceScroller(stage));
       const width = stage.offsetWidth;
-      const height = Math.max(240, Math.min(stage.offsetHeight, view.height));
+      // From the top of the screen the trip is watched on (Step 124).
+      const top = Math.max(0, Math.min(engine.current.top ?? 0, stage.offsetHeight - 240));
+      const height = Math.max(240, Math.min(stage.offsetHeight - top, view.height));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+      canvas.style.top = `${top}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // The colours of the dark theme, which the night of the trip wears
       // (the page itself is light since Step 112).
@@ -150,7 +182,8 @@ export function TimeWarp({ engine, stageRef }: { engine: MutableRefObject<WarpEn
         const k = Math.max(0, Math.min(1, engine.current.intensity));
         ctx.clearRect(0, 0, width, height);
         if (k <= 0.002 && !engine.current.active) { running = false; return; }
-        const { cx, cy } = engine.current;
+        const cx = engine.current.cx;
+        const cy = engine.current.cy - top;
         // A faint bloom behind the dial while the light runs.
         const bloom = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(width, height) * 0.6);
         bloom.addColorStop(0, `hsla(${accent}, ${0.22 * k})`);
@@ -379,17 +412,31 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
     const stage = dialBox.current?.closest('.tm-root') as HTMLElement | null;
     const dial = dialBox.current?.querySelector('.tm-dial') as HTMLElement | null;
     if (stage && dial) {
-      // The trip is watched from the top of the page: the pane on a
-      // computer, the page itself on a phone (Step 113).
       const scroller = workspaceScroller(stage);
-      if (scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: 'auto' });
-      const s = stage.getBoundingClientRect();
-      const d = dial.getBoundingClientRect();
-      // Rectangles are in the window's pixels; the canvas is in the page's,
-      // which differ by the workspace's 90% (src/lib/workspace-scale.ts).
-      const k = stage.offsetWidth ? s.width / stage.offsetWidth : 1;
-      engine.current.cx = (d.left + d.width / 2 - s.left) / k;
-      engine.current.cy = (d.top + d.height / 2 - s.top) / k;
+      engine.current.top = 0;
+      if (phoneLayout() && isDocumentScroller(scroller)) {
+        // A phone or a tablet (Step 124): the page glides until the dial
+        // is in the middle of the screen, and the light covers the screen
+        // as it will be once it has.
+        const s = stage.getBoundingClientRect();
+        const d = dial.getBoundingClientRect();
+        const k = stage.offsetWidth ? s.width / stage.offsetWidth : 1;
+        const shift = centreShift(scroller, d.top + d.height / 2);
+        if (Math.abs(shift) > 1) scroller.scrollTo({ top: scroller.scrollTop + shift, behavior: 'smooth' });
+        engine.current.top = Math.max(0, (shift - s.top) / k);
+        engine.current.cx = (d.left + d.width / 2 - s.left) / k;
+        engine.current.cy = (d.top + d.height / 2 - s.top) / k;
+      } else {
+        // A computer: the trip is watched from the top of the pane (Step 113).
+        if (scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: 'auto' });
+        const s = stage.getBoundingClientRect();
+        const d = dial.getBoundingClientRect();
+        // Rectangles are in the window's pixels; the canvas is in the page's,
+        // which differ by the workspace's 90% (src/lib/workspace-scale.ts).
+        const k = stage.offsetWidth ? s.width / stage.offsetWidth : 1;
+        engine.current.cx = (d.left + d.width / 2 - s.left) / k;
+        engine.current.cy = (d.top + d.height / 2 - s.top) / k;
+      }
     }
 
     cancelAnimationFrame(tween.current);

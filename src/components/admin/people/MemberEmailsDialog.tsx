@@ -60,7 +60,7 @@ export function MemberEmailsDialog({ target, onClose }: { target: MemberEmailsTa
 
   const items = earlier ?? target?.items ?? [];
   const counts = useMemo(() => {
-    const c: Record<Kind, number> = { events: 0, fees: 0, membership: 0, recruiting: 0, other: 0 };
+    const c: Record<Kind, number> = { events: 0, fees: 0, membership: 0, recruiting: 0, reports: 0, other: 0 };
     for (const i of items) c[emailKind(i.template)] += 1;
     return c;
   }, [items]);

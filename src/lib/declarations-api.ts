@@ -7,6 +7,7 @@
 // Page), readable by anybody, changed through `admin-settings`.
 // =====================================================================
 
+import type { Presence } from '@/lib/commitment-presence';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeFunction } from '@/lib/errors';
@@ -30,7 +31,7 @@ export interface SignedDocument {
 export interface MyDeclarations {
   required: boolean;
   campaign: { semester_label: string; launched_at: string } | null;
-  request: { status: 'pending' | 'confirmed' | 'declined'; responded_at: string | null } | null;
+  request: { status: 'pending' | 'confirmed' | 'declined'; responded_at: string | null; presence?: Presence | null } | null;
   declarationSigned: boolean;
   documents: SignedDocument[];
 }
@@ -52,6 +53,8 @@ export interface CommitmentRequestRow {
   responded_at: string | null;
   request_sent_at: string | null;
   reminder_sent_at: string | null;
+  /** Step 124: where the member said they are this semester, with a commitment. */
+  presence?: Presence | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -99,7 +102,7 @@ export async function myDeclarations(session: Session | null): Promise<MyDeclara
 }
 export async function signCommitment(
   session: Session | null,
-  answer: { decision: 'confirmed' | 'declined'; typed_name: string; agreed: boolean; declaration?: { typed_name: string; agreed: boolean } },
+  answer: { decision: 'confirmed' | 'declined'; typed_name: string; agreed: boolean; status?: Presence; declaration?: { typed_name: string; agreed: boolean } },
 ) {
   return await invoke(session, { action: 'sign-commitment', ...answer });
 }

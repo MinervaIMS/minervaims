@@ -444,11 +444,15 @@ export function staticPagesPlugin(env: Env): Plugin {
         // Each public event's registration, at its own address and at its
         // short link, with the event's own title, line and picture.
         let eventPreviews = 0;
+        // Step 124: the report counts the short-link pages written. A code of
+        // an event whose registration is closed has no card of its own: its
+        // link is opened by the app (short_link_target), as before.
+        let eventShortLinks = 0;
         for (const e of d.events ?? []) {
           const h = eventShareHead(e);
           shell(h.path, h);
           const code = d.eventCodes.get(e.id);
-          if (code) shell(`/e/${code}`, h);
+          if (code) { shell(`/e/${code}`, h); eventShortLinks += 1; }
           eventPreviews += 1;
         }
         // Each published form, by its own title, at its address and its
@@ -503,7 +507,7 @@ export function staticPagesPlugin(env: Env): Plugin {
           track_record: !!d.track,
           link_previews: shells,
           event_previews: d.events ? eventPreviews : null,
-          event_short_links: d.eventCodes.size,
+          event_short_links: eventShortLinks,
           form_previews: d.forms ? formPreviews : null,
           hidden: [...d.hidden],
         }, null, 2)}\n`);

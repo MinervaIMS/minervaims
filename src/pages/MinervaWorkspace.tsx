@@ -1903,12 +1903,6 @@ const MinervaWorkspace = () => {
                   </button>
                 </div>
                 <div ref={submenuList} className="relative flex-1 overflow-y-auto py-3">
-                  {/* Step 121: one band that glides to the page chosen. */}
-                  {glide && (
-                    <span aria-hidden="true" className="ws-glide" style={glide} data-ws-glide>
-                      <span className="ws-glide__bar" />
-                    </span>
-                  )}
                   {menuItems(activeSection).map((si) => {
                     // Step 116: a page opened from a button (Upload Report)
                     // marks the entry it belongs to (Report Archive).
@@ -1929,7 +1923,15 @@ const MinervaWorkspace = () => {
                         }`}
                         style={{ fontFamily: '"Times New Roman", Times, serif' }}
                       >
-                        {si.label}
+                        {/* Step 124: the band lives in the page's own item, so
+                            it is always on it; it glides in from the item left
+                            (useGlideMarker). */}
+                        {isActive && glide && (
+                          <span aria-hidden="true" className="ws-glide" data-ws-glide data-motion>
+                            <span className="ws-glide__bar" />
+                          </span>
+                        )}
+                        <span className="relative z-[1]">{si.label}</span>
                       </button>
                     );
                   })}

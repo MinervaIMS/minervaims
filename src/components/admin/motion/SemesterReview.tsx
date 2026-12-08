@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Download, Loader2, X } from 'lucide-react';
 import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 import { useAuth } from '@/contexts/AuthContext';
-import { useToast } from '@/hooks/use-toast';
 import { prefersLessMotion } from '@/lib/motion';
 import { buildSky, skyNight, type SkyMap } from '@/lib/milan-sky';
 import { SKY_DATA } from '@/lib/milan-sky-data';
@@ -11,7 +10,8 @@ import { storyNumber, storyScenes, type StoryRole, type StoryScene } from '@/lib
 import { UsedTicket } from '@/components/admin/events/EventTicket';
 import { NightAlumniGlobe } from '@/components/AlumniGlobe';
 import { paintSky } from '@/components/admin/motion/sky-draw';
-import { cardTicket, downloadStory, loadStoryData, type StoryData } from '@/components/admin/motion/semester-story';
+import { cardTicket, loadStoryData, type StoryData } from '@/components/admin/motion/semester-story';
+import { useStoryShare } from '@/components/admin/motion/useStoryShare';
 
 // =====================================================================
 // YOUR SEMESTER, IN REVIEW (Step 123b). Opened from My Profile >
@@ -33,7 +33,6 @@ export interface SemesterReviewProps {
   label: string;
   firstName: string | null;
   roles: StoryRole[];
-  previousRoles: StoryRole[] | null;
   /** The member's published reports dated in the semester. */
   mine: { title: string; role: string | null }[];
   /** A Board preview before members can open it. */
@@ -110,12 +109,11 @@ function Scene({ scene }: { scene: StoryScene }) {
       return (
         <>
           <Kicker>{scene.kicker}</Kicker>
-          {scene.before && (
-            <p className="sr-in mt-6 font-serif text-lg text-accent-foreground/60 line-through decoration-accent-foreground/40" style={{ animationDelay: '0.25s' }}>{scene.before}</p>
-          )}
-          <div className="sr-card mt-5 w-full max-w-sm rounded-2xl bg-background px-6 py-7 text-accent shadow-[0_30px_60px_-30px_rgba(0,0,0,0.85)]" style={{ animationDelay: scene.before ? '0.7s' : '0.25s' }}>
-            {scene.roles.map((r) => <p key={r} className="font-serif text-3xl leading-tight sm:text-4xl">{r}</p>)}
+          {/* Step 124: the role of the semester alone, in white, and its thank-you. */}
+          <div className="sr-in mt-6 max-w-lg" style={{ animationDelay: '0.25s' }} data-story-role>
+            {scene.roles.map((r) => <p key={r} className="font-serif text-4xl leading-tight sm:text-5xl">{r}</p>)}
           </div>
+          <p className="sr-in mt-7 max-w-md font-serif text-xl italic leading-snug text-accent-foreground/85 sm:text-2xl" style={{ animationDelay: '0.75s' }} data-story-role-thanks>{scene.thanks}</p>
         </>
       );
     case 'events':
@@ -206,13 +204,12 @@ function Scene({ scene }: { scene: StoryScene }) {
   }
 }
 
-export function SemesterReview({ semesterKey, label, firstName, roles, previousRoles, mine, preview = null, onClose }: SemesterReviewProps) {
+export function SemesterReview({ semesterKey, label, firstName, roles, mine, preview = null, onClose }: SemesterReviewProps) {
   const { session } = useAuth();
-  const { toast } = useToast();
+  const stories = useStoryShare();
   const still = useMemo(() => prefersLessMotion(), []);
   const [data, setData] = useState<StoryData | null>(null);
   const [at, setAt] = useState(0);
-  const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -222,10 +219,10 @@ export function SemesterReview({ semesterKey, label, firstName, roles, previousR
   }, [session, semesterKey]);
 
   const scenes = useMemo(() => storyScenes({
-    label, firstName, roles, previousRoles,
+    label, firstName, roles,
     attended: (data?.attended ?? []).map((t) => ({ title: t.title, date: (t.start_at || t.date).slice(0, 10), kind: t.event_type, online: t.online })),
     mine, stats: data?.stats ?? null,
-  }), [label, firstName, roles, previousRoles, data, mine]);
+  }), [label, firstName, roles, data, mine]);
   const ready = data !== null;
   const index = Math.min(at, scenes.length - 1);
   const scene = scenes[index];
@@ -254,15 +251,12 @@ export function SemesterReview({ semesterKey, label, firstName, roles, previousR
     return () => { document.removeEventListener('keydown', key); previous?.focus?.(); };
   }, [onClose, next, back]);
 
-  const save = async () => {
-    if (saving || !ready) return;
-    setSaving(true);
-    try {
-      await downloadStory(scenes, { label, semesterKey, attended: data?.attended ?? [] });
-    } catch {
-      toast({ title: 'The pictures could not be made', description: 'Please try again in a moment.', variant: 'destructive' });
-    } finally { setSaving(false); }
+  // Step 124: the story's own button shares it as Instagram stories (useStoryShare).
+  const save = () => {
+    if (!ready) return;
+    void stories.run(semesterKey, async () => ({ scenes, opts: { label, semesterKey, attended: data?.attended ?? [] } }));
   };
+  const saving = stories.busy;
 
   return createPortal(
     <div
@@ -295,7 +289,7 @@ export function SemesterReview({ semesterKey, label, firstName, roles, previousR
         ))}
       </div>
       <div className="absolute right-2 top-7 z-20 flex items-center gap-1 sm:right-6 sm:top-10">
-        <button type="button" onClick={save} disabled={!ready || saving} className="flex h-11 w-11 items-center justify-center rounded-full text-accent-foreground/80 hover:text-accent-foreground disabled:opacity-50" aria-label="Download the story as pictures" data-story-download>
+        <button type="button" onClick={save} disabled={!ready || saving} className="flex h-11 w-11 items-center justify-center rounded-full text-accent-foreground/80 hover:text-accent-foreground disabled:opacity-50" aria-label={stories.label} title={stories.label} data-story-download>
           {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Download className="h-5 w-5" aria-hidden />}
         </button>
         <button type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full text-accent-foreground/80 hover:text-accent-foreground" aria-label="Close">

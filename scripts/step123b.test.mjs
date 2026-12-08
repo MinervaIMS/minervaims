@@ -179,7 +179,9 @@ test('the story: full logo, softer purple, still under reduced motion, the pictu
   const card = read('src/components/admin/profile/SemesterStoryCard.tsx');
   assert.match(card, /params\.get\('story'\) !== '1'/);
   assert.match(card, /if \(canPreview\) \{/);
-  assert.match(read('src/components/admin/profile/CommitmentPage.tsx'), /<SemesterStoryCard history=\{history\} projects=\{projects\} firstName=\{firstName\} canPreview=\{canPreview\} \/>/);
+  // Step 124: the story moved to Membership; the old address forwards there.
+  assert.match(read('src/components/admin/profile/MembershipPage.tsx'), /<SemesterStoryCard history=\{history\} projects=\{projects\} firstName=\{firstName\} canPreview=\{canPreview\} \/>/);
+  assert.doesNotMatch(read('src/components/admin/profile/CommitmentPage.tsx'), /<SemesterStoryCard/);
   assert.match(read('src/components/admin/MyProfile.tsx'), /canPreview=\{primaryRole === 'president' \|\| primaryRole === 'vice_president'\}/);
   for (const f of ['src/components/admin/motion/SemesterReview.tsx', 'src/components/admin/motion/semester-story.ts', 'src/components/admin/profile/SemesterStoryCard.tsx', 'src/lib/semester-review.ts', 'src/lib/milan-sky.ts', 'src/components/admin/motion/sky-draw.ts']) {
     assert.doesNotMatch(read(f), /localStorage|sessionStorage/, `${f}: nothing stored in the browser`);
@@ -240,11 +242,13 @@ test('the email: from the source, stored as rendered, optional with its own topi
   const t = M.TRANSACTIONAL_TEMPLATES.find((x) => x.key === 'ws_semester_story');
   assert.ok(t, 'in transactional-emails.ts');
   assert.equal(t.subject, 'Your {{semester_label}} at Minerva, in review | Minerva IMS');
-  assert.match(t.body, /commitment\?story=1/);
+  // Step 124: the story is on Membership.
+  assert.match(t.body, /membership\?story=1/);
   assert.match(t.body, /\{\{unsubscribe_url\}\}&amp;topic=stories/);
   assert.match(t.body, /until \{\{story_until\}\}/);
   const sql = read(EMAIL_MIGRATION);
-  assert.ok(sql.includes(`$s123b$${withResponsiveShell(normalizeEmailLinks(t.body))}$s123b$`), 'the stored copy is the source, rendered');
+  // Step 124 synchronised the stored copy again, after its new link.
+  assert.ok(read('supabase/migrations/20270122090100_step124_commitment_status_story.sql').includes(`$s124$${withResponsiveShell(normalizeEmailLinks(t.body))}$s124$`), 'the stored copy is the source, rendered');
   assert.match(sql, /, true, 'stories', /);
   assert.match(sql, /'working_hours'\)\nON CONFLICT \(key\) DO NOTHING;/);
   assert.match(sql, /CHECK \(topic IN \('events', 'stories'\)\)/);

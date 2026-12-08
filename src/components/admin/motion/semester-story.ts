@@ -215,28 +215,13 @@ export async function storyPictures(scenes: StoryScene[], opts: { label: string;
         text(ctx, scene.line, W / 2, end + 110, `400 40px ${SANS}`, soft, { width: 820, lineHeight: 56 });
       }
     } else if (scene.kind === 'role') {
-      text(ctx, scene.kicker.toUpperCase(), W / 2, 640, `600 30px ${SANS}`, soft, { spacing: 7 });
-      let y = 720;
-      if (scene.before) {
-        ctx.font = `400 50px ${SERIF}`;
-        const lw = Math.min(900, ctx.measureText(scene.before).width);
-        text(ctx, scene.before, W / 2, y + 40, `400 50px ${SERIF}`, 'rgba(255, 255, 255, 0.55)', { width: 900 });
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.fillRect(W / 2 - lw / 2, y + 24, lw, 3);
-        y += 100;
-      }
-      ctx.font = `500 76px ${SERIF}`;
-      const lines = scene.roles.flatMap((r) => wrap(ctx, r, 780));
-      const boxH = 110 + lines.length * 88;
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-      ctx.shadowBlur = 60;
-      ctx.shadowOffsetY = 30;
-      roundRect(ctx, W / 2 - 450, y + 20, 900, boxH, 34);
-      ctx.fillStyle = white;
-      ctx.fill();
-      ctx.restore();
-      lines.forEach((l, k) => text(ctx, l, W / 2, y + 20 + 100 + k * 88, `500 76px ${SERIF}`, colour));
+      // Step 124: the role of the semester alone, in white, and its thank-you.
+      text(ctx, scene.kicker.toUpperCase(), W / 2, 700, `600 30px ${SANS}`, soft, { spacing: 7 });
+      ctx.font = `500 96px ${SERIF}`;
+      const lines = scene.roles.flatMap((r) => wrap(ctx, r, 900));
+      lines.forEach((l, k) => text(ctx, l, W / 2, 850 + k * 112, `500 96px ${SERIF}`, white));
+      const after = 850 + (lines.length - 1) * 112;
+      text(ctx, scene.thanks, W / 2, after + 140, `italic 400 54px ${SERIF}`, 'rgba(255, 255, 255, 0.85)', { width: 860, lineHeight: 68 });
     } else if (scene.kind === 'events') {
       text(ctx, scene.kicker.toUpperCase(), W / 2, 330, `600 30px ${SANS}`, soft, { spacing: 7 });
       text(ctx, scene.headline, W / 2, 440, `500 82px ${SERIF}`, white, { width: 920, lineHeight: 92 });

@@ -212,6 +212,8 @@ test('admin-auto-emails answers by member; People > Members asks by member; the 
     ws_association_on_display: 'events', fee_reminder: 'fees', ws_fee_collection: 'fees', ws_fee_payment_received: 'fees',
     commitment_request: 'membership', declaration_signed: 'membership', ws_complete_profile: 'membership', ws_membership_reminder: 'membership', membership_confirmed: 'membership', internal_form_receipt: 'membership',
     application_received: 'recruiting', interview_invitation: 'recruiting', offer_to_join: 'recruiting', rejection_post_interview: 'recruiting', staff_interview_booked: 'recruiting', call_booking_reminder: 'recruiting',
+    // Step 124: the report emails are their own kind.
+    ws_report_media_coverage: 'reports', ws_report_upload_thanks: 'reports',
     something_new: 'other',
   };
   for (const [t, k] of Object.entries(cases)) assert.equal(K.emailKind(t), k, t);

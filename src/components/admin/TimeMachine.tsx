@@ -496,7 +496,7 @@ export default function TimeMachine() {
       <div className="tm-inner relative space-y-6">
         <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-accent">People</p>
+            {/* Step 124: no "People" line above the title, on every device. */}
             <h1 className="font-serif text-heading text-foreground">Time Machine</h1>
             <p className="mt-1.5 max-w-2xl text-body text-muted-foreground">
               Who was in the Society, semester by semester, from Fall 2019. Set a season and a year, travel, and the Society appears as it was.

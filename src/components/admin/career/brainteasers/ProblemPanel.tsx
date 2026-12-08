@@ -84,36 +84,36 @@ export function ProblemPanel({
         <MathText text={problem.question} />
       </section>
 
-      <section aria-labelledby="bt-solution" className="border-t border-separator pt-5">
-        <h3 id="bt-solution" className="mb-3 flex items-center gap-2 font-body text-xs font-semibold uppercase tracking-wider text-accent">Solution <HelpDot page="career-brainteasers" topic="solutions" /></h3>
+      {/* Step 124: fewer words. Until it is opened the solution is one
+          button; the limit and the advice live in the help (the dot). */}
+      <section aria-labelledby={answer ? 'bt-solution' : undefined} aria-label={answer ? undefined : 'Solution'} className="border-t border-separator pt-5">
         {answer ? (
-          <div className="bt-protect bt-print-hide rounded-xl border-l-4 border-accent bg-muted/40 px-4 py-3" onCopy={(e) => e.preventDefault()}>
-            <MathText text={answer} />
-          </div>
+          <>
+            <h3 id="bt-solution" className="mb-3 flex items-center gap-2 font-body text-xs font-semibold uppercase tracking-wider text-accent">Solution <HelpDot page="career-brainteasers" topic="solutions" /></h3>
+            <div className="bt-protect bt-print-hide rounded-xl border-l-4 border-accent bg-muted/40 px-4 py-3" onCopy={(e) => e.preventDefault()}>
+              <MathText text={answer} />
+            </div>
+          </>
         ) : (
-          <div className="rounded-xl border border-dashed border-separator px-4 py-5 text-center">
-            <p className="text-sm text-muted-foreground">Give it a real try first: work it out on paper, then compare.</p>
-            <Button data-ro type="button" variant="outline" className="mt-3" onClick={onReveal} disabled={revealing}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button data-ro type="button" variant="outline" onClick={onReveal} disabled={revealing} title={`Solutions open one at a time, up to ${perHour} new ones an hour`}>
               {revealing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Show the solution
             </Button>
-            {revealError && <p role="alert" className="mt-3 text-sm text-destructive">{revealError}</p>}
-            <p className="mt-3 text-xs text-muted-foreground">Solutions open one at a time, up to {perHour} new ones an hour. One you have opened stays open.</p>
+            <HelpDot page="career-brainteasers" topic="solutions" />
+            {revealError && <p role="alert" className="w-full text-sm text-destructive">{revealError}</p>}
           </div>
         )}
       </section>
 
-      <section aria-labelledby="bt-how" className="border-t border-separator pt-5">
-        <h3 id="bt-how" className="mb-3 font-body text-xs font-semibold uppercase tracking-wider text-accent">How did it go?</h3>
-        <div role="group" aria-labelledby="bt-how" className="flex flex-wrap gap-2">
+      {/* How it went: the two buttons alone (Step 124). */}
+      <section aria-label="How did it go" className="border-t border-separator pt-5">
+        <div role="group" aria-label="How did it go" className="flex flex-wrap items-center gap-2">
           <Button data-ro type="button" size="sm" variant={status === 'solved' ? 'solid' : 'outline'} aria-pressed={status === 'solved'}
             onClick={() => onStatus(status === 'solved' ? null : 'solved')}>Solved on my own</Button>
           <Button data-ro type="button" size="sm" variant={status === 'needed_help' ? 'solid' : 'outline'} aria-pressed={status === 'needed_help'}
             onClick={() => onStatus(status === 'needed_help' ? null : 'needed_help')}>Needed the solution</Button>
           {status && <button type="button" data-ro onClick={() => onStatus(null)} className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline">Clear</button>}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {status === 'needed_help' ? 'It stays in "Needed the solution", so you can try it again later.' : 'Be honest with yourself: the ones you needed help with are the ones worth a second go.'}
-        </p>
         {/* On to the next one as soon as this one is recorded (Step 113). */}
         {status && index >= 0 && index < count - 1 && (
           <Button data-ro type="button" className="mt-3" onClick={onNext} data-next-question>

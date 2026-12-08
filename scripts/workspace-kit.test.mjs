@@ -322,8 +322,9 @@ test('found while checking on a phone: what was fixed stays fixed', () => {
   assert.doesNotMatch(read(`${A}MobileWorkspaceShell.tsx`), /ribbonDismissed/);
   // Found by the full regression: My Profile's own links, and the
   // applicants' Add to calendar and meeting link, answer a 44 px touch.
-  assert.match(read(`${A}profile/MembershipPage.tsx`), /<li className="relative flex[^"]*">/);
-  assert.match(read(`${A}profile/MembershipPage.tsx`), /max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-\[''\]/);
+  // Step 124: the reports are in the career card, each row still opening its report on a phone.
+  assert.match(read(`${A}profile/CareerJourney.tsx`), /<li className="relative min-w-0 max-lg:min-h-11">/);
+  assert.match(read(`${A}profile/CareerJourney.tsx`), /max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-\[''\]/);
   assert.match(read(`${A}profile/PersonalInformation.tsx`), /underline-offset-2 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center/);
   // The applicant's profile moved into its own component (Step 106).
   assert.match(read(`${A}profile/ApplicantProfile.tsx`), /text-accent underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center/);

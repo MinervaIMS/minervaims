@@ -148,7 +148,8 @@ test('the deck: pointed at card by card, tapped, read from the keyboard; torn ti
   assert.match(css, /\.ticket-deck__lift \{\s*transition: transform/);
   assert.match(css, /\.ticket-deck__card, \.ticket-deck__lift \{ transition: none; \}/);
   const page = read('src/components/admin/events/MyEvents.tsx');
-  assert.match(page, /data-ticket-count/);
+  // Step 124: no count either; the decks are the collection.
+  assert.doesNotMatch(page, /data-ticket-count/);
   assert.match(page, /<TicketDeck\s/);
   assert.doesNotMatch(page, /milestone/i);
 });
@@ -184,8 +185,8 @@ test('Commitment: the point set apart, the line beside I confirm, never in the w
   const panel = read('src/components/admin/CommitmentPanel.tsx');
   assert.match(panel, /const PLACE_NOTE_POINT = 'Confirming now and stepping back later takes someone else\\'s place\.';/);
   assert.match(panel, /data-commitment-point/);
-  assert.match(panel, /\{decision === 'confirmed' && \(/);
-  assert.match(panel, /data-commitment-hold/);
+  // Step 124: the line beside I confirm is gone, as the President asked.
+  assert.doesNotMatch(panel, /data-commitment-hold|PLACE_HOLD/);
   assert.match(panel, /each one held is a place that a younger you, eager to join and to learn, cannot take/);
   const words = read('src/lib/declaration-text.ts');
   assert.doesNotMatch(words, /stepping back later|holding a place for the whole semester/, 'not part of the words signed');

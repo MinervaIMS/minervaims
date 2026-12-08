@@ -48,7 +48,7 @@ function sweep(el: HTMLElement, delay = 0): void {
     { transform: 'translate3d(-130%, 0, 0) skewX(-18deg)', opacity: 0 },
     { transform: 'translate3d(-40%, 0, 0) skewX(-18deg)', opacity: 1, offset: 0.35 },
     { transform: 'translate3d(130%, 0, 0) skewX(-18deg)', opacity: 0 },
-  ], { duration: 1150, delay, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+  ], { duration: 1400, delay, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
 }
 
 export function CertificatePreview({ version, label }: {
@@ -132,8 +132,9 @@ export function CertificatePreview({ version, label }: {
         style={{ aspectRatio: `1 / ${A4_ASPECT_RATIO}` }}
       >
         <canvas ref={small} className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
-        {/* The light on the paper: a glare that follows the pointer, and a sheen that crosses it once. */}
-        <span className="cert-glare" aria-hidden="true" />
+        {/* The light on the paper (Step 124): felt as shading around where it
+            falls, moving with the pointer; and a sheen that crosses it once. */}
+        <span className="lit lit--paper" aria-hidden="true"><span className="lit__shade" data-lit="shade" /><span className="lit__glare" data-lit="glare" /></span>
         <span ref={sheen} className="cert-sheen" aria-hidden="true" />
         {state !== 'ready' && (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground" aria-hidden="true">
@@ -154,7 +155,7 @@ export function CertificatePreview({ version, label }: {
           <DialogDescription className="text-sm">{label}</DialogDescription>
           <div ref={largeBox} className="cert-lit relative mx-auto mt-2 w-full overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.08),0_16px_40px_-18px_hsl(var(--accent)/0.45)] ring-1 ring-black/5" style={{ maxWidth: 560 }} data-motion>
             <canvas ref={large} className="block h-auto w-full" aria-hidden="true" />
-            <span className="cert-glare" aria-hidden="true" />
+            <span className="lit lit--paper" aria-hidden="true"><span className="lit__shade" data-lit="shade" /><span className="lit__glare" data-lit="glare" /></span>
             <span ref={largeSheen} className="cert-sheen" aria-hidden="true" />
           </div>
         </DialogContent>

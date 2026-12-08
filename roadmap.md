@@ -195,3 +195,10 @@
 - [x] Focused Step 120/data-access regressions: 25 passed, 1 skipped; automatic preview build OK; all 62 files and applied SQL byte-identical.
 - [ ] Four supplied checks: first SQL check stopped on permission denied for public_alumni_directory; checks 2–4 not run, as instructed. Available requesting session is admin, not the specified President.
 - [ ] Publish Step 120: attempted, blocked by critical findings lov_finding_4ff21f88fa423643 and lov_finding_89ad0815cff4d73b; no unrelated security changes made.
+
+## Step 124
+- [x] Copy all 97 package files unchanged.
+- [ ] Apply the two supplied migrations in order and verify the five database answers.
+- [ ] Redeploy the 44 specified functions.
+- [ ] Verify preview build and focused rule regressions.
+- [ ] Check Role Permissions, Membership story/career, and Time Machine with the specified authorized account.

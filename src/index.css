@@ -2677,6 +2677,12 @@ html[data-ios] .wall-pin::after {
 }
 html[data-ios] .site-header--card { position: absolute; }
 html[data-card-route] body::after { display: none; }
+/* Step 124: on a card page the public frame behind the stage is
+   see-through (its white was never visible, the stage covers it), so
+   nothing white sits under the dark page where Safari picks the colour of
+   its tab bar. The phone menu, a white fixed layer, is now in the page
+   only while it is open (Header.tsx). */
+html[data-card-route] :has(> .site-main) { background-color: transparent; }
 
 /* THE WAY TO THE WHOLE ALUMNI NETWORK (Step 120, Alumni.tsx): a white
    button on the Society's colour, square as the site's buttons are. */
@@ -2873,7 +2879,7 @@ html[data-ws-dock] .trm-launch {
 
 /* The section menu's band, gliding to the page chosen (useGlideMarker):
    the menu's own active colour, with the accent's thin edge. */
-.ws-glide { z-index: 0; background: #ece9f4; will-change: transform; }
+.ws-glide { position: absolute; inset: 0; z-index: 0; background: #ece9f4; pointer-events: none; }
 .ws-glide__bar { position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: hsl(var(--accent)); }
 [data-glide] { z-index: 1; }
 
@@ -2904,14 +2910,36 @@ html[data-ws-dock] .trm-launch {
    (--glare-x, --glare-y, --glare-o, written by useTiltLight) and a sheen
    that crosses the paper once. */
 .cert-lit { will-change: transform; transform-style: preserve-3d; }
-.cert-glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--glare-o, 0);
-  background:
-    radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 30%), hsl(0 0% 100% / 0.75) 0%, hsl(0 0% 100% / 0) 42%),
-    radial-gradient(circle at calc(100% - var(--glare-x, 50%)) calc(100% - var(--glare-y, 30%)), hsl(var(--accent) / 0.10) 0%, hsl(var(--accent) / 0) 55%);
+/* THE LIGHT ON A SURFACE (Step 124, useTiltLight): drawn once, then only
+   moved (transform) and faded (opacity) by the hook. `.lit` clips its
+   layers to the surface. On white paper (`.lit--paper`, the certificate)
+   the light is felt as shading: a faint shade, in the Society's colour,
+   all round a clear pool where the light falls, and a quiet glint on the
+   ink. On a glossy card (`.lit--gloss`, a ticket, the member's card) a
+   soft pool of light, a shade on the far side and a diagonal streak. */
+.lit { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.lit__shade, .lit__glare, .lit__streak { position: absolute; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.lit__shade, .lit__glare { left: -50%; top: -50%; width: 200%; height: 200%; }
+.lit__streak { left: -100%; top: -60%; width: 300%; height: 220%; }
+.lit--paper .lit__shade {
+  background: radial-gradient(closest-side, hsl(var(--accent) / 0) 0%, hsl(var(--accent) / 0) 30%, hsl(var(--accent) / 0.05) 62%, hsl(var(--accent) / 0.09) 100%);
+  mix-blend-mode: multiply;
+}
+.lit--paper .lit__glare {
+  background: radial-gradient(closest-side, hsl(0 0% 100% / 0.30) 0%, hsl(0 0% 100% / 0.10) 22%, hsl(0 0% 100% / 0) 44%);
+  mix-blend-mode: screen;
+}
+.lit--gloss .lit__glare {
+  background: radial-gradient(closest-side, hsl(0 0% 100% / 0.20) 0%, hsl(0 0% 100% / 0.07) 38%, hsl(0 0% 100% / 0) 70%);
+  mix-blend-mode: screen;
+}
+.lit--gloss .lit__shade {
+  background: radial-gradient(closest-side, hsl(var(--accent) / 0) 45%, hsl(var(--accent) / 0.16) 100%);
+  mix-blend-mode: multiply;
+}
+.lit--gloss .lit__streak {
+  background: linear-gradient(90deg, transparent 43%, hsl(0 0% 100% / 0.06) 47%, hsl(0 0% 100% / 0.16) 49.5%, hsl(0 0% 100% / 0.06) 52%, transparent 56%);
+  mix-blend-mode: screen;
 }
 .cert-sheen {
   position: absolute;
@@ -2921,12 +2949,15 @@ html[data-ws-dock] .trm-launch {
   width: 55%;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, transparent 0%, hsl(var(--accent) / 0.08) 28%, hsl(0 0% 100% / 0.85) 50%, hsl(var(--accent) / 0.08) 72%, transparent 100%);
+  /* Step 124: a quiet catch of light, not a white band. */
+  background: linear-gradient(90deg, transparent 0%, hsl(0 0% 100% / 0.18) 35%, hsl(0 0% 100% / 0.42) 50%, hsl(0 0% 100% / 0.18) 65%, transparent 100%);
+  mix-blend-mode: screen;
 }
 
 
 @media (prefers-reduced-motion: reduce) {
   .cert-sheen { display: none; }
+  .lit { display: none; }
 }
 
 /* G. Your fee is paid: the moment inside the fee card (FeePaidMoment),
@@ -2996,15 +3027,15 @@ html[data-ws-dock] .trm-launch {
 /* M. A new ticket is printed: it comes out of the slot from the top, the code last.
    The slot is the ticket's own top edge, a still clip on its place (only above
    it, so the shadow is never cut); the ticket itself moves with transform only. */
-[data-print-wait] > article { opacity: 0; }
+[data-print-wait] > .ticket-frame { opacity: 0; }
 [data-printing] { clip-path: inset(0 -4rem -6rem -4rem); }
-[data-printing] > article { animation: ticket-print 1s cubic-bezier(.3, 0, .2, 1) both; }
-[data-printing] > article img[alt^="Your entry code"] { animation: ticket-code .45s ease-out .85s both; }
+[data-printing] > .ticket-frame { animation: ticket-print 1s cubic-bezier(.3, 0, .2, 1) both; }
+[data-printing] > .ticket-frame img[alt^="Your entry code"] { animation: ticket-code .45s ease-out .85s both; }
 @keyframes ticket-print { from { transform: translate3d(0, -100%, 0); } to { transform: none; } }
 @keyframes ticket-code { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .call-ring::before, .call-ring::after, .call-ring__icon, .booked-in, .booked-in__tick,
-  [data-printing] > article, [data-printing] > article img { animation: none; }
+  [data-printing] > .ticket-frame, [data-printing] > .ticket-frame img { animation: none; }
 }
 
 /* =====================================================================
@@ -3012,16 +3043,24 @@ html[data-ws-dock] .trm-launch {
    Transform and opacity only; the deck's cards move without travelling
    under reduced motion.
    ===================================================================== */
-/* The paper: layered shadows (a contact shadow, a soft drop and a long
-   purple fall), a lit top edge, a gloss and a glare that follows the
-   pointer (--glare-x, --glare-y, --glare-o, from useTiltLight). */
+/* The paper (Step 124): a little light from the top left and a deeper
+   foot, a lit top edge and a hairline rim. Its shadow is cast by the frame
+   around it (.ticket-frame), from the paper's own shape, notches and all;
+   the light that follows the pointer is `.lit--gloss` (useTiltLight). */
 .ticket-paper {
+  background-image:
+    radial-gradient(140% 80% at 0% 0%, hsl(0 0% 100% / 0.08) 0%, hsl(0 0% 100% / 0) 58%),
+    linear-gradient(180deg, hsl(var(--overlay) / 0) 45%, hsl(var(--overlay) / 0.16) 100%);
   box-shadow:
-    inset 0 1px 0 hsl(var(--accent-foreground) / 0.16),
-    0 2px 5px -2px hsl(var(--overlay) / 0.45),
-    0 20px 40px -22px hsl(var(--overlay) / 0.6),
-    0 46px 80px -46px hsl(var(--accent) / 0.7);
-  will-change: transform;
+    inset 0 1px 0 hsl(var(--accent-foreground) / 0.18),
+    inset 0 0 0 1px hsl(var(--accent-foreground) / 0.06);
+}
+/* A ticket of the collection: the rim on three sides, none on its torn edge. */
+.ticket-paper--torn {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--accent-foreground) / 0.18),
+    inset 1px 0 0 hsl(var(--accent-foreground) / 0.06),
+    inset -1px 0 0 hsl(var(--accent-foreground) / 0.06);
 }
 .ticket-gloss {
   position: absolute;
@@ -3031,18 +3070,51 @@ html[data-ws-dock] .trm-launch {
     linear-gradient(118deg, hsl(0 0% 100% / 0.17) 0%, hsl(0 0% 100% / 0.05) 22%, hsl(0 0% 100% / 0) 38%, hsl(0 0% 100% / 0) 64%, hsl(0 0% 100% / 0.06) 100%),
     linear-gradient(180deg, hsl(0 0% 100% / 0.08) 0, hsl(0 0% 100% / 0) 2.5rem);
 }
-.ticket-glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--glare-o, 0);
-  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 30%), hsl(0 0% 100% / 0.26) 0%, hsl(0 0% 100% / 0) 46%);
-}
 /* A ticket's shadow drawn from its own shape, so a torn edge keeps it. */
 .ticket-shadow {
   filter:
     drop-shadow(0 2px 3px hsl(var(--overlay) / 0.35))
     drop-shadow(0 16px 22px hsl(var(--overlay) / 0.28));
+}
+/* The frame of a ticket in full (Step 124): the shadow of the paper's own
+   shape (a contact shadow, a soft drop and a long purple fall), cast once
+   and carried as the frame tilts or is printed. */
+.ticket-frame {
+  filter:
+    drop-shadow(0 1px 1.5px hsl(var(--overlay) / 0.3))
+    drop-shadow(0 12px 16px hsl(var(--overlay) / 0.2))
+    drop-shadow(0 28px 30px hsl(var(--accent) / 0.26));
+  will-change: transform;
+}
+/* The notches (Step 124): cut out of the paper at both ends of the
+   perforation, which lies var(--stub) above the foot, so whatever is
+   behind the ticket shows through them. */
+.ticket-notched {
+  --notch: 0.7rem;
+  -webkit-mask:
+    radial-gradient(circle at 0 calc(100% - var(--stub)), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% calc(100% - var(--stub)), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 calc(100% - var(--stub)), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% calc(100% - var(--stub)), transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+}
+/* The perforation: short even dashes between the notches. */
+.ticket-perf {
+  position: absolute;
+  left: calc(var(--notch) + 0.4rem);
+  right: calc(var(--notch) + 0.4rem);
+  top: -0.75px;
+  height: 1.5px;
+  background: repeating-linear-gradient(90deg, hsl(var(--accent-foreground) / 0.3) 0 5px, transparent 5px 10px);
+}
+/* The stub that falls (N): its teeth are the other half of the torn edge. */
+.ticket-stub-torn {
+  -webkit-mask:
+    radial-gradient(circle at 7px 5px, #000 4.5px, transparent 5px) 0 0 / 14px 10px repeat-x,
+    linear-gradient(#000, #000) 0 5px / 100% calc(100% - 5px) no-repeat;
+  mask:
+    radial-gradient(circle at 7px 5px, #000 4.5px, transparent 5px) 0 0 / 14px 10px repeat-x,
+    linear-gradient(#000, #000) 0 5px / 100% calc(100% - 5px) no-repeat;
 }
 /* Used: the stub torn off along the perforation. */
 .ticket-torn {
@@ -3127,4 +3199,188 @@ html[data-ws-dock] .trm-launch {
   .sr-twinkle { display: none; }
   .semester-review__fill, .sr-in, .sr-logo, .sr-card, .sr-press, .sr-globe { animation: none; }
   .sr-fan { animation: none; opacity: 1; transform: rotate(var(--fan, 0deg)); }
+}
+
+/* =====================================================================
+   STEP 124: THE MOMENTS SHIPPED FROM THE STEP 123 PROPOSALS (I, Q, S;
+   N and O below and in their components). Transform and opacity only;
+   nothing moves under reduced motion.
+   ===================================================================== */
+
+/* I. Your membership card (MemberCard.tsx): pearl white in a bank card's
+   proportions; its type is set in units of its own width. */
+.member-card {
+  container-type: inline-size;
+  aspect-ratio: 1.586 / 1;
+  background:
+    radial-gradient(120% 90% at 0% 0%, hsl(0 0% 100%) 0%, hsl(0 0% 100% / 0) 62%),
+    linear-gradient(135deg, hsl(var(--accent) / 0.05) 0%, hsl(0 0% 100%) 40%, hsl(var(--accent) / 0.08) 72%, hsl(0 0% 99%) 100%);
+  border: 1px solid hsl(var(--accent) / 0.14);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100%),
+    0 1px 2px hsl(var(--overlay) / 0.12),
+    0 18px 36px -18px hsl(var(--overlay) / 0.35),
+    0 40px 70px -40px hsl(var(--accent) / 0.45);
+}
+.member-card__mark {
+  position: absolute;
+  right: -9%;
+  top: 50%;
+  height: 125%;
+  width: auto;
+  transform: translateY(-50%) rotate(-8deg);
+  opacity: 0.07;
+  pointer-events: none;
+}
+.member-card__letter { display: inline-block; white-space: pre; }
+/* The light crossing it once in the moment: a thin bright line with faint
+   purple edges, as on a coated card (Step 124: no longer a white band). */
+.member-card__sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 30%, hsl(var(--accent) / 0.05) 42%, hsl(0 0% 100% / 0.85) 50%, hsl(var(--accent) / 0.05) 58%, transparent 70%);
+}
+/* The pearl card's light on the page (useTiltLight): a clear pool where
+   the light falls, a soft shade round it in the Society's colour, and the
+   same thin line sliding across as the card tilts. */
+.lit--pearl .lit__shade {
+  background: radial-gradient(closest-side, hsl(var(--accent) / 0) 0%, hsl(var(--accent) / 0) 32%, hsl(var(--accent) / 0.06) 66%, hsl(var(--accent) / 0.11) 100%);
+  mix-blend-mode: multiply;
+}
+.lit--pearl .lit__glare {
+  background: radial-gradient(closest-side, hsl(0 0% 100% / 0.55) 0%, hsl(0 0% 100% / 0.15) 30%, hsl(0 0% 100% / 0) 55%);
+}
+.lit--pearl .lit__streak {
+  background: linear-gradient(90deg, transparent 44%, hsl(var(--accent) / 0.035) 47.5%, hsl(0 0% 100% / 0.7) 49.6%, hsl(0 0% 100% / 0.7) 50.4%, hsl(var(--accent) / 0.035) 52.5%, transparent 56%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-card__letter { opacity: 1 !important; }
+}
+
+/* Q. Copied (CopyMark.tsx), on every copy button of the workspace: the
+   icon turns into a tick and the word rolls over, on the button pressed. */
+.copy-mark__from, .copy-mark__to, .copy-label__from, .copy-label__to {
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+.copy-mark__to { opacity: 0; transform: scale(0.4) rotate(-50deg); }
+.copy-mark[data-copied] > .copy-mark__from { opacity: 0; transform: scale(0.4) rotate(50deg); }
+.copy-mark[data-copied] > .copy-mark__to { opacity: 1; transform: none; }
+.copy-label { overflow: hidden; }
+.copy-label__to { opacity: 0; transform: translate3d(0, 85%, 0); }
+.copy-label[data-copied] > .copy-label__from { opacity: 0; transform: translate3d(0, -85%, 0); }
+.copy-label[data-copied] > .copy-label__to { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .copy-mark__from, .copy-mark__to, .copy-label__from, .copy-label__to { transition: none; }
+}
+
+/* S. Sent (a form, an event registration, an application, a newsletter
+   sign-up): the note rises, its tick is pressed in with one ring of ink,
+   and the line beneath follows. */
+.sent-in { animation: sent-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sent-in .sent-line { animation: sent-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both; }
+.sent-stamp { position: relative; display: inline-flex; animation: sent-stamp 0.45s cubic-bezier(0.55, 0, 0.6, 1) 0.12s both; }
+.sent-stamp::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  animation: sent-ring 0.7s cubic-bezier(0.15, 0.6, 0.3, 1) 0.42s both;
+}
+@keyframes sent-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes sent-stamp { 0% { opacity: 0; transform: scale(1.7); } 75% { opacity: 1; transform: scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes sent-ring { from { opacity: 0.55; transform: scale(0.8); } to { opacity: 0; transform: scale(2.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sent-in, .sent-in .sent-line, .sent-stamp, .sent-stamp::after { animation: none; }
+}
+
+/* A SECTION'S PAGES ON A PHONE OR A TABLET (Step 124; src/lib/mobile-chips.ts,
+   useChipGlide): the words with no boxes, and one marker, a fine accent line
+   under the page being read or a soft lavender capsule behind it, drawn
+   from parts that are only moved and stretched (transform), so its round
+   ends never distort. A word pressed gives a little. Nothing moves under
+   reduced motion. */
+.ws-chip-marker { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ws-chip-marker > span { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.ws-chip-marker__bar { top: auto !important; bottom: 0; width: 1px; height: 2px; background: hsl(var(--accent)); }
+.ws-chip-marker__cap, .ws-chip-marker__mid { height: 32px; background: #ece9f4; }
+.ws-chip-marker__cap { width: 16px; }
+.ws-chip-marker__cap--l { border-radius: 16px 0 0 16px; }
+.ws-chip-marker__cap--r { border-radius: 0 16px 16px 0; }
+.ws-chip-marker__mid { width: 1px; }
+.ws-chip { transition: color 0.3s ease, transform 0.15s ease; -webkit-tap-highlight-color: transparent; }
+.ws-chip:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .ws-chip { transition: none; }
+  .ws-chip:active { transform: none; }
+}
+
+/* CAREER INSIDE MINERVA (Step 124; CareerJourney.tsx, src/lib/career-journey.ts):
+   one card, one line from the first semester to now, deepening from a pale
+   accent to the accent as it goes (each segment's --a0 and --a1). Once a
+   session, as the card comes into view (data-arm, then data-play), each
+   chapter rises in turn, its dot arriving with it and the line drawing
+   itself on to the next, its memory a beat later, and the current dot
+   lights up last with one ring that widens and fades. Transform and
+   opacity only, in the boxes' own units; every moving box is marked
+   data-motion. Under reduced motion nothing is armed and it is drawn as
+   it ends. */
+.cj-seg {
+  background: linear-gradient(180deg, hsl(var(--accent) / var(--a0, 0.3)), hsl(var(--accent) / var(--a1, 0.6)));
+  transform-origin: 50% 0;
+}
+.cj-dot { z-index: 1; }
+.cj-now { box-shadow: 0 0 0 5px hsl(var(--accent) / 0.12); }
+.cj-now::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid hsl(var(--accent));
+  opacity: 0;
+  pointer-events: none;
+}
+.career-journey[data-arm]:not([data-play]) .cj-step { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+.career-journey[data-arm]:not([data-play]) .cj-seg { transform: scaleY(0); }
+.career-journey[data-arm]:not([data-play]) .cj-dot { transform: scale(0.3); }
+.career-journey[data-arm]:not([data-play]) .cj-memory,
+.career-journey[data-arm]:not([data-play]) .cj-first { opacity: 0; }
+.career-journey[data-arm][data-play] .cj-step {
+  animation: cj-rise 600ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation-delay: calc(120ms + var(--i) * var(--cj-step));
+}
+.career-journey[data-arm][data-play] .cj-dot {
+  animation: cj-pop 520ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+  animation-delay: calc(120ms + var(--i) * var(--cj-step));
+}
+.career-journey[data-arm][data-play] .cj-seg {
+  animation: cj-draw calc(var(--cj-step) - 40ms) cubic-bezier(0.45, 0, 0.55, 1) both;
+  animation-delay: calc(180ms + var(--i) * var(--cj-step));
+}
+.career-journey[data-arm][data-play] .cj-memory {
+  animation: cj-fade 700ms ease-out both;
+  animation-delay: calc(360ms + var(--i) * var(--cj-step));
+}
+.career-journey[data-arm][data-play] .cj-first {
+  animation: cj-fade 700ms ease-out both;
+  animation-delay: calc(480ms + var(--i) * var(--cj-step));
+}
+.career-journey[data-arm][data-play] .cj-now::after {
+  animation: cj-ring 1300ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  animation-delay: calc(var(--cj-last) + 380ms);
+}
+@keyframes cj-rise { from { opacity: 0; transform: translate3d(0, 0.75rem, 0); } to { opacity: 1; transform: none; } }
+@keyframes cj-pop { from { transform: scale(0.3); } to { transform: none; } }
+@keyframes cj-draw { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes cj-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cj-ring { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .career-journey .cj-step, .career-journey .cj-seg, .career-journey .cj-dot,
+  .career-journey .cj-memory, .career-journey .cj-first { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .cj-now::after { display: none; }
 }

@@ -1,3 +1,4 @@
+import { CopyMark, useCopied } from '@/components/admin/motion/CopyMark';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -178,10 +179,17 @@ export default function EventForms() {
 
   // The short link (Step 108): minervaims.org/e/<code>; the long one for
   // an event saved before codes existed and not yet reloaded.
-  const copyLink = (ev: EventRow) => {
+  // Step 124: says whether it worked, so the button pressed can answer (Link copied).
+  const copyLink = async (ev: EventRow): Promise<boolean> => {
     const url = eventShareLink(ev);
-    navigator.clipboard?.writeText(url);
-    toast({ title: 'Registration link copied', description: url });
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Registration link copied', description: url });
+      return true;
+    } catch {
+      toast({ title: 'Copy this link', description: url });
+      return false;
+    }
   };
 
   const preview = (id: string) => window.open(`/events/${id}/register`, '_blank', 'noopener');
@@ -302,7 +310,7 @@ export default function EventForms() {
                 reminders and testing the emails are rarer, and wait in More. */}
             <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               <Button variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => preview(ev.id)}><Eye className="h-4 w-4 mr-2" />Preview</Button>
-              <Button variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => copyLink(ev)}><Copy className="h-4 w-4 mr-2" />Copy link</Button>
+              <CopyLinkButton onCopy={() => copyLink(ev)} />
               <MoreMenu
                 label={`More actions for ${ev.title}`}
                 title={ev.title}
@@ -445,5 +453,15 @@ export default function EventForms() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** An event's registration link, copied from its row (Step 124: the button answers, Link copied). */
+function CopyLinkButton({ onCopy }: { onCopy: () => Promise<boolean> }) {
+  const [copied, markCopied] = useCopied();
+  return (
+    <Button variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => { void onCopy().then((ok) => { if (ok) markCopied(); }); }}>
+      <CopyMark copied={copied} label="Copy link" done="Link copied" />
+    </Button>
   );
 }

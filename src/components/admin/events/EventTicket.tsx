@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Hourglass, Landmark, MapPin, Mic2, Ticket as TicketIcon, Video } from 'lucide-react';
 import seal from '@/assets/logo-white.svg';
+import { EASE_OUT, play, prefersLessMotion } from '@/lib/motion';
 import { useTiltLight } from '@/components/admin/motion/useTiltLight';
 import { JoinMeetingLink } from '@/components/shared/JoinMeetingLink';
 import { formatDay, formatTime, romeYmd } from '@/lib/event-time';
@@ -26,6 +27,12 @@ import {
 // a glare that follows the pointer as the ticket tilts a little), with
 // deeper, layered shadows; and the tickets of events attended are kept
 // as a deck that fans out, each one with its stub torn off at the door.
+// Step 124 refines the paper: the notches at the perforation are cut out
+// of it (a mask, so whatever lies behind shows through, never a white
+// disc), its shadow is drawn from its own shape by the frame around it,
+// the perforation is a fine even line, the stub carries engraved waves
+// as on a banknote with its three facts set apart by hairlines, and the
+// light is the shared moving light of useTiltLight (`.lit--gloss`).
 // Colours are the accent and white only.
 // =====================================================================
 
@@ -105,22 +112,58 @@ function TicketArt({ kind, poster }: { kind: TicketKind; poster: string | null }
 }
 
 /**
- * The perforation between the ticket and its stub: a dashed line, nothing
- * more (Step 123). The round notches drawn at its ends were white discs, which
- * showed as white circles wherever a ticket lay over anything but white.
+ * The perforation between the ticket and its stub: a fine, even line of
+ * short dashes (Step 124; a dashed border before). The notches at its ends
+ * are cut out of the paper by `.ticket-notched` (Step 123 drew them as white
+ * discs, which showed as white circles wherever a ticket lay over anything
+ * but white).
  */
 function Perforation() {
   return (
     <div aria-hidden className="relative h-0">
-      <span className="absolute inset-x-4 top-0 border-t-2 border-dashed border-accent-foreground/25" />
+      <span className="ticket-perf" />
     </div>
   );
 }
 
+/** The engraved waves of the stub, as on a banknote: drawn once, faint, behind its facts. */
+const GUILLOCHE: string[] = Array.from({ length: 8 }, (_, i) => {
+  let d = '';
+  for (let x = 0; x <= 320; x += 8) {
+    const y = 40 + 26 * Math.sin((2 * Math.PI * x) / 160 + (i * Math.PI) / 4) * (0.75 + 0.25 * Math.cos((2 * Math.PI * x) / 320 + (i * Math.PI) / 8));
+    d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+  }
+  return d;
+});
+
+function Guilloche() {
+  return (
+    <svg aria-hidden viewBox="0 0 320 80" preserveAspectRatio="none" fill="none" className="pointer-events-none absolute inset-0 h-full w-full text-accent-foreground/[0.12]">
+      {GUILLOCHE.map((d, i) => <path key={i} d={d} stroke="currentColor" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />)}
+    </svg>
+  );
+}
+
+/** The light on the paper (useTiltLight): a pool, a shade and a streak, only moved. */
+function Light() {
+  return (
+    <span aria-hidden className="lit lit--gloss">
+      <span className="lit__shade" data-lit="shade" />
+      <span className="lit__glare" data-lit="glare" />
+      <span className="lit__streak" data-lit="streak" />
+    </span>
+  );
+}
+
+/** The stub's height: the notches are cut where it begins. */
+const STUB = '4.75rem';
+
 /** A ticket in full: an event still to come, or one just held. */
 export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: string | null }) {
-  const paper = useRef<HTMLElement>(null);
-  useTiltLight(paper, true);
+  // The frame tilts and casts the shadow of the paper's own shape; the
+  // paper inside is cut (its notches) and carries the light.
+  const frame = useRef<HTMLDivElement>(null);
+  useTiltLight(frame, true);
   const kind = ticketKind(t);
   const KindIcon = KIND_ICON[kind];
   const guests = guestsOf(t);
@@ -135,13 +178,13 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
   const qr = t.state === 'upcoming' && t.token ? ticketQrUrl(t.token) : null;
 
   return (
+    <div ref={frame} className="ticket-frame relative flex w-full flex-1 flex-col" data-ticket-frame data-motion>
     <article
-      ref={paper}
-      className="ticket-paper relative flex w-full flex-1 flex-col overflow-hidden rounded-[1.4rem] bg-accent font-body text-accent-foreground"
+      className="ticket-paper ticket-notched relative flex flex-1 flex-col overflow-hidden rounded-[1.4rem] bg-accent font-body text-accent-foreground"
+      style={{ '--stub': STUB } as CSSProperties}
       aria-label={`Ticket: ${t.title}`}
       data-ticket={kind}
       data-ticket-state={t.state}
-      data-motion
     >
       <div className="relative flex flex-1 flex-col px-5 pb-6 pt-5">
         <TicketArt kind={kind} poster={t.poster_url} />
@@ -163,11 +206,11 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
           {kind === 'speaker' && guests ? (
             <>
               <p className="mt-2 text-[13px] text-accent-foreground/75">In conversation with</p>
-              <h3 className="font-serif text-[1.65rem] leading-[1.1]">{guests}</h3>
+              <h3 className="font-serif text-[1.65rem] leading-[1.1] tracking-[-0.01em] [text-wrap:balance]">{guests}</h3>
               <p className="mt-1.5 text-[15px] leading-snug text-accent-foreground/85">{t.title}</p>
             </>
           ) : (
-            <h3 className="mt-2 font-serif text-[1.65rem] leading-[1.1]">{t.title}</h3>
+            <h3 className="mt-2 font-serif text-[1.65rem] leading-[1.1] tracking-[-0.01em] [text-wrap:balance]">{t.title}</h3>
           )}
           {kind !== 'speaker' && guests && <p className="mt-1.5 text-[14px] text-accent-foreground/80">With {guests}</p>}
           {t.moderator && <p className="mt-1 text-[13px] text-accent-foreground/70">Moderated by {t.moderator}</p>}
@@ -185,7 +228,7 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
             </div>
           </dl>
           {qr ? (
-            <div className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_10px_24px_-14px_hsl(var(--overlay)/0.7)]">
+            <div className="shrink-0 rounded-[1.05rem] bg-white p-2 ring-1 ring-inset ring-black/5">
               <img src={qr} alt="Your entry code: show it at the door" width={112} height={112} className="h-28 w-28" />
             </div>
           ) : t.state === 'attended' ? (
@@ -206,18 +249,20 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
 
       <Perforation />
 
-      <div className="grid grid-cols-3 bg-[hsl(var(--overlay)/0.24)] px-2 pb-4 pt-5 text-center">
-        {stub.map((s) => (
-          <div key={s.label} className="min-w-0 px-1">
+      <div className="relative grid grid-cols-3 items-center bg-[hsl(var(--overlay)/0.24)] px-2 text-center" style={{ height: STUB }}>
+        <Guilloche />
+        {stub.map((s, i) => (
+          <div key={s.label} className={`relative min-w-0 px-1 ${i ? 'border-l border-accent-foreground/15' : ''}`}>
             <p className="text-[10px] uppercase tracking-[0.16em] text-accent-foreground/60">{s.label}</p>
-            <p className="mt-1 truncate font-serif text-[1.2rem] leading-tight">{s.value}</p>
+            <p className="mt-1 truncate font-serif text-[1.2rem] leading-tight tabular-nums">{s.value}</p>
           </div>
         ))}
       </div>
-      {/* The light on the paper: a gloss, and a glare that follows the pointer. */}
+      {/* The light on the paper: a still gloss, and the light that follows the pointer. */}
       <div aria-hidden className="ticket-gloss" />
-      <div aria-hidden className="ticket-glare" />
+      <Light />
     </article>
+    </div>
   );
 }
 
@@ -236,7 +281,7 @@ export function UsedTicket({ ticket: t }: { ticket: MyTicket }) {
   const KindIcon = KIND_ICON[kind];
   const guests = guestsOf(t);
   return (
-    <div className="ticket-torn relative flex h-full w-full flex-col overflow-hidden rounded-t-[1.1rem] bg-accent font-body text-accent-foreground" data-ticket-used>
+    <div className="ticket-torn ticket-paper ticket-paper--torn relative flex h-full w-full flex-col overflow-hidden rounded-t-[1.1rem] bg-accent font-body text-accent-foreground" data-ticket-used>
       <TicketArt kind={kind} poster={t.poster_url} />
       <div className="relative flex flex-1 flex-col px-4 pb-6 pt-4 text-left">
         <div className="flex items-center justify-between">
@@ -258,20 +303,25 @@ export function AwaitingTicket({ ticket: t }: { ticket: MyTicket }) {
   const kind = ticketKind(t);
   const KindIcon = KIND_ICON[kind];
   return (
-    <div className="ticket-shadow relative flex w-36 flex-col overflow-hidden rounded-[1rem] bg-accent/80 font-body text-accent-foreground" data-ticket-awaiting>
-      <div className="relative flex flex-1 flex-col px-3.5 pb-4 pt-3.5">
-        <div className="flex items-center justify-between">
-          <img src={seal} alt="" aria-hidden className="h-6 w-6 opacity-90" />
-          <KindIcon aria-hidden className="h-3.5 w-3.5 text-accent-foreground/70" />
+    <div className="ticket-shadow w-36" data-ticket-awaiting>
+      <div
+        className="ticket-paper ticket-notched relative flex flex-col overflow-hidden rounded-[1rem] bg-accent/80 font-body text-accent-foreground"
+        style={{ '--stub': '2.375rem', '--notch': '0.45rem' } as CSSProperties}
+      >
+        <div className="relative flex flex-1 flex-col px-3.5 pb-4 pt-3.5">
+          <div className="flex items-center justify-between">
+            <img src={seal} alt="" aria-hidden className="h-6 w-6 opacity-90" />
+            <KindIcon aria-hidden className="h-3.5 w-3.5 text-accent-foreground/70" />
+          </div>
+          <p className="mt-3 line-clamp-3 font-serif text-[0.98rem] leading-[1.15]">{t.title}</p>
+          <p className="mt-auto pt-2 text-[11px] text-accent-foreground/75">{shortDay(t)}</p>
         </div>
-        <p className="mt-3 line-clamp-3 font-serif text-[0.98rem] leading-[1.15]">{t.title}</p>
-        <p className="mt-auto pt-2 text-[11px] text-accent-foreground/75">{shortDay(t)}</p>
+        <Perforation />
+        <div className="flex h-[2.375rem] items-center justify-center gap-1.5 bg-[hsl(var(--overlay)/0.24)] px-2 text-[10px] uppercase tracking-[0.12em]">
+          <Hourglass aria-hidden className="h-3.5 w-3.5" />Awaiting
+        </div>
+        <div aria-hidden className="ticket-gloss" />
       </div>
-      <Perforation />
-      <div className="flex items-center justify-center gap-1.5 bg-[hsl(var(--overlay)/0.24)] px-2 pb-2.5 pt-3 text-[10px] uppercase tracking-[0.12em]">
-        <Hourglass aria-hidden className="h-3.5 w-3.5" />Awaiting
-      </div>
-      <div aria-hidden className="ticket-gloss" />
     </div>
   );
 }
@@ -284,7 +334,85 @@ export function AwaitingTicket({ ticket: t }: { ticket: MyTicket }) {
  * again. Transform only; under reduced motion the cards move without
  * travelling.
  */
-export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: string }) {
+// =====================================================================
+// THE STUB IS TORN (Step 124; proposal N of Step 123). The newest ticket
+// collected, while its event is recent, arrives whole above its
+// semester's deck; its stub gives at one corner and falls away along the
+// perforation, leaving the torn edge every ticket of the collection shows,
+// and the ticket is laid on the deck, which gives a little as it lands.
+// The stub's edge is torn too: its teeth fill the ticket's torn edge
+// until it falls. Once a session (remembered in memory only, MyEvents).
+// Transform and opacity only; under reduced motion the ticket is simply
+// in its deck.
+// =====================================================================
+const ARRIVE_LAND_MS = 1980;
+
+function ArrivingTicket({ ticket, width, height, top, onLand, onDone }: {
+  ticket: MyTicket; width: number; height: number; top: number; onLand: () => void; onDone: () => void;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const stub = useRef<HTMLDivElement>(null);
+  const cb = useRef({ onLand, onDone });
+  cb.current = { onLand, onDone };
+  const stubH = Math.round(height * 0.2);
+  // Held beside the deck, on the white of the page, so the tear reads.
+  const dx = Math.round(width * 0.62);
+  const dy = -Math.round(height * 0.08);
+  useEffect(() => {
+    const w = wrap.current;
+    const s = stub.current;
+    if (!w || !s || prefersLessMotion()) { cb.current.onDone(); return undefined; }
+    play(w, [
+      { transform: `translate3d(${dx}px, ${dy - 18}px, 0) rotate(5deg)`, opacity: 0 },
+      { transform: `translate3d(${dx}px, ${dy}px, 0) rotate(3deg)`, opacity: 1 },
+    ], { duration: 420, easing: EASE_OUT, fill: 'both' });
+    // Torn: it gives at the far corner first, then falls away.
+    play(s, [
+      { transform: 'none', opacity: 1 },
+      { transform: 'translate3d(1px, 2px, 0) rotate(3deg)', opacity: 1, offset: 0.2 },
+      { transform: 'translate3d(6px, 9px, 0) rotate(11deg)', opacity: 1, offset: 0.42 },
+      { transform: 'translate3d(34px, 180px, 0) rotate(40deg)', opacity: 0 },
+    ], { duration: 1000, delay: 640, easing: 'cubic-bezier(0.45, 0, 0.7, 0.45)', fill: 'both' });
+    // Then it is laid on top of its deck.
+    play(w, [
+      { transform: `translate3d(${dx}px, ${dy}px, 0) rotate(3deg)`, opacity: 1 },
+      { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
+    ], { duration: 560, delay: ARRIVE_LAND_MS - 560, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' });
+    const land = window.setTimeout(() => cb.current.onLand(), ARRIVE_LAND_MS - 40);
+    const end = window.setTimeout(() => cb.current.onDone(), ARRIVE_LAND_MS + 60);
+    return () => { window.clearTimeout(land); window.clearTimeout(end); };
+  }, [dx, dy]);
+  return (
+    <div
+      ref={wrap}
+      aria-hidden
+      className="pointer-events-none absolute left-1/2 z-[70]"
+      style={{ top, width, marginLeft: -width / 2, opacity: 0, transformOrigin: `50% ${DECK_PIVOT * 100}%` }}
+      data-ticket-arriving
+      data-motion
+    >
+      <div className="relative" style={{ height }}>
+        {/* The stub, its torn teeth filling the ticket's torn edge until it falls. */}
+        <div ref={stub} className="ticket-shadow absolute inset-x-0" style={{ top: height - 5, height: stubH + 5, transformOrigin: '0% 0%' }} data-motion>
+          <div className="ticket-stub-torn relative flex h-full flex-col items-center justify-end overflow-hidden rounded-b-[1.1rem] bg-accent pb-[9%] font-body text-accent-foreground">
+            <Guilloche />
+            <span className="relative text-[9px] uppercase tracking-[0.2em] text-accent-foreground/70">Admit one</span>
+            <span className="relative mt-0.5 font-serif text-[13px] tabular-nums">No. {ticket.number.slice(-4)}</span>
+          </div>
+        </div>
+        <div className="ticket-shadow relative z-10 h-full"><UsedTicket ticket={ticket} /></div>
+      </div>
+    </div>
+  );
+}
+
+export function TicketDeck({ tickets, label, arriving = null, onArrived }: {
+  tickets: MyTicket[];
+  label: string;
+  /** A ticket of this deck collected lately, to arrive with its stub torn (Step 124, N). */
+  arriving?: string | null;
+  onArrived?: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
   const [open, setOpen] = useState(false);
@@ -307,6 +435,30 @@ export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: str
   const cardW = Math.round(Math.min(176, Math.max(132, width * 0.42)));
   const cardH = Math.round(cardW * 1.5);
   const { angles, top, height } = deckLayout(n, width, cardW, cardH);
+
+  // N: the arriving ticket plays once the deck has stayed well in view for
+  // a moment (not while the page is scrolled past it).
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!arriving) { setPlaying(false); return undefined; }
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setPlaying(true); return undefined; }
+    let wait = 0;
+    const io = new IntersectionObserver((entries) => {
+      const seen = entries.some((e) => e.intersectionRatio >= 0.6);
+      window.clearTimeout(wait);
+      if (seen) wait = window.setTimeout(() => { setPlaying(true); io.disconnect(); }, 450);
+    }, { threshold: [0, 0.6, 1] });
+    io.observe(el);
+    return () => { window.clearTimeout(wait); io.disconnect(); };
+  }, [arriving]);
+  const arrivingTicket = arriving ? shown.find((t) => t.id === arriving) ?? null : null;
+  const settle = () => {
+    if (box.current) {
+      play(box.current, [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 4px, 0)', offset: 0.35 }, { transform: 'translate3d(0, 0, 0)' }],
+        { duration: 300, easing: 'ease-out' });
+    }
+  };
 
   const first = useRef(true);
   useEffect(() => {
@@ -358,6 +510,7 @@ export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: str
       style={{ height }}
       data-open={open ? '' : undefined}
       data-ticket-deck
+      data-motion
       onPointerEnter={(e) => { if (mouse(e)) setOpen(true); }}
       onPointerMove={(e) => {
         if (!mouse(e) || !open) return;
@@ -394,6 +547,7 @@ export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: str
             className="ticket-deck__card absolute left-1/2 rounded-t-[1.1rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             style={{
               top, width: cardW, height: cardH, transform, transformOrigin: pivot,
+              visibility: arrivingTicket?.id === t.id ? 'hidden' : undefined,
               zIndex: up ? 60 : n - i,
               transitionDelay: fanning ? `${(open ? n - 1 - i : i) * 18}ms` : '0ms',
             }}
@@ -418,6 +572,9 @@ export function TicketDeck({ tickets, label }: { tickets: MyTicket[]; label: str
           </button>
         );
       })}
+      {arrivingTicket && playing && (
+        <ArrivingTicket ticket={arrivingTicket} width={cardW} height={cardH} top={top} onLand={settle} onDone={() => onArrived?.()} />
+      )}
     </div>
   );
 }

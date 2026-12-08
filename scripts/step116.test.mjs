@@ -381,9 +381,9 @@ test('Membership: scratch cards, the certificate beside the fee, Your publicatio
   // Step 120: the two share the row evenly (basis 0, one flex each).
   assert.match(page, /<div className="min-w-0 empty:hidden xl:flex-1 xl:basis-0"><MyFeeSection \/><\/div>/, 'with no fee the certificate takes the row');
   assert.ok(page.indexOf('data-fee-certificate-row') < page.indexOf('<MemberBenefits />'), 'on a phone the certificate comes before the codes');
-  assert.match(page, /title="Your publications"/);
-  assert.doesNotMatch(page, /title="Your projects"/);
-  assert.match(page, /<RolePath groups=\{groups\} \/>/);
+  // Step 124: the career and the reports are one card, redrawn from scratch.
+  assert.match(page, /<CareerJourney\s+history=\{history\}/);
+  assert.doesNotMatch(page, /title="Your projects"|title="Your publications"/);
   assert.match(page, /data-welcome-logo/);
   assert.match(page, /absolute inset-y-4 left-\[45%\] right-4 flex items-center justify-end/, 'centred on the right, as tall as the card');
   assert.match(read('src/components/admin/profile/FeeStatusCard.tsx'), /2xl:grid-cols-2/);

@@ -20,6 +20,8 @@ import { activeFunds, fundLabels, type Fund } from '@/lib/types';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { logActivity } from '@/lib/activity-log';
 import { PdfThumbnail, countPdfPages } from '@/components/shared/PdfThumbnail';
+import { IntoTheArchive } from '@/components/admin/motion/IntoTheArchive';
+import { prefersLessMotion } from '@/lib/motion';
 import { DEFAULT_REPORT_TYPE, REPORT_TYPES, REPORT_TYPE_LABELS, type ReportAuthor, type ReportDivision, type ReportType } from '@/lib/report-meta';
 import { AuthorsEditor } from '@/components/admin/archive/AuthorsEditor';
 import { TagsInput } from '@/components/admin/archive/TagsInput';
@@ -86,6 +88,8 @@ export default function ReportUpload() {
   const [pageCount, setPageCount] = useState('');
   const [uploading, setUploading] = useState(false);
   const [publishNow, setPublishNow] = useState(canPublishDirectly);
+  // Step 124 (proposal O): the published cover goes into the archive.
+  const [pressed, setPressed] = useState<{ cover: string; from: DOMRect } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [dragging, setDragging] = useState(false);
 
@@ -128,6 +132,12 @@ export default function ReportUpload() {
       return;
     }
     setSubmitting(true);
+    // Step 124 (O): the cover as the page shows it, kept for the moment after publishing.
+    let shownCover: { cover: string; from: DOMRect } | null = null;
+    if (publishNow && !prefersLessMotion()) {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-pdf-attached] canvas');
+      try { if (canvas && canvas.width) shownCover = { cover: canvas.toDataURL('image/png'), from: canvas.getBoundingClientRect() }; } catch { shownCover = null; }
+    }
     try {
       const { data, error } = await callFunction('admin-files', { body: {
           action: 'create',
@@ -144,6 +154,7 @@ export default function ReportUpload() {
         }, session });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+      if (shownCover) setPressed(shownCover);
       toast({
         title: publishNow ? 'Report published' : 'Report saved as draft',
         description: isFundReport
@@ -169,6 +180,7 @@ export default function ReportUpload() {
 
   return (
     <div className="ws-form-touch">
+      {pressed && <IntoTheArchive cover={pressed.cover} from={pressed.from} onDone={() => setPressed(null)} />}
       <WorkspacePageHeader
         title="Upload Report"
         description="Publish a report to the archive, or save it as a draft. Start with the PDF."

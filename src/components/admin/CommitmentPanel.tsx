@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Armchair, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -16,6 +16,7 @@ import { DeclarationBody } from '@/components/shared/DeclarationBody';
 import { CommitmentSeal } from '@/components/admin/motion/CommitmentSeal';
 import sealUrl from '@/assets/full-logo-color-mark.svg';
 import { prefersLessMotion } from '@/lib/motion';
+import { PRESENCE, PRESENCE_LABEL, type Presence } from '@/lib/commitment-presence';
 
 // =====================================================================
 // The semester commitment (Step 97), on My Profile, Commitment.
@@ -30,6 +31,14 @@ import { prefersLessMotion } from '@/lib/motion';
 //
 // Step 97B: it works on a phone too (mobile-policy), because the request
 // arrives by email and is most often opened on one.
+//
+// Step 124, as the President asked: confirming is ONE tick, on one
+// sentence (declaration-text.ts, version semester-commitment-2027-2),
+// then where the member is this semester (active, on exchange or on
+// semester leave: commitment-presence.ts, recorded with the answer and set
+// in People > Members), with a word on the commitment not being a role,
+// and the signature by the full name as the one thing to do. Declining
+// stays possible, from a quiet link under the form, with its own words.
 // =====================================================================
 
 const shell = 'w-full rounded-xl border border-separator bg-background p-5 sm:p-6';
@@ -55,24 +64,26 @@ const PLACE_NOTE_LEAD = 'We would love to have you with us for one more semester
 const PLACE_NOTE_POINT = 'Confirming now and stepping back later takes someone else\'s place.';
 const PLACE_NOTE = 'Places in the Society are limited, and each one held is a place that a younger you, eager to join and to learn, cannot take. A place left during the semester stays empty: the student who could have had it will already have been turned away.';
 const PLACE_NOTE_ASK = 'If you are not sure you can, or want to, give this semester the time it asks, please tell us now: saying you cannot commit is a generous answer, and it opens the door to someone else.';
-// Shown once I confirm is chosen, beside the words to sign (never part of them).
-const PLACE_HOLD = 'You are holding a place for the whole semester: if you step back later, it cannot go to anyone else.';
+// Step 124: under the status, the commitment set apart from the role (shown, never signed).
+const ROLE_NOTE = 'Your commitment is to the Society\'s activities, not to a particular role. Your role may change with the Society\'s needs, and it can be set before you sign, afterwards or whenever it is needed: the commitment is one thing, the role another.';
 
 export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null; onDone: () => void }) {
   const { session } = useAuth();
   const { toast } = useToast();
   const [params] = useSearchParams();
   const ref = useRef<HTMLElement>(null);
-  const [decision, setDecision] = useState<'confirmed' | 'declined' | ''>('');
+  // Confirming is the form; declining opens from the quiet link under it.
+  const [decision, setDecision] = useState<'confirmed' | 'declined'>('confirmed');
   const [agreed, setAgreed] = useState(false);
+  const [presence, setPresence] = useState<Presence | ''>('');
   const [name, setName] = useState('');
   const [declAgreed, setDeclAgreed] = useState(false);
   const [declName, setDeclName] = useState('');
   const [busy, setBusy] = useState(false);
   // Step 122: a recorded commitment is sealed before the page moves on.
   const [sealed, setSealed] = useState<string | null>(null);
-  // The seal is fetched as soon as Confirm is chosen, so it is there to be pressed.
-  useEffect(() => { if (decision === 'confirmed') { const i = new Image(); i.src = sealUrl; } }, [decision]);
+  // The seal is fetched as soon as the commitment is ticked, so it is there to be pressed.
+  useEffect(() => { if (decision === 'confirmed' && agreed) { const i = new Image(); i.src = sealUrl; } }, [decision, agreed]);
 
   // From the email's button: bring the panel into view, if it is not
   // already. It leads the Commitment page, so on most screens it is, and
@@ -93,15 +104,20 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
   if (data.request.status !== 'pending') return null;
 
   const needsDeclaration = decision === 'confirmed' && data.required && !data.declarationSigned;
-  const text = decision ? commitmentText(semester, decision) : null;
-  const ready = !!decision && agreed && typedNameOk(name) && (!needsDeclaration || (declAgreed && typedNameOk(declName)));
+  const text = commitmentText(semester, decision);
+  const ready = agreed && typedNameOk(name)
+    && (decision === 'declined' || presence !== '')
+    && (!needsDeclaration || (declAgreed && typedNameOk(declName)));
+  // Between confirming and declining the tick is the answer's own, so it starts again.
+  const answer = (d: 'confirmed' | 'declined') => { setDecision(d); setAgreed(false); };
 
   const submit = async () => {
-    if (!decision || !ready) return;
+    if (!ready) return;
     setBusy(true);
     try {
       await signCommitment(session, {
         decision, typed_name: name.trim(), agreed,
+        status: decision === 'confirmed' && presence ? presence : undefined,
         declaration: needsDeclaration ? { typed_name: declName.trim(), agreed: declAgreed } : undefined,
       });
       toast({ title: 'Thank you, your answer is recorded', description: needsDeclaration ? 'Two short receipts are on their way to your email address: your answer, and the declaration.' : 'A receipt is on its way to your email address.' });
@@ -125,45 +141,53 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
           words signed (declaration-text.ts), so no version changes with it. */}
       <aside aria-label="Before you answer" className="mb-5 max-w-3xl" data-commitment-note>
         <p className="font-serif text-lg italic leading-snug text-accent">{PLACE_NOTE_LEAD}</p>
-        <div className="mt-3 flex gap-3 border-l-[3px] border-accent bg-accent/[0.05] px-4 py-3" data-commitment-point>
-          <Armchair aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-          <div>
-            <p className="font-serif text-[1.08rem] leading-snug text-accent">{PLACE_NOTE_POINT}</p>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/80">{PLACE_NOTE}</p>
-          </div>
+        <div className="mt-3 border-l-[3px] border-accent bg-accent/[0.05] px-4 py-3" data-commitment-point>
+          <p className="font-serif text-[1.08rem] leading-snug text-accent">{PLACE_NOTE_POINT}</p>
+          <p className="mt-1 text-sm leading-relaxed text-foreground/80">{PLACE_NOTE}</p>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PLACE_NOTE_ASK}</p>
       </aside>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="space-y-4">
-          <RadioGroup value={decision} onValueChange={(v) => { setDecision(v as 'confirmed' | 'declined'); setAgreed(false); }} className="gap-2" aria-label="Your answer">
-            {([['confirmed', 'I confirm my commitment for this semester'], ['declined', 'I cannot commit this semester']] as const).map(([v, l]) => (
-              <label key={v} htmlFor={`cm-${v}`} className={`flex items-center gap-3 border p-3 cursor-pointer text-sm ${decision === v ? 'border-accent bg-accent/5' : 'border-separator'}`}>
-                <RadioGroupItem id={`cm-${v}`} value={v} />
-                <span>{l}</span>
+        <div className="space-y-5">
+          {decision === 'confirmed' ? (
+            <>
+              {/* Step 124: the one tick, on the one sentence signed, with no box around it. */}
+              <label
+                htmlFor="cm-agree"
+                className="flex max-w-xl items-start gap-3 cursor-pointer text-[15px] leading-relaxed text-foreground"
+                data-commitment-tick
+              >
+                <Checkbox id="cm-agree" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5" />
+                <span>{text.agreement}</span>
               </label>
-            ))}
-          </RadioGroup>
-          <div aria-live="polite">
-            {decision === 'confirmed' && (
-              <p className="flex items-start gap-2 text-[13px] leading-snug text-accent" data-commitment-hold>
-                <Armchair aria-hidden className="mt-px h-4 w-4 shrink-0" />{PLACE_HOLD}
-              </p>
-            )}
-          </div>
-          {text && (
+              {/* Where the member is this semester, with the role set apart. */}
+              <fieldset data-commitment-status>
+                <legend className="text-sm text-foreground">This semester I am</legend>
+                <RadioGroup value={presence} onValueChange={(v) => setPresence(v as Presence)} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="This semester I am">
+                  {PRESENCE.map((p) => (
+                    <label key={p} htmlFor={`cm-st-${p}`} className={`flex items-center gap-2.5 border px-3 py-2.5 cursor-pointer text-sm transition-colors ${presence === p ? 'border-accent bg-accent/5' : 'border-separator'}`}>
+                      <RadioGroupItem id={`cm-st-${p}`} value={p} />
+                      <span>{PRESENCE_LABEL[p]}</span>
+                    </label>
+                  ))}
+                </RadioGroup>
+                <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground" data-commitment-role-note>{ROLE_NOTE}</p>
+              </fieldset>
+            </>
+          ) : (
             <>
               <TextBox text={text} />
               <label htmlFor="cm-agree" className="flex items-start gap-2 text-sm cursor-pointer">
                 <Checkbox id="cm-agree" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5" />
                 <span>{text.agreement}</span>
               </label>
-              <div className="space-y-1.5">
-                <Label htmlFor="cm-name">Sign by writing your full name</Label>
-                <Input id="cm-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="off" className="font-serif text-lg h-11" />
-              </div>
             </>
           )}
+          {/* The signature: the one thing to do. */}
+          <div className="space-y-1.5" data-commitment-sign>
+            <Label htmlFor="cm-name" className="font-serif text-base font-normal text-accent">Sign by writing your full name</Label>
+            <Input id="cm-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="off" className="font-serif text-xl h-12" />
+          </div>
         </div>
         {needsDeclaration && (
           <div className="space-y-4 lg:border-l lg:border-separator lg:pl-6">
@@ -183,6 +207,18 @@ export function CommitmentPanel({ data, onDone }: { data: MyDeclarations | null;
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button variant="solid" className="h-11 lg:h-10" disabled={!ready || busy} onClick={submit}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Sign and send'}</Button>
         <span className="text-xs text-muted-foreground">The time is recorded with your signature.</span>
+      </div>
+      {/* Step 124: declining, kept, from a quiet link under the form. */}
+      <div className="mt-4 border-t border-separator pt-3">
+        {decision === 'confirmed' ? (
+          <button type="button" onClick={() => answer('declined')} className="min-h-11 text-xs text-muted-foreground underline underline-offset-4 hover:text-accent lg:min-h-0" data-commitment-decline>
+            I cannot commit this semester
+          </button>
+        ) : (
+          <button type="button" onClick={() => answer('confirmed')} className="min-h-11 text-xs text-muted-foreground underline underline-offset-4 hover:text-accent lg:min-h-0" data-commitment-confirm>
+            Back to confirming my commitment
+          </button>
+        )}
       </div>
     </section>
   );

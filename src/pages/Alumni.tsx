@@ -361,6 +361,9 @@ const Alumni = () => {
           /events put between two adjacent sections, and exactly the join
           this container already has with the description above it. The
           page reads 128 in, 128 between every block, and 128 out.
+          (Step 124: Step 121 had doubled every join to 256, and the page
+          asked for far more scrolling than its content needs; the four
+          blocks are back on the site's rhythm.)
           ================================================================= */}
       <div className="container py-section-sm md:py-section">
         {/* Step 120: a city pressed on the globe opens its figures, and
@@ -368,7 +371,7 @@ const Alumni = () => {
         <AlumniGlobe onShowCity={showCity} />
 
         {/* Our Founders. The 2017 founding milestone on /about links straight here. */}
-        <div id="founders" className="mb-section-wide-sm md:mb-section-wide scroll-mt-28">
+        <div id="founders" className="mb-section-sm md:mb-section scroll-mt-28">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Our Founders back in 2017</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-[.7rem] md:gap-5">
             {founders.map((founder) => (
@@ -416,7 +419,7 @@ const Alumni = () => {
 
         {/* Step 121: the whole network, one sign-in away, once on the page:
             after the alumni calls and before the Alumni List. */}
-        <div className="mb-section-wide-sm md:mb-section-wide">
+        <div className="mb-section-sm md:mb-section">
           <AlumniAccessCallout />
         </div>
 

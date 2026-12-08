@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CalendarCheck, ExternalLink, FileSignature, Scale, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CalendarCheck, Check, ExternalLink, FileSignature, Scale, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CommitmentPanel } from '@/components/admin/CommitmentPanel';
-import { SemesterStoryCard } from '@/components/admin/profile/SemesterStoryCard';
-import type { CareerHistory, MyProjects } from '@/lib/profile-api';
+import { workspacePath } from '@/lib/workspace-nav';
 import { DeclarationBody } from '@/components/shared/DeclarationBody';
 import {
   ONE_ASSOCIATION, textOfSignature, type DeclarationSwitches, type MyDeclarations, type SignedDocument,
 } from '@/lib/declarations-api';
 import { BOCCONI_ASSOCIATIONS_URL } from '@/lib/declaration-text';
 import { MEMBERSHIP_RULES } from '@/lib/statute-extracts';
+import { PRESENCE_RECEIPT } from '@/lib/commitment-presence';
 import {
   Bullets, Disclosure, EmptyState, ProfileCard, StatusChip, longDate,
 } from '@/components/admin/profile/profile-ui';
@@ -67,7 +67,8 @@ function ThisSemester({ data, onDone, canSign }: { data: MyDeclarations | null; 
           <div className="space-y-1 text-sm leading-relaxed">
             <p className="text-foreground">
               {confirmed ? 'You confirmed your commitment' : 'You told the Board you cannot commit this semester'}
-              {request.responded_at ? `, on ${longDate(request.responded_at)}` : ''}. A receipt was sent to your email address.
+              {request.responded_at ? `, on ${longDate(request.responded_at)}` : ''}
+              {confirmed && request.presence ? `, ${PRESENCE_RECEIPT[request.presence]}` : ''}. A receipt was sent to your email address.
             </p>
             <p className="text-muted-foreground">
               {confirmed
@@ -141,7 +142,11 @@ function SignedList({ docs }: { docs: SignedDocument[] }) {
             </DialogDescription>
           </DialogHeader>
           {text ? (
-            <DeclarationBody text={text} className="space-y-2 border border-separator p-3 text-sm text-foreground" />
+            <div className="space-y-2 border border-separator p-3 text-sm text-foreground" data-signed-words>
+              <DeclarationBody text={text} className="space-y-2" />
+              {/* Step 124: the sentence ticked is part of the words signed, so it is read back too. */}
+              <p className="flex items-start gap-2 text-foreground"><Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" /><span>{text.agreement}</span></p>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">This version of the text is no longer shown here; ask the Board for it.</p>
           )}
@@ -234,24 +239,24 @@ function StatuteCard() {
   );
 }
 
-export function CommitmentPage({ data, onDone, switches, canSign, history = null, projects = null, firstName = null, canPreview = false }: {
+export function CommitmentPage({ data, onDone, switches, canSign }: {
   data: MyDeclarations | null;
   onDone: () => void;
   switches: DeclarationSwitches | null;
   /** False for the association account, which signs nothing. */
   canSign: boolean;
-  /** Step 123b: the semester's story, told from the member's semesters and reports. */
-  history?: CareerHistory | null;
-  projects?: MyProjects | null;
-  firstName?: string | null;
-  /** The President and the Vice-President preview the story before it opens. */
-  canPreview?: boolean;
 }) {
   const policyActive = !!switches && (switches.declaration_at_offer || switches.declaration_at_commitment);
+  // Step 124: the semester's story moved to My Profile > Membership; a link
+  // that still opens it here (?story=1) is sent on there.
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (params.get('story') === '1') navigate(`${workspacePath('my-role', 'my-membership')}?story=1`, { replace: true });
+  }, [params, navigate]);
   return (
     <div className="space-y-4">
       <ThisSemester data={data} onDone={onDone} canSign={canSign} />
-      <SemesterStoryCard history={history} projects={projects} firstName={firstName} canPreview={canPreview} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-7">
           <SignedList docs={data?.documents ?? []} />

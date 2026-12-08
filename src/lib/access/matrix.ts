@@ -416,29 +416,49 @@ export const SHARED_RESOURCES: Record<ResourceKey, ResourceKey> = {
   'settings-sent-emails': 'ops-auto-emails',
 };
 
-export function resolveLevel(roles: AppRole[], resource: ResourceKey): AccessLevel {
-  const shared = SHARED_RESOURCES[resource];
-  if (shared) return resolveLevel(roles, shared);
-  const parts = COMBINED_RESOURCES[resource];
-  if (parts) return parts.reduce<AccessLevel>((lvl, part) => maxLevel(lvl, resolveLevel(roles, part)), 'none');
+// =====================================================================
+// THE PRESIDENT'S CHANGES (Step 124).
+// ---------------------------------------------------------------------
+// Settings > Role Permissions lets the President and the association
+// account change, for a role, the level of a page (src/lib/access/
+// role-access.ts says which roles and pages, and how). The changes are
+// kept in the database (public.role_access_changes) as the cells that
+// differ from this table, which stays the default: with no change saved,
+// everything below answers exactly as it did.
+//
+// A change replaces what THAT ROLE gives on THAT PAGE, wildcard,
+// carve-out and baseline included, and nothing else: another role the
+// same person holds still gives what it gives. The same rule is applied
+// on the server (supabase/functions/_shared/access.ts) and in the
+// database (public.ws_role_level), so the menu, the functions and the
+// data always agree.
+// =====================================================================
+export type AccessChanges = Partial<Record<string, Partial<Record<ResourceKey, AccessLevel>>>>;
+
+/** What one role gives on one page, with the President's change if there is one. */
+export function roleLevel(raw: AppRole | string, resource: ResourceKey, changes?: AccessChanges | null): AccessLevel {
+  const role = normalizeRole(raw as AppRole);
+  const changed = changes?.[role]?.[resource];
+  if (changed) return changed;
+  const grants = DEFAULT_MATRIX[role];
+  if (!grants) return 'none';
+  // This role contributes nothing at all on a resource it is denied,
+  // wildcard included. Another role the same person holds still can.
+  if (isDeniedForRole(role, resource)) return 'none';
   let level: AccessLevel = 'none';
-  for (const raw of roles) {
-    const role = normalizeRole(raw);
-    const grants = DEFAULT_MATRIX[role];
-    if (!grants) continue;
-    // This role contributes nothing at all on a resource it is denied,
-    // wildcard included. Another role the same person holds still can.
-    if (isDeniedForRole(role, resource)) continue;
-    if (grants['*']) level = maxLevel(level, grants['*']);
-    if (grants[resource]) level = maxLevel(level, grants[resource]);
-  }
-  // Baseline view for any role that has at least one grant somewhere.
-  if (level === 'none' && BASELINE_RESOURCES.includes(resource)) {
-    const hasAnyGrant = roles.some((r) => {
-      const g = DEFAULT_MATRIX[normalizeRole(r)];
-      return g && Object.keys(g).length > 0;
-    });
-    if (hasAnyGrant) return 'view';
-  }
+  if (grants['*']) level = maxLevel(level, grants['*']);
+  if (grants[resource]) level = maxLevel(level, grants[resource]);
+  // Baseline view for a role that has at least one grant somewhere.
+  if (level === 'none' && BASELINE_RESOURCES.includes(resource) && Object.keys(grants).length > 0) return 'view';
+  return level;
+}
+
+export function resolveLevel(roles: AppRole[], resource: ResourceKey, changes?: AccessChanges | null): AccessLevel {
+  const shared = SHARED_RESOURCES[resource];
+  if (shared) return resolveLevel(roles, shared, changes);
+  const parts = COMBINED_RESOURCES[resource];
+  if (parts) return parts.reduce<AccessLevel>((lvl, part) => maxLevel(lvl, resolveLevel(roles, part, changes)), 'none');
+  let level: AccessLevel = 'none';
+  for (const raw of roles) level = maxLevel(level, roleLevel(raw, resource, changes));
   return level;
 }

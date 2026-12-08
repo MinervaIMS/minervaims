@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { allowsWithDefaults } from '../_shared/access.ts';
 import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { readFileField } from '../_shared/form-file.ts';
@@ -188,7 +189,8 @@ Deno.serve(audited('admin-members', async (req, audit) => {
 
     const roleNames: string[] = (userRoles || []).map((r: any) => r.role);
     audit.actor(user, roleNames);
-    const isManager = isAdminEmail || roleNames.some((r) => MANAGER_ROLES.includes(r));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const isManager = isAdminEmail || allowsWithDefaults(roleNames, null, ['people-members'], 'manage', MANAGER_ROLES);
     if (!isManager) {
       return json({ error: 'Access denied - insufficient permissions for member management' }, 403);
     }

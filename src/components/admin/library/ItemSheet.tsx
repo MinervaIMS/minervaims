@@ -1,3 +1,4 @@
+import { CopyMark, useCopied } from '@/components/admin/motion/CopyMark';
 // =====================================================================
 // Everything one item holds, in a panel beside the library.
 // ---------------------------------------------------------------------
@@ -28,7 +29,7 @@ export interface SheetHandlers {
   onPreview: (item: ResourceRow, fileIndex: number) => void;
   onDownloadFile: (file: ResourceSource) => void;
   onDownloadAll: (item: ResourceRow) => void;
-  onCopy: (text: string, what: string) => void;
+  onCopy: (text: string, what: string) => Promise<boolean> | void;
   onEdit: (item: ResourceRow) => void;
   onPin: (item: ResourceRow) => void;
   onDelete: (item: ResourceRow) => void;
@@ -145,9 +146,7 @@ export function ItemSheet({
                             <span className={`text-xs tabular-nums ${over ? 'text-destructive' : 'text-muted-foreground'}`}>
                               {n.toLocaleString('en-GB')} characters{limit ? ` of ${limit.limit.toLocaleString('en-GB')} for ${limit.where}${over ? ': too long' : ''}` : ''}
                             </span>
-                            <Button data-ro variant="ghost" size="sm" className="h-11 lg:h-9" onClick={() => handlers.onCopy(t.value, noun.one)}>
-                              <Copy className="h-4 w-4" />Copy
-                            </Button>
+                            <SheetCopy className="h-11 lg:h-9" size="sm" onCopy={() => handlers.onCopy(t.value, noun.one)} />
                           </div>
                         </div>
                       );
@@ -170,9 +169,7 @@ export function ItemSheet({
                             <a href={l.value} target="_blank" rel="noopener noreferrer" className="break-words text-sm text-accent underline underline-offset-2" title={l.value}>{p.label}</a>
                             {!p.raw && <p className="truncate text-xs text-muted-foreground">{p.label === p.source ? p.domain : `${p.source} · ${p.domain}`}</p>}
                           </div>
-                          <Button data-ro variant="ghost" size="icon" className="h-11 w-11 lg:h-10 lg:w-10" aria-label="Copy the link" title="Copy the link" onClick={() => handlers.onCopy(l.value, 'Link')}>
-                            <Copy className="h-4 w-4" />
-                          </Button>
+                          <SheetCopy className="h-11 w-11 lg:h-10 lg:w-10" size="icon" label="Copy the link" onCopy={() => handlers.onCopy(l.value, 'Link')} />
                           <a href={l.value} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.label} in a new tab`} title="Open"
                             className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground hover:bg-accent/10 hover:text-accent lg:h-10 lg:w-10">
                             <ExternalLink className="h-4 w-4" />
@@ -196,9 +193,7 @@ export function ItemSheet({
                           <a href={c.kind === 'phone' ? `tel:${c.value.replace(/[^\d+]/g, '')}` : `mailto:${c.value}`} className="break-all text-sm text-accent underline underline-offset-2">{c.value}</a>
                           {c.label && <p className="truncate text-xs text-muted-foreground">{c.label}</p>}
                         </div>
-                        <Button data-ro variant="ghost" size="icon" className="h-11 w-11 lg:h-10 lg:w-10" aria-label={`Copy ${c.value}`} title="Copy" onClick={() => handlers.onCopy(c.value, c.kind === 'phone' ? 'Number' : 'Address')}>
-                          <Copy className="h-4 w-4" />
-                        </Button>
+                        <SheetCopy className="h-11 w-11 lg:h-10 lg:w-10" size="icon" label={`Copy ${c.value}`} onCopy={() => handlers.onCopy(c.value, c.kind === 'phone' ? 'Number' : 'Address')} />
                       </li>
                     ))}
                   </ul>
@@ -243,5 +238,21 @@ export function ItemSheet({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** A copy button that answers on itself (Step 124: Copied, the icon turning into a tick). */
+function SheetCopy({ className, size, label, onCopy }: {
+  className: string;
+  size: 'sm' | 'icon';
+  label?: string;
+  onCopy: () => Promise<boolean> | void;
+}) {
+  const [copied, markCopied] = useCopied();
+  return (
+    <Button data-ro variant="ghost" size={size} className={className} aria-label={label} title={label ?? 'Copy'}
+      onClick={() => { void Promise.resolve(onCopy()).then((ok) => { if (ok !== false) markCopied(); }); }}>
+      <CopyMark copied={copied} iconOnly={size === 'icon'} />
+    </Button>
   );
 }

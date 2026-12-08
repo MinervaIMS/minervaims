@@ -20,8 +20,10 @@ export function DeclarationBody({ text, className = '', clauseSpacing = 'space-y
 }) {
   return (
     <div className={className}>
-      <p>{text.intro}</p>
-      <ol className={`list-decimal pl-5 ${clauseSpacing}`}>{text.clauses.map((c) => <li key={c}>{c}</li>)}</ol>
+      {/* Step 124: the commitment is one ticked sentence, with no opening
+          line or clauses of its own, so empty parts draw nothing. */}
+      {text.intro && <p>{text.intro}</p>}
+      {text.clauses.length > 0 && <ol className={`list-decimal pl-5 ${clauseSpacing}`}>{text.clauses.map((c) => <li key={c}>{c}</li>)}</ol>}
       {text.closing && <p>{text.closing}</p>}
       {text.source && (
         <p>

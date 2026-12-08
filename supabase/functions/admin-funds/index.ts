@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
-import { allows } from '../_shared/access.ts';
+import { allows, allowsWithDefaults, roleChange } from '../_shared/access.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 import { estrMonthly, lastCompleteMonth } from '../_shared/ecb.ts';
 
@@ -105,7 +105,10 @@ Deno.serve(audited('admin-funds', async (req, audit) => {
     const isAdminEmail = user.email === 'as.minerva@unibocconi.it';
     // Head of Portfolio Management = head_of_division with division 'portfolio'.
     const isPortfolioHead = roles.some((r) => r.role === 'head_of_division' && r.division === 'portfolio');
-    const canManage = isAdminEmail || isPortfolioHead || roles.some((r) => ALLOWED.includes(r.role));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const canManage = isAdminEmail
+      || (isPortfolioHead && roleChange('head_of_division', 'reports-funds') === null)
+      || allowsWithDefaults(roles.map((r) => r.role), null, ['reports-funds'], 'manage', ALLOWED);
     const canRead = allows(roles.map((r) => r.role), user.email, RESOURCE, 'view');
     if (!canRead) return json({ error: 'Access denied' }, 403);
 

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Gift, RotateCcw, Sparkles } from 'lucide-react';
+import { Gift, RotateCcw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { CopyMark } from '@/components/admin/motion/CopyMark';
 import logoMark from '@/assets/logo-white.svg';
 import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 
@@ -128,8 +129,7 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
             {code}
           </code>
           <Button data-ro type="button" size="sm" variant="outline" className="h-11 shrink-0 lg:h-10" onClick={() => void copy()} aria-label={`Copy the code for ${name}`}>
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? 'Copied' : 'Copy'}
+            <CopyMark copied={copied} />
           </Button>
           {/* Step 120: the opening, again, whenever the member likes. */}
           <Button data-ro data-pack-replay type="button" size="sm" variant="ghost" className="h-11 shrink-0 px-2.5 text-muted-foreground hover:text-accent lg:h-10" onClick={openPack} aria-label={`Open the pack for ${name} again`} title="Open the pack again">
@@ -201,8 +201,7 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
               {phase === 'card' ? (
                 <>
                   <Button data-ro type="button" className="h-11" onClick={() => void copy()} aria-label={`Copy the code for ${name}`}>
-                    {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                    {copied ? 'Copied' : 'Copy code'}
+                    <CopyMark copied={copied} label="Copy code" />
                   </Button>
                   <Button data-ro type="button" variant="outline" className="h-11 border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={close}>Done</Button>
                 </>

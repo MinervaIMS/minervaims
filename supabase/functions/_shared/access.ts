@@ -249,6 +249,82 @@ const COMBINED: Record<string, string[]> = {
   'settings-emails': ['ops-auto-emails', 'settings-sent-emails', 'ops-newsletter'],
 };
 
+// =====================================================================
+// THE PRESIDENT'S CHANGES (Step 124), on the server.
+// ---------------------------------------------------------------------
+// Settings > Role Permissions keeps, in public.role_access_changes, the
+// cells that differ from MATRIX: for a role, a page's new level. The
+// shared wrapper of every function (`audited`, _shared/activity.ts) reads
+// them with the service role before the handler runs, at most every 20
+// seconds per instance, and hands them here; `applicant-preview`, the one
+// function outside the wrapper, does the same itself. A change replaces
+// what THAT ROLE gives on THAT PAGE and nothing else, exactly as in the
+// workspace (src/lib/access/matrix.ts, `roleLevel`) and in the database
+// (public.ws_role_level). With no change saved, every answer below is the
+// one it always was. If the changes cannot be read, the last copy read
+// stands; before any copy, the code's table alone.
+// =====================================================================
+let CHANGES: Record<string, Record<string, Level>> = {};
+let changesReadAt = 0;
+let changesReading: Promise<void> | null = null;
+const CHANGES_TTL_MS = 20_000;
+
+/** Put the changes in place (from rows of public.role_access_changes). */
+export function setAccessChanges(rows: { role: string; resource: string; level: string }[] | null | undefined): void {
+  const next: Record<string, Record<string, Level>> = {};
+  for (const r of rows ?? []) {
+    if (!r || !['none', 'view', 'manage'].includes(r.level)) continue;
+    const role = normalizeRole(r.role);
+    (next[role] ??= {})[r.resource] = r.level as Level;
+  }
+  CHANGES = next;
+  changesReadAt = Date.now();
+}
+
+type ChangesClient = { from: (table: string) => { select: (cols: string) => PromiseLike<{ data: unknown; error: unknown }> } };
+
+/** Read the changes if the copy in hand is older than 20 seconds. Never throws. */
+export async function primeAccessChanges(client: ChangesClient | (() => ChangesClient)): Promise<void> {
+  if (Date.now() - changesReadAt < CHANGES_TTL_MS) return;
+  if (changesReading) return changesReading;
+  changesReading = (async () => {
+    try {
+      const c = typeof client === 'function' ? client() : client;
+      const { data, error } = await c.from('role_access_changes').select('role, resource, level');
+      if (error) throw error;
+      setAccessChanges(data as { role: string; resource: string; level: string }[]);
+    } catch (_e) {
+      // Keep the last copy (or none); try again in a few seconds.
+      changesReadAt = Date.now() - CHANGES_TTL_MS + 5_000;
+    } finally {
+      changesReading = null;
+    }
+  })();
+  return changesReading;
+}
+
+/** The President's change for this role on this page, or null. */
+export function roleChange(role: string, resource: string): Level | null {
+  return CHANGES[normalizeRole(role)]?.[resource] ?? null;
+}
+
+/** What one role gives on one page, with the change if there is one. */
+export function roleLevel(raw: string, resource: string): Level {
+  const role = normalizeRole(raw);
+  const changed = roleChange(role, resource);
+  if (changed) return changed;
+  const grants = MATRIX[role];
+  if (!grants) return 'none';
+  if (DENY[role]?.includes(resource)) return 'none';
+  let level: Level = 'none';
+  const wildcard = grants['*'];
+  if (wildcard && ORDER[wildcard] > ORDER[level]) level = wildcard;
+  const exact = grants[resource];
+  if (exact && ORDER[exact] > ORDER[level]) level = exact;
+  if (level === 'none' && BASELINE.includes(resource) && Object.keys(grants).length > 0) return 'view';
+  return level;
+}
+
 export function resolveLevel(roles: string[], resource: string): Level {
   const parts = COMBINED[resource];
   if (parts) {
@@ -259,23 +335,37 @@ export function resolveLevel(roles: string[], resource: string): Level {
   }
   let level: Level = 'none';
   for (const raw of roles) {
-    const role = normalizeRole(raw);
-    const grants = MATRIX[role];
-    if (!grants) continue;
-    if (DENY[role]?.includes(resource)) continue;
-    const wildcard = grants['*'];
-    if (wildcard && ORDER[wildcard] > ORDER[level]) level = wildcard;
-    const exact = grants[resource];
-    if (exact && ORDER[exact] > ORDER[level]) level = exact;
-  }
-  if (level === 'none' && BASELINE.includes(resource)) {
-    const hasAnyGrant = roles.some((r) => {
-      const g = MATRIX[normalizeRole(r)];
-      return g && Object.keys(g).length > 0;
-    });
-    if (hasAnyGrant) return 'view';
+    const l = roleLevel(raw, resource);
+    if (ORDER[l] > ORDER[level]) level = l;
   }
   return level;
+}
+
+/**
+ * For a function that keeps its own list of roles (a check written before
+ * the matrix, often wider or narrower than it on purpose): a role the
+ * President changed on any of these pages is answered from the change
+ * (its level on the highest of them); every other role, from the list as
+ * it was. With no change saved, exactly the list.
+ */
+export function allowsWithDefaults(
+  roles: string[],
+  email: string | undefined | null,
+  resources: string[],
+  required: Level,
+  defaults: readonly string[],
+): boolean {
+  if (email && email === OWNER_EMAIL) return true;
+  return roles.some((raw) => {
+    const changed = resources.some((r) => roleChange(raw, r) !== null);
+    if (!changed) return defaults.includes(raw);
+    return resources.some((r) => ORDER[roleLevel(raw, r)] >= ORDER[required]);
+  });
+}
+
+/** The roles of a caller that still count on a page: a role the page was hidden from is left out. */
+export function rolesOnPage<T extends string | { role: string }>(roles: T[], resource: string): T[] {
+  return roles.filter((r) => roleChange(typeof r === 'string' ? r : r.role, resource) !== 'none');
 }
 
 /**

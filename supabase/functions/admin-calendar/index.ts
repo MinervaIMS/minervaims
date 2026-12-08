@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { allowsWithDefaults } from '../_shared/access.ts';
 import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
@@ -53,7 +54,8 @@ Deno.serve(audited('admin-calendar', async (req, audit) => {
     const { data: roleRows } = await supabase.from('user_roles').select('role, division').eq('user_id', user.id);
     const roles = (roleRows || []) as { role: string; division: string | null }[];
     audit.actor(user, roles.map((r) => r.role));
-    const canManage = user.email === 'as.minerva@unibocconi.it' || roles.some((r) => MANAGE.includes(r.role));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const canManage = allowsWithDefaults(roles.map((r) => r.role), user.email, ['calendar'], 'manage', MANAGE);
     if (!canManage) return json({ error: 'Access denied' }, 403);
 
     const authorName = (await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle()).data?.full_name || user.email;

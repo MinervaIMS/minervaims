@@ -47,6 +47,7 @@ import { useAccess } from '@/hooks/useAccess';
 import { MoreMenu } from '@/components/admin/kit/MoreMenu';
 import { formShareLink } from '@/lib/short-links';
 import { useToast } from '@/hooks/use-toast';
+import { CopyMark, useCopied } from '@/components/admin/motion/CopyMark';
 import { friendlyError } from '@/lib/errors';
 import { isQuestion, itemsMaxOf, LIMITS } from '@/lib/internal-forms-rules';
 import {
@@ -167,12 +168,13 @@ function FormList({ onOpen }: { onOpen: (id: string, v?: View) => void }) {
     ].filter((g) => g.items.length);
   }, [forms, query]);
 
-  const copyLink = async (f: InternalForm) => {
+  const copyLink = async (f: InternalForm): Promise<boolean> => {
     try {
       // The short link (Step 108): minervaims.org/f/<code>.
       await navigator.clipboard.writeText(formShareLink(f));
       toast({ title: 'Link copied', description: `${formShareLink(f)} · ${linkNote(f)}` });
-    } catch { toast({ title: 'Copy this link', description: formShareLink(f) }); }
+      return true;
+    } catch { toast({ title: 'Copy this link', description: formShareLink(f) }); return false; }
   };
   const duplicate = async (f: InternalForm) => {
     setBusy(`dup:${f.id}`);
@@ -287,11 +289,12 @@ function FormRow({ form: f, canEdit, busy, onOpen, onCopy, onDuplicate, onDelete
   canEdit: boolean;
   busy: string | null;
   onOpen: (v: View) => void;
-  onCopy: () => void;
+  onCopy: () => Promise<boolean>;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const state = effectiveState(f);
+  const [copied, markCopied] = useCopied();
   const n = f.responses ?? 0;
   const questions = f.fields.filter(isQuestion).length;
   const meta = [
@@ -317,7 +320,7 @@ function FormRow({ form: f, canEdit, busy, onOpen, onCopy, onDuplicate, onDelete
       </button>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
         <Button data-ro variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => onOpen('answers')}><BarChart3 className="h-4 w-4" />Answers</Button>
-        {state === 'open' && <Button data-ro variant="ghost" size="sm" className="h-11 lg:h-9" onClick={onCopy}><Link2 className="h-4 w-4" />Copy link</Button>}
+        {state === 'open' && <Button data-ro variant="ghost" size="sm" className="h-11 lg:h-9" onClick={() => { void onCopy().then((ok) => { if (ok) markCopied(); }); }}><CopyMark copied={copied} icon={Link2} label="Copy link" done="Link copied" /></Button>}
         {/* A menu on a computer and a sheet on a phone (Step 98 kit), with
             the same items and Delete last, in red. */}
         {canEdit && (
@@ -418,6 +421,8 @@ function FormEditor({ id, view, onView, onOpen }: {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [reveal, setReveal] = useState<{ id: string; at: number } | null>(null);
   const [ask, setAsk] = useState<null | 'open' | 'close' | 'leave' | 'delete' | 'draft'>(null);
+  // Step 124 (proposal Q): Copy link answers on the button pressed.
+  const [linkCopied, markLinkCopied] = useCopied();
   // Links to the form's pictures, by stored path: from the server, and from each upload.
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -563,6 +568,7 @@ function FormEditor({ id, view, onView, onOpen }: {
     try {
       const link = saved ? formShareLink(saved) : formLink(id);
       await navigator.clipboard.writeText(link);
+      markLinkCopied();
       toast({ title: 'Link copied', description: saved ? `${link} · ${linkNote(saved)}` : link });
     } catch { toast({ title: 'Copy this link', description: saved ? formShareLink(saved) : formLink(id) }); }
   };
@@ -674,7 +680,7 @@ function FormEditor({ id, view, onView, onOpen }: {
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button data-ro variant="ghost" onClick={preview}><Eye className="h-4 w-4" />Preview</Button>
-            {state !== 'draft' && <Button data-ro variant="outline" onClick={copyLink}><Link2 className="h-4 w-4" />Copy link</Button>}
+            {state !== 'draft' && <Button data-ro variant="outline" onClick={copyLink}><CopyMark copied={linkCopied} icon={Link2} label="Copy link" done="Link copied" /></Button>}
             {primary}
             {canEdit && (
               <MoreMenu

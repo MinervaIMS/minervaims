@@ -17,10 +17,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FeePaidMoment } from '@/components/admin/motion/FeePaidMoment';
-import { CalendarClock, Check, CheckCircle2, Copy, Loader2, Sparkles, Wallet } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Loader2, Sparkles, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { CopyMark } from '@/components/admin/motion/CopyMark';
 import { isFeeExempt } from '@/lib/membership-fee';
 import { normalizeRole, type AppRole } from '@/lib/roles';
 import { EmptyState, StatusChip, longDate } from '@/components/admin/profile/profile-ui';
@@ -96,8 +97,7 @@ function Detail({ label, value, copy = false, mono = false }: { label: string; v
       </div>
       {copy && (
         <Button data-ro type="button" size="sm" variant="ghost" className="h-11 shrink-0 text-accent lg:h-9" onClick={() => void doCopy()} aria-label={`Copy the ${label.toLowerCase()}`}>
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          <span className="max-sm:sr-only">{copied ? 'Copied' : 'Copy'}</span>
+          <CopyMark copied={copied} labelClassName="max-sm:sr-only" />
         </Button>
       )}
     </div>

@@ -58,6 +58,7 @@
 // =====================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { primeAccessChanges } from './access.ts';
 import { placeFor, verbFor as registryVerb } from './activity-registry.ts';
 import { activitySentence, isAutomatic } from './activity-sentences.ts';
 
@@ -251,6 +252,15 @@ export function audited(
         state.skip = true;
       },
     };
+    // Step 124: the President's changes to Role Permissions, read before
+    // the handler asks any access question (at most every 20 seconds per
+    // instance; never throws, see _shared/access.ts).
+    if (req.method !== 'OPTIONS') {
+      await primeAccessChanges(() => createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      ));
+    }
     let response: Response;
     try {
       response = await handler(req, audit);

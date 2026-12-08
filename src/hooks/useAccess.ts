@@ -59,7 +59,7 @@ export interface Access {
 }
 
 export function useAccess(): Access {
-  const { user, roles } = useAuth();
+  const { user, roles, accessChanges } = useAuth();
   // Below the desktop breakpoint the workspace runs in its mobile shell,
   // where EVERY subsection is READ-ONLY for everyone, whatever their role
   // (see lib/mobile-policy.ts). On desktop (>= 1024px) this cap never
@@ -105,7 +105,8 @@ export function useAccess(): Access {
         ? (CANDIDATE_RESOURCES[resource] ?? 'none')
         : isFullAccess
           ? 'manage'
-          : resolveLevel(roleValues, resource);
+          // Step 124: with the President's changes for these roles (Role Permissions).
+          : resolveLevel(roleValues, resource, accessChanges);
       // MOBILE READ-ONLY CAP. A cap, never a grant: it only ever lowers
       // 'edit' and 'manage' to 'view', so what a role may OPEN is decided
       // by the matrix above on a phone exactly as it is on a computer.
@@ -143,5 +144,5 @@ export function useAccess(): Access {
       primaryDivision,
       allowedDivisions: allowedDivisions && allowedDivisions.length === 0 ? null : allowedDivisions,
     };
-  }, [user, roles, isDesktop]);
+  }, [user, roles, accessChanges, isDesktop]);
 }

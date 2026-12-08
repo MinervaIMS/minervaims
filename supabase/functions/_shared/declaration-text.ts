@@ -66,13 +66,22 @@ export const ONE_ASSOCIATION: DeclarationText = {
   source: { label: 'Bocconi University, list of student associations', url: BOCCONI_ASSOCIATIONS_URL },
 };
 
-export const COMMITMENT_VERSION = 'semester-commitment-2027-1';
+/** The first wording of the commitment (Step 97), kept for the signatures given on it. */
+export const COMMITMENT_VERSION_1 = 'semester-commitment-2027-1';
 
-/** The commitment, for one semester and one answer. */
-export function commitmentText(semesterLabel: string, decision: 'confirmed' | 'declined'): DeclarationText {
+/**
+ * Step 124: confirming is one sentence, ticked once, as the President
+ * asked. The numbered points of the first wording are not part of it; a
+ * decline keeps its words, and so its version, of Step 97.
+ */
+export const COMMITMENT_VERSION = 'semester-commitment-2027-2';
+export const COMMITMENT_SENTENCE = 'I have read the above and I confirm my commitment for this semester to the activities of Minerva Investment Management Society.';
+
+/** The commitment as the first wording put it, for one semester and one answer. */
+function commitmentTextV1(semesterLabel: string, decision: 'confirmed' | 'declined'): DeclarationText {
   return decision === 'confirmed'
     ? {
-      version: COMMITMENT_VERSION,
+      version: COMMITMENT_VERSION_1,
       title: `Semester commitment, ${semesterLabel}`,
       intro: `I confirm my commitment to Minerva Investment Management Society for ${semesterLabel}.`,
       clauses: [
@@ -83,7 +92,7 @@ export function commitmentText(semesterLabel: string, decision: 'confirmed' | 'd
       agreement: 'I confirm my commitment for this semester.',
     }
     : {
-      version: COMMITMENT_VERSION,
+      version: COMMITMENT_VERSION_1,
       title: `Semester commitment, ${semesterLabel}`,
       intro: `I cannot commit to Minerva Investment Management Society for ${semesterLabel}.`,
       clauses: [
@@ -92,6 +101,20 @@ export function commitmentText(semesterLabel: string, decision: 'confirmed' | 'd
       closing: '',
       agreement: 'I confirm that I cannot commit this semester.',
     };
+}
+
+/** The commitment given now, for one semester and one answer. */
+export function commitmentText(semesterLabel: string, decision: 'confirmed' | 'declined'): DeclarationText {
+  return decision === 'confirmed'
+    ? {
+      version: COMMITMENT_VERSION,
+      title: `Semester commitment, ${semesterLabel}`,
+      intro: '',
+      clauses: [],
+      closing: '',
+      agreement: COMMITMENT_SENTENCE,
+    }
+    : commitmentTextV1(semesterLabel, 'declined');
 }
 
 /** The whole text as one string: what is hashed with each signature. */
@@ -108,7 +131,8 @@ export function plainText(t: DeclarationText): string {
 export function textOfSignature(version: string, semesterLabel: string, decision: 'signed' | 'confirmed' | 'declined'): DeclarationText | null {
   if (version === ONE_ASSOCIATION.version) return ONE_ASSOCIATION;
   if (version === ONE_ASSOCIATION_V1.version) return ONE_ASSOCIATION_V1;
-  if (version === COMMITMENT_VERSION) return commitmentText(semesterLabel, decision === 'declined' ? 'declined' : 'confirmed');
+  if (version === COMMITMENT_VERSION) return commitmentText(semesterLabel, 'confirmed');
+  if (version === COMMITMENT_VERSION_1) return commitmentTextV1(semesterLabel, decision === 'declined' ? 'declined' : 'confirmed');
   return null;
 }
 

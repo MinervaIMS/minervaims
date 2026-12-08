@@ -259,6 +259,31 @@ export function Header() {
     };
   }, [mobileOpen]);
 
+  // Step 124: THE PHONE MENU IS IN THE PAGE ONLY WHILE IT IS SHOWN. It is
+  // a white layer fixed over the whole screen, and it used to stay mounted
+  // while invisible. iOS 26 Safari colours its bars from fixed layers even
+  // when they are invisible, so on the dark pages (the Division Fit test)
+  // the strip behind its tab bar came out white. The layer is now mounted
+  // when the menu opens, fades in on the next frame, and is removed once
+  // its fade out has ended (AGENTS.md, Step 113 rule).
+  const [overlayMounted, setOverlayMounted] = useState(false);
+  const [overlayShown, setOverlayShown] = useState(false);
+  const mobileOpenRef = useRef(mobileOpen);
+  mobileOpenRef.current = mobileOpen;
+  useEffect(() => {
+    if (mobileOpen) {
+      setOverlayMounted(true);
+      let inner = 0;
+      const outer = requestAnimationFrame(() => {
+        inner = requestAnimationFrame(() => { if (mobileOpenRef.current) setOverlayShown(true); });
+      });
+      return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
+    }
+    setOverlayShown(false);
+    const t = window.setTimeout(() => setOverlayMounted(false), NAV_TRANSITION_MS);
+    return () => window.clearTimeout(t);
+  }, [mobileOpen]);
+
   // Step 123: worked out, and its effect run, before the early return below,
   // so the header calls the same hooks on every page.
   const isCardRoute =
@@ -558,18 +583,19 @@ export function Header() {
         </Suspense>
       )}
 
-      {/* Full-screen mobile overlay */}
+      {/* Full-screen mobile overlay: mounted only while shown (Step 124). */}
+      {overlayMounted && (
       <div
         className={[
           "min-[880px]:hidden fixed inset-0 z-[60] bg-white flex flex-col",
-          mobileOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none",
+          overlayShown ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none",
         ].join(" ")}
         style={{
           transition: `opacity ${NAV_TRANSITION_MS}ms ${NAV_EASING}, visibility ${NAV_TRANSITION_MS}ms ${NAV_EASING}`,
           paddingTop: "env(safe-area-inset-top)",
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
-        aria-hidden={!mobileOpen}
+        aria-hidden={!overlayShown}
       >
         {/* Header row inside overlay */}
         <div className="flex items-center justify-between h-[84px] px-6 border-b border-[#E0E0E0] shrink-0">
@@ -669,6 +695,7 @@ export function Header() {
           )}
         </div>
       </div>
+      )}
     </>
   );
 }

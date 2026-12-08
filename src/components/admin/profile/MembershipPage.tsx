@@ -1,22 +1,18 @@
 import { useMemo } from 'react';
 import logoWhite from '@/assets/logo-white.svg';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Award, ChevronRight, Download, ExternalLink, FileText, History, Loader2, ShieldCheck } from 'lucide-react';
+import { Award, Download, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { workspacePath } from '@/lib/workspace-nav';
-import { rosterDivisionLabel, rosterTeamLabel } from '@/lib/rosters';
-import { reportTypeLabel } from '@/lib/report-meta';
 import { verifyPath, type CertificateStatus } from '@/lib/certificate-api';
 import { journeyLine } from '@/lib/membership-welcome';
-import {
-  academicYearOf, semesterOrdinal, type CareerEntry, type CareerHistory, type MyProjects, type ProjectReport,
-} from '@/lib/profile-api';
-import {
-  EmptyState, ProfileCard, ShowMore, StatusChip, longDate, monthYear,
-} from '@/components/admin/profile/profile-ui';
+import type { CareerHistory, MyProjects } from '@/lib/profile-api';
+import { StatusChip, longDate } from '@/components/admin/profile/profile-ui';
 import { MyFeeSection } from '@/components/admin/profile/FeeStatusCard';
 import { MemberBenefits } from '@/components/admin/profile/MemberBenefits';
 import { CertificatePreview } from '@/components/admin/profile/CertificatePreview';
+import { careerSemesters, type SemesterGroup } from '@/components/admin/profile/career-semesters';
+import { CareerJourney } from '@/components/admin/profile/CareerJourney';
+import { SemesterStoryCard } from '@/components/admin/profile/SemesterStoryCard';
 
 // =====================================================================
 // MY PROFILE, MEMBERSHIP (Step 97B).
@@ -27,16 +23,14 @@ import { CertificatePreview } from '@/components/admin/profile/CertificatePrevie
 // since Step 114, what the partner companies offer members (MemberBenefits,
 // drawn only for a current member when there is something to show).
 //
-// THE CAREER IS A TIMELINE, NEWEST FIRST, GROUPED BY ACADEMIC YEAR. A
-// semester is the Society's unit of time (offices, the fee and the
-// commitment all run by semester), and the academic year is how members
-// count them ("my second year"), so the years are the headings and the
-// semesters the points on the line. The current semester leads, marked
-// Now. A semester whose role differs from the one before carries New
-// role, so a promotion or a move between divisions is seen at a glance
-// without the page claiming to know which it was. Nothing is drawn for a
-// semester the rosters do not have: an empty point would assert a
-// semester of leave the record may simply be missing.
+// THE CAREER (Step 124, redrawn from scratch as the President asked): one
+// card, CareerJourney, that holds the whole path and the reports together,
+// as one line from the first semester to now. A run of semesters with the
+// same role is one chapter, with a line of memory ("The day you managed
+// your own team.") and the reports written in it; the first published
+// report is remembered. Nothing is drawn for a semester the rosters do
+// not have: an empty point would assert a semester of leave the record
+// may simply be missing. The chapters come from src/lib/career-journey.ts.
 //
 // It reads the rosters (People, Time Machine) for the signed-in member only,
 // through my_roster_history; the reports through my_report_projects, by
@@ -54,11 +48,12 @@ import { CertificatePreview } from '@/components/admin/profile/CertificatePrevie
 // above the benefits, on a phone), drawn as a small framed certificate with
 // its one action. Step 120: the two share the row evenly, and the card
 // shows the certificate itself, in small (CertificatePreview), beside the
-// role, the semester and Download PDF. The reports are "Your publications", each with its date
-// set in a block, its kind and the member's role, and a count of published
-// and in progress. The career opens with the path of roles, first to
-// latest, before the semesters. The welcome's logo is centred on the
-// card's right edge and as tall as the card allows.
+// role, the semester and Download PDF. The welcome's logo is centred on
+// the card's right edge and as tall as the card allows.
+//
+// Step 124: the semester's story (SemesterStoryCard) moved here from
+// Commitment, under the welcome, and the career and the reports became
+// the one card described above.
 // =====================================================================
 
 const STANDING_NOTE: Record<string, string> = {
@@ -66,31 +61,6 @@ const STANDING_NOTE: Record<string, string> = {
   one_semester_pause: 'Semester of leave',
 };
 
-interface SemesterGroup {
-  semester: string;
-  label: string;
-  roles: CareerEntry[];
-  current: boolean;
-  status?: string;
-}
-
-/** Every semester with its roles, newest first, current one included. */
-export function careerSemesters(history: CareerHistory | null): SemesterGroup[] {
-  if (!history) return [];
-  const map = new Map<string, SemesterGroup>();
-  const add = (e: CareerEntry, current: boolean) => {
-    const g = map.get(e.semester) ?? { semester: e.semester, label: e.label, roles: [], current, status: e.status };
-    if (!g.roles.some((r) => r.role === e.role && r.division === e.division)) g.roles.push(e);
-    map.set(e.semester, g);
-  };
-  if (history.current) add(history.current, true);
-  for (const e of history.entries) add(e, false);
-  return [...map.values()].sort((a, b) => semesterOrdinal(b.semester) - semesterOrdinal(a.semester));
-}
-
-function roleKey(g: SemesterGroup) {
-  return g.roles.map((r) => `${r.role}|${r.division}`).sort().join(';');
-}
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -138,155 +108,13 @@ function WelcomeCard({ firstName, groups, published, loading }: {
   );
 }
 
-/** The roles held, first to latest, each named once where it began. */
-export function rolePath(groups: SemesterGroup[]): { label: string; since: string }[] {
-  const steps: { label: string; since: string }[] = [];
-  for (const g of [...groups].reverse()) {
-    const label = g.roles.map((r) => r.role).join(' and ');
-    if (!label) continue;
-    if (steps[steps.length - 1]?.label !== label) steps.push({ label, since: g.label });
-  }
-  return steps;
-}
-
-function RolePath({ groups }: { groups: SemesterGroup[] }) {
-  const steps = rolePath(groups);
-  if (steps.length < 2) return null;
-  return (
-    <div className="mb-5 rounded-lg bg-muted/40 px-3 py-3" data-role-path>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Your path, first to latest</p>
-      <ol className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-        {steps.map((st, i) => {
-          const latest = i === steps.length - 1;
-          return (
-            <li key={`${st.label}|${st.since}`} className="flex items-center gap-1.5">
-              {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-              <span
-                className={`rounded-full border px-2.5 py-1 text-xs leading-tight ${latest ? 'border-accent bg-accent text-accent-foreground' : 'border-separator bg-background text-foreground/85'}`}
-                title={`From ${st.since}`}
-              >
-                {st.label}<span className="sr-only">, from {st.since}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-function Timeline({ groups }: { groups: SemesterGroup[] }) {
-  // Academic years, newest first, each with its semesters, newest first.
-  const years = useMemo(() => {
-    const out: { year: string; semesters: SemesterGroup[] }[] = [];
-    for (const g of groups) {
-      const year = academicYearOf(g.semester);
-      const last = out[out.length - 1];
-      if (last && last.year === year) last.semesters.push(g);
-      else out.push({ year, semesters: [g] });
-    }
-    return out;
-  }, [groups]);
-  const oldest = groups[groups.length - 1]?.semester;
-
-  return (
-    <ol className="space-y-5" aria-label="Your semesters, newest first">
-      {years.map(({ year, semesters }) => (
-        <li key={year}>
-          <h3 className="mb-2 font-body text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Academic year {year}
-          </h3>
-          <ol className="ml-1.5 border-l border-separator">
-            {semesters.map((g) => {
-              const index = groups.indexOf(g);
-              const before = groups[index + 1];
-              const changed = !!before && roleKey(before) !== roleKey(g);
-              const joined = g.semester === oldest;
-              return (
-                <li key={g.semester} className="relative pb-4 pl-5 last:pb-0" aria-current={g.current ? 'step' : undefined} data-semester-current={g.current ? '' : undefined}>
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -left-[5px] top-[7px] h-2.5 w-2.5 rounded-full border-2 ${g.current ? 'border-accent bg-accent ring-4 ring-accent/15' : 'border-accent bg-background'}`}
-                  />
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className={`text-sm ${g.current ? 'font-semibold text-accent' : 'font-semibold text-foreground'}`}>{g.label}</span>
-                    {g.current && <StatusChip tone="accent">Now</StatusChip>}
-                    {g.current && g.status && STANDING_NOTE[g.status] && <StatusChip tone="neutral">{STANDING_NOTE[g.status]}</StatusChip>}
-                    {joined && !g.current && <StatusChip tone="neutral">Joined</StatusChip>}
-                    {changed && <StatusChip tone="neutral">New role</StatusChip>}
-                  </div>
-                  <ul className={`mt-1 space-y-1 ${g.current ? 'rounded-lg border border-accent/20 bg-accent/[0.04] px-3 py-2' : ''}`}>
-                    {g.roles.map((r) => {
-                      const team = rosterTeamLabel(r.team);
-                      return (
-                        <li key={`${r.role}|${r.division}`}>
-                          <span className="font-serif text-lg italic leading-snug text-foreground">{r.role}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {rosterDivisionLabel(r.division)}{team ? ` · ${team}` : ''}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              );
-            })}
-          </ol>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** The report's date as a block: the month over the year. */
-function DateBlock({ iso }: { iso: string | null }) {
-  const d = iso ? new Date(iso) : null;
-  const ok = !!d && !Number.isNaN(d.getTime());
-  return (
-    <span className="flex w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-accent/[0.06] py-1.5 text-accent" aria-hidden="true">
-      {ok ? (
-        <>
-          <span className="text-[10px] font-semibold uppercase tracking-wider">{d!.toLocaleDateString('en-GB', { month: 'short' })}</span>
-          <span className="font-serif text-base leading-none tabular-nums">{d!.getFullYear()}</span>
-        </>
-      ) : <FileText className="my-1 h-4 w-4" />}
-    </span>
-  );
-}
-
-function ProjectRow({ r }: { r: ProjectReport }) {
-  const kind = reportTypeLabel(r.report_type);
-  const meta = [r.date ? monthYear(r.date) : null, r.role ? `as ${r.role}` : null].filter(Boolean).join(', ');
-  return (
-    <li className="relative flex items-start gap-3 py-3 first:pt-0 last:pb-0 max-lg:min-h-11">
-      <DateBlock iso={r.date} />
-      <div className="min-w-0 flex-1">
-        {/* On a phone the whole row opens the report, so the title is not
-            the only small place to tap. */}
-        {r.slug ? (
-          <a href={`/archive/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-serif text-[17px] leading-snug text-foreground underline-offset-2 hover:text-accent hover:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']">
-            {r.title}<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ) : (
-          <span className="font-serif text-[17px] leading-snug text-foreground">{r.title}</span>
-        )}
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {kind && <StatusChip tone="neutral">{kind}</StatusChip>}
-          {r.status === 'draft' && <StatusChip tone="waiting">In progress</StatusChip>}
-          {r.status === 'blocked' && <StatusChip tone="neutral">Not published</StatusChip>}
-          {meta && <span className="text-xs text-muted-foreground">{meta}</span>}
-        </div>
-      </div>
-      {r.slug && <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-    </li>
-  );
-}
-
 export function MembershipPage({
-  history, historyError, projects, projectsError, certificate, onCertificate, issuing, canUpload, canSeeRosters, firstName = null,
+  history, historyError, projects, projectsError, certificate, onCertificate, issuing, canSeeRosters, firstName = null, canPreview = false,
 }: {
   /** Step 115: the member's first name, for the welcome. */
   firstName?: string | null;
+  /** Step 124: the President and the Vice-President preview the semester's story before it opens. */
+  canPreview?: boolean;
   history: CareerHistory | null;
   historyError: boolean;
   projects: MyProjects | null;
@@ -295,7 +123,7 @@ export function MembershipPage({
   onCertificate: () => void;
   issuing: boolean;
   /** The reader can open Upload report (from the Report Archive). */
-  canUpload: boolean;
+  canUpload?: boolean;
   /** The reader can open People, Time Machine. */
   canSeeRosters: boolean;
 }) {
@@ -303,84 +131,6 @@ export function MembershipPage({
   const reports = projects?.reports ?? [];
   const published = reports.filter((r) => r.status === 'published').length;
   const loadingHistory = !history && !historyError;
-  const loadingProjects = !projects && !projectsError;
-
-  // --- career --------------------------------------------------------------
-  const career = (
-    <ProfileCard title="Career inside Minerva" headingId="ms-career">
-      {loadingHistory ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Reading your semesters</div>
-      ) : historyError ? (
-        <EmptyState icon={<History className="h-5 w-5" />} title="Your semesters could not be read just now">
-          Try again in a moment. If it keeps happening, the Admin can check that the Time Machine is in place.
-        </EmptyState>
-      ) : groups.length === 0 ? (
-        <EmptyState icon={<History className="h-5 w-5" />} title={history?.linked ? 'Your first semester is on its way' : 'Your semesters appear here'}>
-          {history?.linked
-            ? 'Each semester you serve is recorded in the Time Machine, and listed here with your role.'
-            : 'Once your record is linked to the Time Machine, every semester you have served is listed here with your role, from the first.'}
-        </EmptyState>
-      ) : (
-        <>
-          <RolePath groups={groups} />
-          <Timeline groups={groups} />
-          <p className="mt-5 border-t border-separator pt-3 text-xs leading-relaxed text-muted-foreground">
-            From the Time Machine: past semesters as recorded, this semester from the register. If a semester is missing or wrong, the
-            President or the Vice President can correct it{canSeeRosters ? <> in <Link to={workspacePath('people', 'people-rosters')} className="text-accent underline underline-offset-2">People, Time Machine</Link></> : null}.
-          </p>
-        </>
-      )}
-    </ProfileCard>
-  );
-
-  // --- projects ------------------------------------------------------------
-  const inProgress = reports.filter((r) => r.status !== 'published').length;
-  const projectsCard = (
-    <ProfileCard
-      title="Your publications"
-      headingId="ms-projects"
-      action={reports.length > 0 ? (
-        <span className="text-xs text-muted-foreground tabular-nums" data-publication-count>
-          {published} published{inProgress ? `, ${inProgress} in progress` : ''}
-        </span>
-      ) : undefined}
-    >
-      {loadingProjects ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Reading your reports</div>
-      ) : projectsError ? (
-        <EmptyState icon={<FileText className="h-5 w-5" />} title="Your reports could not be read just now">
-          Try again in a moment.
-        </EmptyState>
-      ) : reports.length === 0 ? (
-        <EmptyState
-          icon={<FileText className="h-5 w-5" />}
-          title="No publication names you yet"
-          action={(
-            <a href="/archive" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-accent underline underline-offset-2 max-lg:min-h-11">
-              Browse the research archive<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
-        >
-          A report you write is listed here once its authors include you, as on its cover.
-          {canUpload ? <> Authors are set when a report is uploaded, with <Link to={workspacePath('reports', 'reports-upload')} className="text-accent underline underline-offset-2">Upload report</Link> on the Report Archive.</> : ' Your Head of Division sets them when the report is uploaded.'}
-        </EmptyState>
-      ) : (
-        <>
-          <ShowMore
-            items={reports}
-            initial={5}
-            noun="reports"
-            className="divide-y divide-separator"
-            render={(r) => <ProjectRow key={r.id} r={r} />}
-          />
-          <p className="mt-4 border-t border-separator pt-3 text-xs leading-relaxed text-muted-foreground">
-            Each published report opens on its own page in the research archive, with its PDF. A report shows here when its
-            authors name you, as the report page links them.
-          </p>
-        </>
-      )}
-    </ProfileCard>
-  );
 
   // --- certificate -----------------------------------------------------------
   // For a member who can have one, and for a former member among the
@@ -453,6 +203,8 @@ export function MembershipPage({
     <div className="space-y-4">
       {/* Step 115: the welcome, with the three numbers. */}
       <WelcomeCard firstName={firstName} groups={groups} published={published} loading={loadingHistory} />
+      {/* Step 124: the semester's story, here since Step 124 (on Commitment before). */}
+      <SemesterStoryCard history={history} projects={projects} firstName={firstName} canPreview={canPreview} />
       <div className="flex flex-col gap-4 xl:flex-row xl:items-stretch" data-fee-certificate-row>
         <div className="min-w-0 empty:hidden xl:flex-1 xl:basis-0"><MyFeeSection /></div>
         {/* Step 106: where your membership fee stands (the fee emails and the
@@ -463,10 +215,15 @@ export function MembershipPage({
       </div>
       {/* Step 114: the partner companies' codes, for members only. */}
       <MemberBenefits />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 lg:col-span-7">{career}</div>
-        <div className="min-w-0 lg:col-span-5">{projectsCard}</div>
-      </div>
+      {/* Step 124: the career and the reports, one card, one line from the first semester to now. */}
+      <CareerJourney
+        history={history}
+        historyError={historyError}
+        projects={projects}
+        projectsError={projectsError}
+        canSeeRosters={canSeeRosters}
+        groups={groups}
+      />
     </div>
   );
 }

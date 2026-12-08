@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
-import { allows, rolesOf } from '../_shared/access.ts';
+import { allows, allowsWithDefaults, rolesOf } from '../_shared/access.ts';
 import { LEGACY_KEYS_TO_DISCONNECT, TRANSACTIONAL_TEMPLATES } from '../_shared/transactional-emails.ts';
 import { SEND_WINDOW_LABELS, type SendWindow } from '../_shared/email-send-window.ts';
 import { normalizeEmailLinks } from '../_shared/email-links.ts';
@@ -70,7 +70,8 @@ Deno.serve(audited('admin-auto-emails', async (req, audit) => {
     const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
     const roles = rolesOf(roleRows);
     audit.actor(user, roles);
-    const canManage = user.email === 'as.minerva@unibocconi.it' || roles.some((r: string) => MANAGE.includes(r));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const canManage = allowsWithDefaults(roles, user.email, ['ops-auto-emails'], 'manage', MANAGE);
     const canRead = canManage || allows(roles, user.email, RESOURCE, 'view');
     if (!canRead) return json({ error: 'Access denied' }, 403);
 

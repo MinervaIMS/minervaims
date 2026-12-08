@@ -463,6 +463,27 @@
       "when": 1796661604719,
       "tag": "0065_step123b_semester_story_email",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796724657930,
+      "tag": "0066_step124_role_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796724798848,
+      "tag": "0067_step124_commitment_status_story",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796724839913,
+      "tag": "0068_step124_copy_corrections",
+      "breakpoints": true
     }
   ]
 }

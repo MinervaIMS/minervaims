@@ -2,7 +2,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
-import { allows, rolesOf } from '../_shared/access.ts';
+import { allows, allowsWithDefaults, rolesOf } from '../_shared/access.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 
 // =====================================================================
@@ -91,7 +91,8 @@ Deno.serve(audited('admin-treasury', async (req, audit) => {
     audit.actor(user, roles);
     const isOwner = user.email === 'as.minerva@unibocconi.it';
     const canRead = allows(roles, user.email, RESOURCE, 'view');
-    const canManage = isOwner || roles.some((r: string) => MANAGE.includes(r));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const canManage = isOwner || allowsWithDefaults(roles, null, ['ops-treasury'], 'manage', MANAGE);
     // Treasury holds financial data: it is never open to any signed-in user.
     // Reading requires a role on READ; recording requires one on MANAGE.
     if (!canRead) return json({ error: 'Access denied' }, 403);

@@ -760,7 +760,7 @@ export default function AlumniGlobe({ onShowCity }: { onShowCity?: (cityKey: str
     // four blocks stacked inside one section on /people/alumni, and it
     // owns the join into "Our Founders" because a block inside a section
     // has only its own margin to give. See the note in Alumni.tsx.
-    <div className="mb-section-wide-sm md:mb-section-wide">
+    <div className="mb-section-sm md:mb-section">
       <div className="relative w-full" style={{ height: "clamp(360px, 46vw, 560px)" }}>
         <canvas ref={canvasRef} className="block h-full w-full" aria-label="A globe of the cities where our alumni work. Press a city to see its figures." role="img" />
         {/* Desktop/tablet: overlay top-right (zoom only) */}

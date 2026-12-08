@@ -269,8 +269,11 @@ export default function ResourceManager({
     else if (own.length > 1) downloadZip([item], item.title, item.id);
   };
 
-  const copy = async (text: string, what: string) => {
-    toast(await copyText(text) ? { title: `${what} copied` } : { title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' });
+  // Step 124: says whether it worked, so the button pressed can answer (Copied).
+  const copy = async (text: string, what: string): Promise<boolean> => {
+    const ok = await copyText(text);
+    toast(ok ? { title: `${what} copied` } : { title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' });
+    return ok;
   };
 
   const quick: QuickHandlers = { onDownload: downloadItem, onCopy: copy };

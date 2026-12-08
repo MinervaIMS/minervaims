@@ -192,7 +192,11 @@ test('motions: the four, transform and opacity only, off under reduced motion, n
   // The hook sits above the page's early returns (React's rules of hooks).
   assert.ok(ws.indexOf('useGlideMarker(submenuList') < ws.indexOf('if (user && !rolesLoaded && !isCandidate) return <PageLoader />;'));
   const marker = read('src/components/admin/motion/useGlideMarker.ts');
-  assert.match(marker, /glidingUntil/, 'a resize during the glide does not cut it short');
+  // Step 124: the band is drawn in the page's own item (always on it) and
+  // the glide is played from the item left, so a wrong measurement can only
+  // move where the glide starts.
+  assert.match(marker, /band\.animate\(/);
+  assert.match(ws, /\{isActive && glide && \(\s*<span aria-hidden="true" className="ws-glide" data-ws-glide data-motion>/);
 
   const search = read('src/components/admin/WorkspaceSearch.tsx');
   assert.match(search, /growFrom\(panelRef\.current, triggerRef\.current\?\.getBoundingClientRect\(\) \?\? null, 280\)/);

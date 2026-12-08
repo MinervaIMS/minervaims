@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MemberCard, MemberWelcome } from '@/components/admin/motion/MemberCard';
+import { prefersLessMotion } from '@/lib/motion';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +51,10 @@ import { DeclarationBody } from '@/components/shared/DeclarationBody';
 // they really did should be able to look.
 // =====================================================================
 
+// Step 124 (proposal I): the moment survives the page being drawn again just
+// after the acceptance (Applicant Preview draws a new page for the new stage).
+let PENDING_WELCOME: { signedAs: string | null; at: number } | null = null;
+
 export default function CandidateOffer() {
   const { session } = useAuth();
   const { toast } = useToast();
@@ -73,10 +79,23 @@ export default function CandidateOffer() {
   useEffect(() => { declarationRequired().then(setDeclarationAsked).catch(() => setDeclarationAsked(false)); }, []);
   const declarationReady = !declarationAsked || (typedNameOk(declName) && declAgreed);
 
+  // Step 124 (proposal I): the member's card, presented once the acceptance is recorded.
+  const [welcome, setWelcome] = useState<{ signedAs: string | null } | null>(() =>
+    (PENDING_WELCOME && Date.now() - PENDING_WELCOME.at < 4000 ? { signedAs: PENDING_WELCOME.signedAs } : null));
+  const [signedAs, setSignedAs] = useState<string | null>(() => PENDING_WELCOME?.signedAs ?? null);
+  const slot = useRef<HTMLDivElement>(null);
   const doAccept = async () => {
     setBusy(true);
     try {
-      await acceptOffer(session, declarationAsked ? { typed_name: declName.trim(), agreed: declAgreed } : undefined);
+      const typed = (declarationAsked ? declName : signature).trim() || null;
+      // Marked before the answer, for a page drawn again while it is given;
+      // shown only once the offer reads as accepted (`joined` below).
+      if (!prefersLessMotion()) PENDING_WELCOME = { signedAs: typed, at: Date.now() };
+      try {
+        await acceptOffer(session, declarationAsked ? { typed_name: declName.trim(), agreed: declAgreed } : undefined);
+      } catch (err) { PENDING_WELCOME = null; throw err; }
+      setSignedAs(typed);
+      if (PENDING_WELCOME) setWelcome({ signedAs: typed });
       setSignOpen(false);
       setSignature('');
       setDeclName(''); setDeclAgreed(false);
@@ -134,6 +153,12 @@ export default function CandidateOffer() {
   const roleText = app.offer_role
     ? composeRoleLabel(app.offer_role as AppRole, app.offer_division ?? null)
     : null;
+  const face = {
+    name: `${app.first_name} ${app.surname}`.trim(),
+    role: roleText,
+    since: app.semester_label,
+    signedAs,
+  };
   const deadlineText = app.offer_deadline
     ? new Date(app.offer_deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
@@ -285,6 +310,15 @@ export default function CandidateOffer() {
                   </AlertDialog>
                 </div>
               </>
+            )}
+
+            {joined && (
+              <div ref={slot} className="mt-5 w-full max-w-[19rem]" style={{ visibility: welcome ? 'hidden' : undefined }} data-member-card-slot>
+                <MemberCard face={face} tilt />
+              </div>
+            )}
+            {joined && welcome && (
+              <MemberWelcome face={{ ...face, signedAs: welcome.signedAs }} slot={slot} onDone={() => { PENDING_WELCOME = null; setWelcome(null); }} />
             )}
 
             {joined && (

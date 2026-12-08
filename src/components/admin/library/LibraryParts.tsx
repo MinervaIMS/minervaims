@@ -1,3 +1,4 @@
+import { CopyMark, useCopied } from '@/components/admin/motion/CopyMark';
 // =====================================================================
 // The pieces every file library is drawn from: the type tile, the
 // grid card, the list row and the toolbar.
@@ -100,7 +101,7 @@ export function Thumb({ url, id, className = '', fallback }: { url: string | nul
 
 export interface QuickHandlers {
   onDownload: (item: ResourceRow) => void;
-  onCopy: (text: string, what: string) => void;
+  onCopy: (text: string, what: string) => Promise<boolean> | void;
 }
 
 /**
@@ -133,19 +134,15 @@ export function QuickAction({ item, busy, handlers, compact = false }: { item: R
   }
   if (text) {
     return (
-      <button type="button" data-ro className={base} aria-label={`Copy the text of ${item.title}`} title="Copy the text"
-        onClick={(e) => { e.stopPropagation(); handlers.onCopy(text.value, 'Text'); }}>
-        <Copy aria-hidden className="h-4 w-4" />{!compact && 'Copy'}
-      </button>
+      <QuickCopy className={base} label={`Copy the text of ${item.title}`} title="Copy the text" compact={compact}
+        onCopy={() => handlers.onCopy(text.value, 'Text')} />
     );
   }
   if (contact) {
     const what = contact.kind === 'email' ? 'Address' : 'Number';
     return (
-      <button type="button" data-ro className={base} aria-label={`Copy ${contact.value}`} title={`Copy ${contact.value}`}
-        onClick={(e) => { e.stopPropagation(); handlers.onCopy(contact.value, what); }}>
-        <Copy aria-hidden className="h-4 w-4" />{!compact && 'Copy'}
-      </button>
+      <QuickCopy className={base} label={`Copy ${contact.value}`} title={`Copy ${contact.value}`} compact={compact}
+        onCopy={() => handlers.onCopy(contact.value, what)} />
     );
   }
   return null;
@@ -364,3 +361,20 @@ export function Chip({ active, onClick, children, count }: { active: boolean; on
 }
 
 export type FilterCounts = Partial<Record<LibraryFilter | 'all', number>>;
+
+/** A copy quick action that answers on itself (Step 124: Copied, the icon turning into a tick). */
+function QuickCopy({ className, label, title, compact, onCopy }: {
+  className: string;
+  label: string;
+  title: string;
+  compact?: boolean;
+  onCopy: () => Promise<boolean> | void;
+}) {
+  const [copied, markCopied] = useCopied();
+  return (
+    <button type="button" data-ro className={className} aria-label={label} title={title}
+      onClick={(e) => { e.stopPropagation(); void Promise.resolve(onCopy()).then((ok) => { if (ok !== false) markCopied(); }); }}>
+      <CopyMark copied={copied} iconOnly={compact} />
+    </button>
+  );
+}

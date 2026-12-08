@@ -50,13 +50,21 @@ const STORED_ROLES = [
 ];
 
 // The database's lists as they stand: the latest migration that writes
-// public.ws_view_roles (Step 120 added the Alumni role to People, Alumni).
+// them (Step 120 added the Alumni role to People, Alumni). Since Step 124
+// they are public.ws_view_roles_default, and public.ws_view_roles applies
+// the President's changes to them (scripts/step124.test.mjs); the lists
+// themselves are still the matrix's, which is what this test holds.
 const VIEW_ROLES_SQL = (() => {
   const dir = join(ROOT, 'supabase', 'migrations');
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
-  const latest = files.filter((f) => /CREATE OR REPLACE FUNCTION public\.ws_view_roles\(/.test(readFileSync(join(dir, f), 'utf8'))).pop();
+  const writes = (text) => /CREATE OR REPLACE FUNCTION public\.ws_view_roles(_default)?\(p_resource text\)\s*RETURNS text\[\]\s*LANGUAGE sql\s*IMMUTABLE/.test(text);
+  const latest = files.filter((f) => writes(readFileSync(join(dir, f), 'utf8'))).pop();
   const text = readFileSync(join(dir, latest), 'utf8');
-  return text.slice(text.lastIndexOf('CREATE OR REPLACE FUNCTION public.ws_view_roles('));
+  const at = Math.max(text.lastIndexOf('CREATE OR REPLACE FUNCTION public.ws_view_roles_default('), text.lastIndexOf('CREATE OR REPLACE FUNCTION public.ws_view_roles('));
+  const from = text.includes('CREATE OR REPLACE FUNCTION public.ws_view_roles_default(')
+    ? text.lastIndexOf('CREATE OR REPLACE FUNCTION public.ws_view_roles_default(')
+    : at;
+  return text.slice(from, text.indexOf('$$;', from));
 })();
 
 /** The pages the database knows, each with the stored roles it lets read. */

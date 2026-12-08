@@ -59,16 +59,18 @@ const eur = (n: number) => `€${n.toLocaleString(undefined, { minimumFractionDi
 const NO_FILTERS: TreasuryFilters = { flow: [], source: [], semester: [], kind: [], receipt: [] };
 
 export default function Treasury() {
-  const { session, user, roles } = useAuth();
+  const { session } = useAuth();
   const { canManage } = useAccess();
-  // Only these roles may export the register.
-  const canExport = user?.email === 'as.minerva@unibocconi.it' ||
-    (roles || []).some((r) => ['admin', 'president', 'vice_president', 'head_of_operations'].includes(r.role as string));
   // Reading the register is not permission to add to it. The Heads of Asset
   // Management and of Division hold `ops-treasury` at 'view': they read every
   // figure and every semester, and the server refuses an entry from them, so
   // the button that would be refused is not drawn in the first place.
   const canRecord = canManage('ops-treasury');
+  // Exporting the register goes with recording in it (Step 124): the same
+  // four accounts by default (the association account, the President, the
+  // Vice President and the Head of Operations), and whoever the President
+  // gives Treasury in full in Role Permissions.
+  const canExport = canRecord;
   const { toast } = useToast();
   const [entries, setEntries] = useState<TreasuryEntry[]>([]);
   const [loading, setLoading] = useState(true);

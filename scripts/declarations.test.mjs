@@ -56,6 +56,8 @@ test('a change of wording comes with a new version', () => {
     'one-association-2027-2': 'b2377e4f24ab17446d4f51e3e622ee10d005c56eff572548b56ad23cfa652b21',
     'semester-commitment-2027-1/confirmed': '5601d1a79ae4b75d499405acb7b0deb9f393f8521ac3322ad13c6d772757ba1f',
     'semester-commitment-2027-1/declined': 'a2347d67726acdfb029354b2ddfa06ed831da52307981aabdad788aa88242f49',
+    // Step 124: confirming is one sentence, ticked once (declining keeps the first words).
+    'semester-commitment-2027-2/confirmed': '35e61eb14d1264140a4a915bdac6065b929a783caa64d681f4ff2737a027c286',
   };
   const one = text.ONE_ASSOCIATION;
   assert.equal(sha(text.plainText(one)), pinned[one.version], `${one.version}: the wording changed, so give it a new version`);
@@ -66,7 +68,13 @@ test('a change of wording comes with a new version', () => {
   for (const d of ['confirmed', 'declined']) {
     const t = text.commitmentText('Spring 2027', d);
     assert.equal(sha(text.plainText(t)), pinned[`${t.version}/${d}`], `${t.version} (${d}): the wording changed, so give it a new version`);
+    // The first wording is kept, word for word, for the answers given on it.
+    const first = text.textOfSignature(text.COMMITMENT_VERSION_1, 'Spring 2027', d);
+    assert.equal(first.version, text.COMMITMENT_VERSION_1);
+    assert.equal(sha(text.plainText(first)), pinned[`${first.version}/${d}`], `${first.version} (${d}): an earlier wording must never change`);
   }
+  assert.equal(text.commitmentText('Spring 2027', 'confirmed').version, 'semester-commitment-2027-2');
+  assert.deepEqual(text.textOfSignature(text.COMMITMENT_VERSION, 'Spring 2027', 'confirmed'), text.commitmentText('Spring 2027', 'confirmed'));
 });
 
 test('the declaration rests on the Board, not on the Statute, and the commitment cites the Statute', () => {
@@ -77,7 +85,12 @@ test('the declaration rests on the Board, not on the Statute, and the commitment
   assert.match(scope, /as its list of student associations stands at the time/);
   assert.equal(text.ONE_ASSOCIATION.source?.url, 'https://www.unibocconi.it/it/studenti-iscritti/campus-life/attivita-studentesche/elenco-delle-associazioni');
   assert.ok(text.plainText(text.ONE_ASSOCIATION).includes(text.BOCCONI_ASSOCIATIONS_URL), 'the list is part of what is signed');
-  assert.match(text.commitmentText('Fall 2027', 'confirmed').clauses.join(' '), /Article 8/);
+  // The first wording of the commitment cited Article 8; since Step 124
+  // confirming is the one sentence the President asked for.
+  assert.match(text.textOfSignature(text.COMMITMENT_VERSION_1, 'Fall 2027', 'confirmed').clauses.join(' '), /Article 8/);
+  const now = text.commitmentText('Fall 2027', 'confirmed');
+  assert.deepEqual(now.clauses, []);
+  assert.equal(now.agreement, 'I have read the above and I confirm my commitment for this semester to the activities of Minerva Investment Management Society.');
   assert.match(text.commitmentText('Fall 2027', 'declined').clauses.join(' '), /Article 9/);
 });
 

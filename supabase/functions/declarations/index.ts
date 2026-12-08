@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { declarationRequired, esc, announceSigned, recordSignature, romeLong, typedNameOk } from '../_shared/declarations.ts';
+import { PRESENCE, PRESENCE_LABEL, PRESENCE_RECEIPT, type Presence } from '../_shared/commitment-presence.ts';
 
 // =====================================================================
 // declarations: the one-association declaration and the semester
@@ -75,7 +76,12 @@ Deno.serve(audited('declarations', async (req, audit) => {
       // The newest open campaign that asks this member.
       let campaign: any = null; let request: any = null;
       if (member) {
-        const { data: reqs } = await supabase.from('commitment_requests').select('id, campaign_id, status, responded_at').eq('member_id', member.id);
+        // Step 124: with the status given with a commitment; a database
+        // without the column answers as before.
+        const withPresence = await supabase.from('commitment_requests').select('id, campaign_id, status, responded_at, presence').eq('member_id', member.id);
+        const reqs = withPresence.error
+          ? (await supabase.from('commitment_requests').select('id, campaign_id, status, responded_at').eq('member_id', member.id)).data
+          : withPresence.data;
         if (reqs?.length) {
           const { data: camps } = await supabase.from('commitment_campaigns').select('id, semester_label, launched_at, closed_at').in('id', reqs.map((r: any) => r.campaign_id)).is('closed_at', null).order('launched_at', { ascending: false });
           campaign = camps?.[0] ?? null;
@@ -89,7 +95,7 @@ Deno.serve(audited('declarations', async (req, audit) => {
       return json({
         required,
         campaign: campaign ? { semester_label: campaign.semester_label, launched_at: campaign.launched_at } : null,
-        request: request ? { status: request.status, responded_at: request.responded_at } : null,
+        request: request ? { status: request.status, responded_at: request.responded_at, presence: request.presence ?? null } : null,
         declarationSigned,
         documents: docs || [],
       });
@@ -99,7 +105,16 @@ Deno.serve(audited('declarations', async (req, audit) => {
       const decision = body.decision === 'declined' ? 'declined' : body.decision === 'confirmed' ? 'confirmed' : null;
       if (!decision) return json({ error: 'Choose whether you confirm or decline.' }, 400);
       if (!typedNameOk(body.typed_name) || body.agreed !== true) return json({ error: 'Sign by typing your full name and ticking the box.' }, 400);
-      const { data: member } = await supabase.from('members').select('id, first_name, surname, email, division').eq('user_id', user.id).maybeSingle();
+      // Step 124: with a commitment, where the member is this semester:
+      // active, on one-semester leave or on exchange (the three statuses of
+      // People > Members). Recorded on the request and set as the member's
+      // status, never over alumni or expelled. A client of before Step 124
+      // sends none, and nothing is set.
+      const presence = decision === 'confirmed' && typeof body.status === 'string' && (PRESENCE as readonly string[]).includes(body.status) ? body.status as Presence : null;
+      if (decision === 'confirmed' && body.status !== undefined && body.status !== null && !presence) {
+        return json({ error: 'Choose active, on one-semester leave or on exchange.' }, 400);
+      }
+      const { data: member } = await supabase.from('members').select('id, first_name, surname, email, division, membership_status').eq('user_id', user.id).maybeSingle();
       if (!member) return json({ error: 'Only members confirm the semester commitment.' }, 403);
       audit.subject(`${member.first_name} ${member.surname}`, member.id);
       const { data: reqs } = await supabase.from('commitment_requests').select('id, campaign_id, status').eq('member_id', member.id).eq('status', 'pending');
@@ -136,12 +151,21 @@ Deno.serve(audited('declarations', async (req, audit) => {
         if (d.row) await announceSigned(supabase, d.row);
       }
       await supabase.from('commitment_requests').update({ status: decision, responded_at: new Date().toISOString() }).eq('id', request.id).eq('status', 'pending');
+      if (presence) {
+        // Written apart from the answer, so the answer is recorded even
+        // where the Step 124 column is not there yet.
+        await supabase.from('commitment_requests').update({ presence }).eq('id', request.id);
+        if ((PRESENCE as readonly string[]).includes(member.membership_status) && member.membership_status !== presence) {
+          await supabase.from('members').update({ membership_status: presence }).eq('id', member.id).in('membership_status', [...PRESENCE]);
+        }
+        audit.note({ status: PRESENCE_LABEL[presence] });
+      }
       try {
         await supabase.rpc('enqueue_app_email', {
           p_key: 'commitment_recorded', p_to: person.personEmail,
           p_vars: {
             first_name: esc(member.first_name), semester_label: esc(campaign.semester_label),
-            decision_label: decision === 'confirmed' ? 'you confirm your commitment' : 'you cannot commit this semester',
+            decision_label: decision === 'confirmed' ? `you confirm your commitment${presence ? `, ${PRESENCE_RECEIPT[presence]}` : ''}` : 'you cannot commit this semester',
             signer_name: esc(String(body.typed_name).trim()), signed_at: romeLong(new Date()),
           },
         });
@@ -218,9 +242,16 @@ Deno.serve(audited('declarations', async (req, audit) => {
       const { data: campaigns } = await supabase.from('commitment_campaigns').select('*').order('launched_at', { ascending: false });
       const label = typeof body.semester_label === 'string' && body.semester_label ? body.semester_label : campaigns?.[0]?.semester_label;
       const campaign = (campaigns || []).find((c: any) => c.semester_label === label) || null;
-      const { data: requests } = campaign
-        ? await supabase.from('commitment_requests').select('member_id, user_id, first_name, division, status, responded_at, request_sent_at, reminder_sent_at').eq('campaign_id', campaign.id)
-        : { data: [] };
+      // Step 124: with where each member is this semester; a database
+      // without the column answers as before.
+      const cols = 'member_id, user_id, first_name, division, status, responded_at, request_sent_at, reminder_sent_at';
+      let requests: any[] | null = [];
+      if (campaign) {
+        const withPresence = await supabase.from('commitment_requests').select(`${cols}, presence`).eq('campaign_id', campaign.id);
+        requests = withPresence.error
+          ? (await supabase.from('commitment_requests').select(cols).eq('campaign_id', campaign.id)).data
+          : withPresence.data;
+      }
       return json({ campaigns: (campaigns || []).map((c: any) => ({ semester_label: c.semester_label, launched_at: c.launched_at, launch_kind: c.launch_kind })), campaign, requests: requests || [] });
     }
 

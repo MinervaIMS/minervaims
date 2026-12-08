@@ -13,7 +13,8 @@ import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { useMyDeclarations } from '@/components/admin/CommitmentPanel';
 import { PROFILE_PAGE_LABEL, type ProfilePage } from '@/components/admin/profile/ProfileIdentity';
 import { PersonalInformation } from '@/components/admin/profile/PersonalInformation';
-import { MembershipPage, careerSemesters } from '@/components/admin/profile/MembershipPage';
+import { MembershipPage } from '@/components/admin/profile/MembershipPage';
+import { careerSemesters } from '@/components/admin/profile/career-semesters';
 import { CommitmentPage } from '@/components/admin/profile/CommitmentPage';
 import { ApplicantProfile } from '@/components/admin/profile/ApplicantProfile';
 
@@ -216,6 +217,7 @@ export default function MyProfile({ page }: { page?: string | null }) {
           canUpload={canView('reports-upload')}
           canSeeRosters={canView('people-rosters')}
           firstName={member?.first_name?.trim() || null}
+          canPreview={primaryRole === 'president' || primaryRole === 'vice_president'}
         />
       )}
       {current === 'my-commitment' && (
@@ -224,10 +226,6 @@ export default function MyProfile({ page }: { page?: string | null }) {
           onDone={reloadDeclarations}
           switches={switches}
           canSign={!!member}
-          history={history}
-          projects={projects}
-          firstName={member?.first_name?.trim() || null}
-          canPreview={primaryRole === 'president' || primaryRole === 'vice_president'}
         />
       )}
 

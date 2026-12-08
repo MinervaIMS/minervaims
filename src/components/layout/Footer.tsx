@@ -8,6 +8,7 @@ import footerLogo from '@/assets/footer-logo.svg';
 import linkedinIcon from '@/assets/linkedin-black.svg';
 import instagramIcon from '@/assets/instagram-black.svg';
 import { useToast } from '@/hooks/use-toast';
+import { CheckCircle2 } from 'lucide-react';
 
 // =====================================================================
 // WHAT IS NAVIGATION AND WHAT IS SMALL PRINT.
@@ -140,6 +141,11 @@ function LinkColumn({
 export function Footer() {
   const { toast } = useToast();
   const [email, setEmail] = useState('');
+  // Step 124 (proposal S): a sign-up is confirmed where the reader is
+  // looking, under the field, with the Sent moment (the Step 124 block of
+  // src/index.css). Counted so a second sign-up plays it again; cleared
+  // when the reader types another address.
+  const [subscribed, setSubscribed] = useState(0);
 
   const emailSchema = z.string().trim().email().max(255);
 
@@ -154,16 +160,14 @@ export function Footer() {
       .from('newsletter_subscribers')
       .insert({ email: parsed.data, consent: true, source: 'footer' });
 
-    if (error) {
-      if (error.code === '23505') {
-        toast({ title: "You're already subscribed." });
-      } else {
-        toast({ title: 'Subscription failed. Please try again later.', variant: 'destructive' });
-        return;
-      }
-    } else {
-      toast({ title: 'Thank you for subscribing.' });
+    // A repeated address is taken without an error (newsletter_signup_guard),
+    // and the reply is the same whatever the address: the form never tells a
+    // stranger who subscribed.
+    if (error && error.code !== '23505') {
+      toast({ title: 'Subscription failed. Please try again later.', variant: 'destructive' });
+      return;
     }
+    setSubscribed((n) => n + 1);
     setEmail('');
   };
 
@@ -205,7 +209,7 @@ export function Footer() {
                   required
                   placeholder="Enter your email here"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); if (subscribed) setSubscribed(0); }}
                   className="flex-1 min-w-0 bg-background text-foreground px-3 py-2 font-body text-body border-0 focus:outline-none focus:ring-2 focus:ring-background/40 placeholder:text-foreground/60 rounded-none"
                 />
                 <button
@@ -215,6 +219,12 @@ export function Footer() {
                   Sign Up
                 </button>
               </div>
+              {subscribed > 0 && (
+                <p key={subscribed} className="sent-in mt-4 flex items-center gap-2 font-body text-body text-background" role="status" data-newsletter-sent>
+                  <span className="sent-stamp"><CheckCircle2 className="h-5 w-5" aria-hidden /></span>
+                  <span className="sent-line">Thank you for subscribing.</span>
+                </p>
+              )}
               <p className="font-body text-small text-background/80 leading-snug mt-4">
                 {"\u00a0"}* By signing up you agree to receive updates from us. You can unsubscribe at any time.
               </p>

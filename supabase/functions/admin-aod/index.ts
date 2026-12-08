@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { allowsWithDefaults } from '../_shared/access.ts';
 import { audited } from '../_shared/activity.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 
@@ -35,7 +36,8 @@ Deno.serve(audited('admin-aod', async (req, audit) => {
     const roles = (roleRows || []) as { role: string; division: string | null }[];
     audit.actor(user, roles.map((r) => r.role));
     const isAdminEmail = user.email === 'as.minerva@unibocconi.it';
-    const isSenior = isAdminEmail || roles.some((r) => SENIOR.includes(r.role));
+    // Step 124: today's list, unless the President changed this role's page (Role Permissions).
+    const isSenior = isAdminEmail || allowsWithDefaults(roles.map((r) => r.role), null, ['events-on-display'], 'manage', SENIOR);
     const isStaff = isSenior || roles.some((r) => !['member', 'pending', 'candidate'].includes(r.role));
     if (!isStaff) return json({ error: 'Access denied' }, 403);
 

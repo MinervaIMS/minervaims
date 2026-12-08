@@ -376,10 +376,11 @@ export default function InternalFormPage() {
 
         {/* Sent: say so first. */}
         {sent && (
-          <div className="mb-6 border border-emerald-300 bg-emerald-50 px-4 py-4 text-emerald-950" role="status">
-            <p className="flex items-center gap-2 font-medium"><CheckCircle2 className="h-5 w-5" aria-hidden />{sent.changed ? 'Your changes have been saved.' : 'Your answers have been sent.'}</p>
+          <div className="sent-in mb-6 border border-emerald-300 bg-emerald-50 px-4 py-4 text-emerald-950" role="status" data-form-sent>
+            {/* Step 124 (proposal S): the note rises, its tick is pressed in, the receipt line follows. */}
+            <p className="flex items-center gap-2 font-medium"><span className="sent-stamp"><CheckCircle2 className="h-5 w-5" aria-hidden /></span>{sent.changed ? 'Your changes have been saved.' : 'Your answers have been sent.'}</p>
             {form.confirmation_message && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{form.confirmation_message}</p>}
-            <p className="mt-2 text-sm">{sent.emailed ? `A receipt with your answers is on its way to ${sent.to}.` : 'Your answers are saved.'}</p>
+            <p className="sent-line mt-2 text-sm">{sent.emailed ? `A receipt with your answers is on its way to ${sent.to}.` : 'Your answers are saved.'}</p>
             {guest && <p className="mt-1 text-sm">Keep the receipt: its link is the way back to your answers.</p>}
           </div>
         )}

@@ -8,7 +8,9 @@ import WorkspaceSearch, { type SearchTarget } from '@/components/admin/Workspace
 import logoWhite from '@/assets/logo-white.svg';
 import { applicantBar, isBarItemActive, isProtectedPage, memberBar, type BarItem } from '@/lib/mobile-bar';
 import { isMenuItemActive, menuItems } from '@/lib/workspace-nav';
-import { useGlideTab } from '@/components/admin/motion/useGlideTab';
+import { useChipGlide } from '@/components/admin/motion/useChipGlide';
+import { prefersLessMotion } from '@/lib/motion';
+import { MOBILE_CHIP_LOOK } from '@/lib/mobile-chips';
 import { helpPageKey } from '@/lib/workspace-guide-keys';
 import TourHost from '@/components/admin/help/TourHost';
 import { MarqueeName, WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
@@ -161,20 +163,46 @@ export default function MobileWorkspaceShell({
   // The current page's chip is scrolled into view: a chip row that opens
   // on its first chips can hide the page being read past the edge.
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
-  // Step 122: the accent chip glides to the page chosen.
+  // Step 124: one marker, a fine line or a soft capsule (src/lib/mobile-chips.ts),
+  // glides to the page chosen; the words stand on their own, with no boxes.
   const chipRow = useRef<HTMLDivElement>(null);
+  const chipMarker = useRef<HTMLSpanElement>(null);
   const activeChipKey = activeSection
     ? menuItems(activeSection).find((si) => isMenuItemActive(activeSection, si, activeSubKey))?.key ?? null
     : null;
-  const chipPill = useGlideTab(chipRow, activeChipKey, activeSectionKey);
+  useChipGlide(chipRow, chipMarker, MOBILE_CHIP_LOOK, activeChipKey, activeSectionKey);
   // Only the chip row scrolls (Step 122): scrollIntoView walks every
   // scrollable box around the chip, the page and, inside the Applicant
   // Preview's device, the device's own screen, which slid the page aside.
+  // Step 124: within a section the row slides there with the marker,
+  // still only through its own scrollLeft, and stops the moment the reader
+  // touches it; another section's pages, or reduced motion, are placed at once.
+  const chipRowSection = useRef<string | null>(null);
   useEffect(() => {
     const chip = activeChipRef.current;
     const row = chip?.closest('nav');
-    if (!chip || !row) return;
-    row.scrollLeft = Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2);
+    if (!chip || !row) return undefined;
+    const sameSection = chipRowSection.current === activeSectionKey;
+    chipRowSection.current = activeSectionKey;
+    if (!sameSection || prefersLessMotion()) {
+      row.scrollLeft = Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2);
+      return undefined;
+    }
+    const from = row.scrollLeft;
+    const to = Math.min(row.scrollWidth - row.clientWidth, Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2));
+    if (Math.abs(to - from) < 1) return undefined;
+    let frame = 0;
+    const start = performance.now();
+    const step = (t: number) => {
+      const u = Math.min(1, (t - start) / 420);
+      row.scrollLeft = from + (to - from) * (1 - Math.pow(1 - u, 3));
+      frame = u < 1 ? requestAnimationFrame(step) : 0;
+    };
+    const halt = () => { if (frame) cancelAnimationFrame(frame); frame = 0; };
+    frame = requestAnimationFrame(step);
+    row.addEventListener('pointerdown', halt, { passive: true });
+    row.addEventListener('wheel', halt, { passive: true });
+    return () => { halt(); row.removeEventListener('pointerdown', halt); row.removeEventListener('wheel', halt); };
   }, [activeSectionKey, activeSubKey]);
 
   // Notifications sit above the bottom bar rather than over it (Step 106):
@@ -271,9 +299,19 @@ export default function MobileWorkspaceShell({
       {/* Subsection bar: horizontally scrollable chips for the open section. */}
       {activeSection && menuItems(activeSection).length > 0 && (
         <nav data-tour="subnav" className="ws-subnav border-b border-separator overflow-x-auto" aria-label={`${activeSection.label} pages`}>
-          <div ref={chipRow} className="relative flex gap-2 px-3 py-1.5 w-max">
-            {/* Step 122: one accent chip that slides to the page chosen. */}
-            {chipPill && <span aria-hidden="true" className="bg-accent border border-accent" style={chipPill} data-glide-pill />}
+          <div ref={chipRow} className="relative flex w-max gap-0.5 px-1.5" data-chip-look={MOBILE_CHIP_LOOK}>
+            {/* Step 124: the marker, drawn from parts that are only moved and stretched. */}
+            <span ref={chipMarker} aria-hidden="true" className="ws-chip-marker" style={{ visibility: 'hidden' }} data-motion>
+              {MOBILE_CHIP_LOOK === 'line' ? (
+                <span className="ws-chip-marker__bar" data-chip-part="bar" />
+              ) : (
+                <>
+                  <span className="ws-chip-marker__cap ws-chip-marker__cap--l" data-chip-part="l" />
+                  <span className="ws-chip-marker__mid" data-chip-part="m" />
+                  <span className="ws-chip-marker__cap ws-chip-marker__cap--r" data-chip-part="r" />
+                </>
+              )}
+            </span>
             {menuItems(activeSection).map((si) => {
               // Step 116: a page opened from a button marks its parent's chip.
               const isActive = isMenuItemActive(activeSection, si, activeSubKey);
@@ -286,13 +324,11 @@ export default function MobileWorkspaceShell({
                   aria-current={isActive ? 'page' : undefined}
                   data-glide-tab={si.key}
                   onClick={() => go(activeSection.key, si)}
-                  className={`relative z-[1] inline-flex items-center gap-1.5 whitespace-nowrap px-3 h-11 border font-body text-sm transition-colors duration-300 ${
-                    isActive
-                      ? `text-accent-foreground border-accent ${chipPill ? '' : 'bg-accent'}`
-                      : `text-accent border-accent/40 ${chipPill ? '' : 'bg-background'}`
+                  className={`ws-chip relative z-[1] inline-flex items-center whitespace-nowrap px-3 h-11 font-body text-sm ${
+                    isActive ? 'text-accent' : MOBILE_CHIP_LOOK === 'capsule' ? 'text-accent/65' : 'text-muted-foreground'
                   }`}
                 >
-                  {si.label}
+                  <span data-chip-label>{si.label}</span>
                 </button>
               );
             })}

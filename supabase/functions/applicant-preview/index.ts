@@ -13,7 +13,7 @@
 // WRITTEN; the answer is the emails, as data, for the page to draw.
 // =====================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-import { allows, rolesOf } from '../_shared/access.ts';
+import { allows, primeAccessChanges, rolesOf } from '../_shared/access.ts';
 import { emailText } from '../_shared/email-text.ts';
 import {
   APPLICANT_EMAIL_KEYS, fillTemplate, sampleCallCalendarBlock, sampleVars,
@@ -43,6 +43,9 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(authHeader.split(' ')[1]);
     if (authError || !user) return json({ error: 'Invalid token' }, 401);
     const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+    // Step 124: the one function outside the shared wrapper reads the
+    // President's changes itself (Candidates Screening is fixed today).
+    await primeAccessChanges(supabase);
     if (!allows(rolesOf(roleRows), user.email, 'applications-screening', 'view')) {
       return json({ error: 'Applicant Preview is open to the roles that can open Candidates Screening.' }, 403);
     }

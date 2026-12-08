@@ -142,7 +142,7 @@ export interface StoryFigure { value: number; label: string }
 
 export type StoryScene =
   | { kind: 'open'; label: string; thanks: string }
-  | { kind: 'role'; kicker: string; roles: string[]; before: string | null }
+  | { kind: 'role'; kicker: string; roles: string[]; thanks: string }
   | { kind: 'events'; kicker: string; headline: string; cards: StoryCard[]; own: boolean }
   | { kind: 'reports'; kicker: string; headline: string; items: StoryItem[]; more: number }
   | { kind: 'division'; kicker: string; figures: StoryFigure[] }
@@ -156,25 +156,53 @@ const dayMonth = (date: string) => new Intl.DateTimeFormat('en-GB', { day: 'nume
 /** The thank-you that opens the story. */
 export const storyThanks = (firstName: string | null) => (firstName ? `Thanks ${firstName} for your contributions.` : 'Thanks for your contributions.');
 
+/**
+ * The thank-you for the role held (Step 124): the story names the role of
+ * the semester, never the one before it, and thanks the member for what
+ * that role gave the Society, in the words the President chose for each.
+ * The most senior role of the semester speaks for it.
+ */
+export function roleThanks(roles: StoryRole[]): string {
+  const has = (re: RegExp) => roles.some((r) => re.test(r.role));
+  if (has(/^President\b/)) return 'Thank you for setting our direction and the path ahead.';
+  if (has(/^Vice President\b/)) return 'Thank you for coordinating the Society and contributing to its growth.';
+  if (has(/^(Co-)?Head of Asset Management\b/)) return 'Thank you for guiding our funds and the people who manage them.';
+  if (has(/^(Co-)?Head of Media/)) return 'Thank you for shaping how the Society is seen and heard.';
+  if (has(/^(Co-)?Head of Operations\b/)) return 'Thank you for keeping the Society running, event after event.';
+  const head = roles.find((r) => /^(Co-)?Head of /.test(r.role));
+  if (head) {
+    const area = head.division && !NOT_RESEARCH.has(head.division) ? rosterDivisionLabel(head.division) : head.role.replace(/^(Co-)?Head of /, '');
+    return `Thank you for coordinating our work in ${area}.`;
+  }
+  if (has(/^Portfolio Manager\b/)) return 'Thank you for managing your fund with care and conviction.';
+  if (has(/Team Leader$/)) return 'Thank you for leading your team, report after report.';
+  if (has(/Senior Analyst$/)) return 'Thank you for guiding the analysts working beside you.';
+  if (roles.some((r) => r.division === 'media' || /^Media/.test(r.role))) return 'Thank you for developing the social media coverage of our activities.';
+  if (roles.some((r) => r.division === 'operations' || /^Operations/.test(r.role))) return 'Thank you for making our events possible.';
+  if (roles.some((r) => r.division === 'portfolio' || /^Portfolio Management/.test(r.role))) return 'Thank you for helping manage our funds, one decision at a time.';
+  if (has(/Analyst$/)) return 'Thank you for the research you brought to the Society.';
+  if (has(/Advisor$/)) return 'Thank you for the experience and the advice you shared with us.';
+  return 'Thank you for being part of Minerva this semester.';
+}
+
 export function storyScenes(input: {
   label: string;
   firstName: string | null;
   roles: StoryRole[];
-  previousRoles: StoryRole[] | null;
   /** The events the member attended that semester (their tickets). */
   attended: StoryCard[];
   /** The member's published reports dated in the semester. */
   mine: { title: string; role: string | null }[];
   stats: SemesterStats | null;
 }): StoryScene[] {
-  const { label, firstName, roles, previousRoles, attended, mine, stats } = input;
+  const { label, firstName, roles, attended, mine, stats } = input;
   const scope = storyScopes(roles);
   const scenes: StoryScene[] = [{ kind: 'open', label, thanks: storyThanks(firstName) }];
 
+  // Step 124: the role of the semester alone, with its thank-you.
   const roleNames = [...new Set(roles.map((r) => r.role))];
   if (roleNames.length) {
-    const before = previousRoles ? [...new Set(previousRoles.map((r) => r.role))].join(' and ') : '';
-    scenes.push({ kind: 'role', kicker: 'This semester you were', roles: roleNames, before: before && before !== roleNames.join(' and ') ? before : null });
+    scenes.push({ kind: 'role', kicker: 'This semester you were', roles: roleNames, thanks: roleThanks(roles) });
   }
 
   // The events.
