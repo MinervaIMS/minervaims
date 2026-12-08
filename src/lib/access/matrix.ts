@@ -155,6 +155,9 @@ export type SpecialRule =
   // Candidate screening: may view candidates and add notes, but may NOT
   // change a candidate's status.
   | 'candidates_notes_only'
+  // Step 125: Earlier Rounds is imported and its applications deleted by
+  // these roles (and the association account) alone.
+  | 'archive_keepers'
   // Treasury: the register is READABLE in full, but no entry can be added.
   // The two research Heads consult the association's position; recording a
   // movement belongs to the Board and to Operations.
@@ -236,6 +239,12 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     resource: 'applications-screening',
     roles: ['head_of_asset_management', 'head_of_division', 'head_of_media', 'head_of_operations'],
     label: "Sees candidates from every division, regardless of the applicant's division preference.",
+  },
+  {
+    rule: 'archive_keepers',
+    resource: 'applications-screening',
+    roles: ['president', 'vice_president'],
+    label: 'Earlier Rounds (Step 125): imports the earlier rounds, removes a document attached by mistake and deletes an earlier application (a request for deletion, or the end of its four years), with the association account. Every other role that reads Candidates Screening reads the earlier rounds and their documents, and changes nothing.',
   },
   {
     rule: 'candidates_notes_only',
@@ -410,6 +419,12 @@ export const SHARED_RESOURCES: Record<ResourceKey, ResourceKey> = {
   // Candidates Screening, at the same level. It reads nobody's data and
   // saves nothing, so it grants nothing Screening does not.
   'applications-preview': 'applications-screening',
+  // Step 125: Earlier Rounds, the rounds before the website's form, read
+  // by every role that reads Candidates Screening, at the same level. It
+  // grants nothing Screening does not: importing and deleting are the
+  // President's, the Vice President's and the association account's
+  // (archive_keepers below), on the server as well as in the interface.
+  'applications-archive': 'applications-screening',
   // Step 110: Settings, Sent Emails is the register of what Automatic
   // Emails sent, split onto a page of its own: it opens for the roles that
   // open Automatic Emails, at the same level, and grants nothing more.

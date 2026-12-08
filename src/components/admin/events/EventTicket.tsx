@@ -8,7 +8,7 @@ import { formatDay, formatTime, romeYmd } from '@/lib/event-time';
 import { eventTypeLabel } from '@/lib/events-api';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
 import {
-  DECK_LIFT, DECK_LIFT_SCALE, DECK_PIVOT, DECK_REST, DECK_REST_STEP, DECK_SHOWN, TICKET_KIND_LABELS, deckLayout, platformOf, ticketKind, ticketQrUrl,
+  DECK_LIFT, DECK_LIFT_SCALE, DECK_PIVOT, DECK_REST_STEP, DECK_SHOWN, TICKET_KIND_LABELS, deckLayout, platformOf, ticketKind, ticketQrUrl,
   type MyTicket, type TicketKind,
 } from '@/lib/tickets';
 
@@ -434,7 +434,7 @@ export function TicketDeck({ tickets, label, arriving = null, onArrived }: {
   }, []);
   const cardW = Math.round(Math.min(176, Math.max(132, width * 0.42)));
   const cardH = Math.round(cardW * 1.5);
-  const { angles, top, height } = deckLayout(n, width, cardW, cardH);
+  const { angles, rest, top, height } = deckLayout(n, width, cardW, cardH);
 
   // N: the arriving ticket plays once the deck has stayed well in view for
   // a moment (not while the page is scrolled past it).
@@ -535,9 +535,11 @@ export function TicketDeck({ tickets, label, arriving = null, onArrived }: {
         const angle = angles[n - 1 - i] ?? 0;
         const up = open && lifted === t.id;
         // The card turns in place; only its paper is drawn out of the hand.
+        // At rest the deck is already a little fanned (Step 125), so it
+        // shows its tickets, and opening widens the same fan.
         const transform = open
           ? `translateX(-50%) rotate(${angle}deg)`
-          : `translateX(-50%) translateY(${i * DECK_REST_STEP}px) rotate(${DECK_REST[i] ?? 0}deg)`;
+          : `translateX(-50%) translateY(${i * DECK_REST_STEP}px) rotate(${rest[n - 1 - i] ?? 0}deg)`;
         return (
           <button
             key={t.id}
@@ -562,7 +564,7 @@ export function TicketDeck({ tickets, label, arriving = null, onArrived }: {
             }}
           >
             <span
-              className="ticket-deck__lift ticket-shadow block h-full w-full"
+              className="ticket-deck__lift ticket-deck__shadow block h-full w-full"
               data-motion
               data-lifted={up ? '' : undefined}
               style={{ transform: up ? `translateY(-${DECK_LIFT}px) scale(${DECK_LIFT_SCALE})` : 'translateY(0) scale(1)', transformOrigin: pivot }}

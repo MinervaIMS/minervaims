@@ -582,6 +582,142 @@ export type Database = {
           },
         ]
       }
+      application_archive: {
+        Row: {
+          accepted_in: string | null
+          bocconi_id: string | null
+          communication: string | null
+          details: NonNullable<Json>
+          email: string | null
+          full_name: string
+          id: string
+          import_key: string
+          imported_at: string
+          imported_by: string | null
+          keep_until: string
+          linkedin_url: string | null
+          notes: NonNullable<Json>
+          operations_interest: boolean | null
+          outcome: string | null
+          outcome_source: string | null
+          preferences: string[]
+          programme: string | null
+          referred_by: string | null
+          round_key: string
+          round_label: string
+          source: string
+          stage: string | null
+          study_year: string | null
+          submitted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_in?: string | null
+          bocconi_id?: string | null
+          communication?: string | null
+          details?: NonNullable<Json>
+          email?: string | null
+          full_name: string
+          id?: string
+          import_key: string
+          imported_at?: string
+          imported_by?: string | null
+          keep_until: string
+          linkedin_url?: string | null
+          notes?: NonNullable<Json>
+          operations_interest?: boolean | null
+          outcome?: string | null
+          outcome_source?: string | null
+          preferences?: string[]
+          programme?: string | null
+          referred_by?: string | null
+          round_key: string
+          round_label: string
+          source?: string
+          stage?: string | null
+          study_year?: string | null
+          submitted_at?: string | null
+        }
+        Update: {
+          accepted_in?: string | null
+          bocconi_id?: string | null
+          communication?: string | null
+          details?: NonNullable<Json>
+          email?: string | null
+          full_name?: string
+          id?: string
+          import_key?: string
+          imported_at?: string
+          imported_by?: string | null
+          keep_until?: string
+          linkedin_url?: string | null
+          notes?: NonNullable<Json>
+          operations_interest?: boolean | null
+          outcome?: string | null
+          outcome_source?: string | null
+          preferences?: string[]
+          programme?: string | null
+          referred_by?: string | null
+          round_key?: string
+          round_label?: string
+          source?: string
+          stage?: string | null
+          study_year?: string | null
+          submitted_at?: string | null
+        }
+        Relationships: []
+      }
+      application_archive_files: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          archive_id: string
+          content_type: string
+          file_key: string
+          file_name: string
+          id: string
+          kind: string
+          sha256: string | null
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          archive_id: string
+          content_type: string
+          file_key: string
+          file_name: string
+          id?: string
+          kind: string
+          sha256?: string | null
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          archive_id?: string
+          content_type?: string
+          file_key?: string
+          file_name?: string
+          id?: string
+          kind?: string
+          sha256?: string | null
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_archive_files_archive_id_fkey"
+            columns: ["archive_id"]
+            isOneToOne: false
+            referencedRelation: "application_archive"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_email_map: {
         Row: {
           description: string | null

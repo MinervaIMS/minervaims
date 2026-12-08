@@ -26,6 +26,7 @@ import {
 import { collectionOf, type MyTicket, type MyTicketsData } from '@/lib/tickets';
 import { semesterOf } from '@/lib/semester';
 import { AwaitingTicket, EventTicket, TicketDeck } from './EventTicket';
+import { DeckRail } from './DeckRail';
 import { AttendanceStatus } from './attendance-status';
 import { formatClosing, interestOpen } from '@/lib/company-visits-api';
 
@@ -383,23 +384,22 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
               )}
 
               {bySemester.length > 0 ? (
-                <>
-                  <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
-                    {bySemester.map((g) => (
-                      <div key={g.label}>
-                        <h3 className="text-center text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
-                        <TicketDeck
-                          tickets={g.list} label={g.label}
-                          arriving={arriving && g.list.some((t) => t.id === arriving) ? arriving : null}
-                          onArrived={() => { if (arriving) TORN.add(arriving); setArriving(null); }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-center text-[13px] text-muted-foreground">
-                    {finePointer ? 'Point at a deck to fan it out.' : 'Tap a deck to fan it out, and a ticket to lift it.'}
-                  </p>
-                </>
+                // Step 125: one row, newest first; the earlier semesters follow to the right.
+                <DeckRail
+                  count={bySemester.length}
+                  hint={finePointer ? 'Point at a deck to fan it out.' : 'Tap a deck to fan it out, and a ticket to lift it.'}
+                >
+                  {bySemester.map((g) => (
+                    <div key={g.label} role="listitem" className="shrink-0 basis-[74%] snap-start sm:basis-[22rem] lg:basis-[27rem]" data-deck-col>
+                      <h3 className="text-center text-[12px] uppercase tracking-wider text-muted-foreground">{g.label}</h3>
+                      <TicketDeck
+                        tickets={g.list} label={g.label}
+                        arriving={arriving && g.list.some((t) => t.id === arriving) ? arriving : null}
+                        onArrived={() => { if (arriving) TORN.add(arriving); setArriving(null); }}
+                      />
+                    </div>
+                  ))}
+                </DeckRail>
               ) : (
                 <EmptyState icon={<Award className="h-5 w-5" />} title="Your first ticket is waiting">
                   Register for an event and attend it: its ticket stays here for good, with every one that follows.

@@ -35,6 +35,8 @@ export const PLACE: Record<string, Place> = {
   'admin-alumni': { section: 'People', subsection: 'Alumni' },
   'admin-aod': { section: 'Events', subsection: 'Association On Display' },
   'admin-applications': { section: 'Recruiting', subsection: 'Candidates Screening' },
+  // Step 125: the rounds before the website's form, under Candidates Screening.
+  'application-archive': { section: 'Recruiting', subsection: 'Earlier Rounds' },
   // Step 110: Automatic Emails moved to Settings.
   'admin-auto-emails': { section: 'Settings', subsection: 'Automatic Emails' },
   'admin-calendar': { section: 'General', subsection: 'Calendar' },
@@ -138,6 +140,11 @@ export const MUTATES: Record<string, string> = {
   'admin-applications:convert-to-member': 'status_change',
   // Opening a candidate's CV or written answer: a sensitive read.
   'admin-applications:sign-url': 'download',
+  // Step 125: earlier applications. Opening a document is a sensitive read;
+  // an import adds them; deleting one (a request, or its four years ended).
+  'application-archive:file-url': 'download',
+  'application-archive:import': 'create',
+  'application-archive:remove-file': 'delete',
   'admin-applications:bulk-urls': 'download',
   'admin-interviews:create-slot': 'create',
   'admin-interviews:bulk-create': 'create',
@@ -325,6 +332,9 @@ export const READS: Record<string, string[]> = {
   'admin-partnerships': ['list', 'logo-upload-url'],
   // receipt-upload-url only prepares an upload; receipt-attach records it. receipt-url opens a receipt to read.
   'admin-treasury': ['list', 'receipt-upload-url', 'receipt-url'],
+  // Step 125: upload-urls only prepares uploads; the import records them.
+  // plan reads what an import would add and writes nothing.
+  'application-archive': ['list', 'get', 'plan', 'upload-urls'],
   'admin-users': ['list'],
   // notify-received: the "application received" email the system sends once;
   // sign-own-doc: an applicant opening their OWN document.
@@ -438,6 +448,7 @@ export const CLIENT_READ_RPCS: string[] = [
 export const CLIENT_STORAGE_UPLOADS: Record<string, string> = {
   'event-posters': 'An event poster is uploaded just before the event is saved; the save (admin-events, admin-aod) records it.',
   'event-cvs': 'A CV for a company visit is uploaded through a one-time link (company-visits:upload-url) just before company-visits:submit, which records it.',
+  'application-archive': 'A document of an earlier application is uploaded through a one-time link (application-archive:upload-urls) just before application-archive:import, which records it.',
 };
 
 /**

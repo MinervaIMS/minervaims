@@ -12,6 +12,7 @@ import { divisionLabels, type OrgDivision } from '@/lib/roles';
 // Step 106: Recruiting, Applicant Preview answers these from a sample, in the browser only.
 import { applicantPreview } from '@/lib/applicant-preview';
 import type { ApplicationLock, CollectionForLock } from '@/lib/application-rounds';
+import type { ArchiveMatch } from '@/lib/application-archive';
 
 export type AcademicYear = 'bachelor_1' | 'bachelor_2' | 'bachelor_3' | 'master_1' | 'master_2' | 'exchange';
 
@@ -111,6 +112,8 @@ export interface ApplicationRow {
   /** Step 122: this applicant's other applications still kept, before and after this one. */
   earlier_ids?: string[];
   later_ids?: string[];
+  /** Step 125: the same applicant's applications in the rounds before the website's form, newest first. */
+  archive_earlier?: ArchiveMatch[];
   /** Step 97: whether the declaration was asked when they joined. */
   declaration_asked?: boolean;
 }
@@ -841,7 +844,7 @@ export interface EarlierApplication {
 export async function getApplication(
   session: Session | null,
   id: string,
-): Promise<{ application: ApplicationRow; notes: ApplicationNote[]; emails?: ApplicationEmail[]; lock?: ApplicationLock | null; history?: EarlierApplication[] }> {
+): Promise<{ application: ApplicationRow; notes: ApplicationNote[]; emails?: ApplicationEmail[]; lock?: ApplicationLock | null; history?: EarlierApplication[]; archive_history?: ArchiveMatch[] }> {
   return await invoke(session, { action: 'get', id });
 }
 export async function signDocumentUrl(session: Session | null, id: string, kind: 'cv' | 'answer', mode: 'preview' | 'download'): Promise<string> {

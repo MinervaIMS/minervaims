@@ -130,6 +130,9 @@ export const MOBILE_FULL_SUBSECTIONS = new Set<string>([
   // Step 106: Applicant Preview, checked at 360 and 390 pixels for every
   // role that opens it (it saves nothing, so nothing on it is withheld).
   'applications-preview',
+  // Step 125: Earlier Rounds, checked at 360 and 390 pixels: on a phone it
+  // reads and deletes; importing is a computer's (a folder of documents).
+  'applications-archive',
   // Events, every page (Step 98, Batch 3). Attendance was already here.
   'events-mine', 'events-create', 'events-forms', 'events-archive', 'events-on-display',
   // The alumni calls a Head of Division creates and edits from Events keep

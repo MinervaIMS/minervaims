@@ -11,6 +11,7 @@ import { romeStamp12 } from '../_shared/event-time.ts';
 import { declarationRequired } from '../_shared/declarations.ts';
 import { applicationHistory, lockRefusal, readApplicationLock, readClosedCollections } from '../_shared/application-lock.ts';
 import { applicationLock, isApplicationLocked, roundOf } from '../_shared/application-rounds.ts';
+import { archiveMatches, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -179,6 +180,28 @@ function json(body: unknown, status = 200) {
   });
 }
 
+// =====================================================================
+// Step 125: THE ROUNDS BEFORE THE WEBSITE'S FORM (application_archive).
+// ---------------------------------------------------------------------
+// A candidate who applied in one of them (Fall 2023 to Spring 2026) is
+// marked as having applied before, linked the same way as the live
+// rounds: the email address or the Bocconi ID, never a name. Read as an
+// addition: before the Step 125 migration the table is absent, the read
+// fails quietly and every application simply carries none.
+// =====================================================================
+async function readArchiveIdentities(supabase: any): Promise<ArchiveIdentity[]> {
+  const out: ArchiveIdentity[] = [];
+  for (let from = 0; from < 100000; from += 1000) {
+    const { data, error } = await supabase.from('application_archive')
+      .select('id, email, bocconi_id, round_key, round_label, source, preferences, stage, outcome, outcome_source, accepted_in')
+      .order('id').range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as ArchiveIdentity[]));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 Deno.serve(audited('admin-applications', async (req, audit) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
@@ -345,11 +368,16 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       const collections = await readClosedCollections(supabase);
       const lock = applicationLock(collections);
       const history = applicationHistory(data || []);
+      let archived = new Map<string, ArchiveMatch[]>();
+      try {
+        archived = archiveMatches(data || [], await readArchiveIdentities(supabase));
+      } catch (e) { console.error('reading the earlier rounds failed', e); }
       return json({
         applications: (data || []).map((a: any) => ({
           ...a, note_count: counts[a.id] || 0, priority: flagged.has(a.id), declaration: declared[a.id] ?? null,
           locked: isApplicationLocked(a.created_at, lock),
           earlier_ids: history.get(a.id)?.earlier ?? [], later_ids: history.get(a.id)?.later ?? [],
+          archive_earlier: archived.get(a.id) ?? [],
         })),
         lock,
         collections: collections.map((c) => ({ semester_label: c.semester_label, closed: c.closed, closed_at: c.closed_at })),
@@ -432,10 +460,14 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
         };
         history = [...(linked?.earlier ?? []).map((id) => pick(id, 'earlier')), ...(linked?.later ?? []).map((id) => pick(id, 'later'))].filter(Boolean);
       } catch (e) { console.error('reading the earlier applications failed', e); }
+      let archiveHistory: ArchiveMatch[] = [];
+      try {
+        archiveHistory = archiveMatches([app], await readArchiveIdentities(supabase)).get(app.id) ?? [];
+      } catch (e) { console.error('reading the earlier rounds failed', e); }
 
       return json({
         application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock) },
-        notes: notes || [], emails, lock, history,
+        notes: notes || [], emails, lock, history, archive_history: archiveHistory,
       });
     }
 

@@ -120,6 +120,16 @@ const SENTENCES: Record<string, Sentence> = {
     const verb = str(d.mode) === 'download' ? 'Downloaded' : 'Opened';
     return n ? `${verb} the ${doc} of ${n}` : `${verb} a candidate’s ${doc}`;
   },
+  // Step 125: Recruiting > Earlier Rounds.
+  'application-archive:import': ['Imported earlier applications: {n}', 'Imported earlier applications'],
+  'application-archive:file-url': (n, d) => {
+    const doc = str(d.document) === 'cover_letter' ? 'cover letter' : str(d.document) === 'answer' ? 'written answer' : 'CV';
+    const verb = str(d.mode) === 'download' ? 'Downloaded' : 'Opened';
+    const round = str(d.round);
+    return n ? `${verb} the ${doc} of ${n}${round ? `, ${round}` : ''}` : `${verb} the ${doc} of an earlier application`;
+  },
+  'application-archive:delete': ['Deleted the earlier application of {n}', 'Deleted an earlier application'],
+  'application-archive:remove-file': ['Removed a document from the earlier application of {n}', 'Removed a document from an earlier application'],
   'admin-applications:bulk-urls': (n, d) => {
     const doc = str(d.document) === 'answer' ? 'written answers' : str(d.document) === 'both' ? 'CVs and written answers' : 'CVs';
     return n ? `Downloaded the ${doc} of ${n}` : `Downloaded candidates’ ${doc}`;

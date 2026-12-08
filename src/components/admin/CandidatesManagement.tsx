@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { currentRound, roundOf, roundsInData, isApplicationLocked, lockDate, lockingCollection, type ApplicationLock, type CollectionForLock } from '@/lib/application-rounds';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import { Recommendation } from '@/components/admin/Recommendation';
-import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap, Lock } from 'lucide-react';
+import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap, Lock, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
@@ -44,6 +44,9 @@ import { useCandidateDetail } from '@/components/admin/recruiting/useCandidateDe
 import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile';
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
 import { AppliedBeforeMark, LockedNotice, OtherApplicationsCard } from '@/components/admin/recruiting/EarlierApplications';
+import { ArchiveEntryDialog } from '@/components/admin/earlier-rounds/ArchiveEntryDialog';
+import { Link } from 'react-router-dom';
+import { workspacePath } from '@/lib/workspace-nav';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
 import { zipFromUrls } from '@/lib/zip';
@@ -119,6 +122,8 @@ export default function CandidatesManagement() {
   // Step 110: every remaining candidate of a closed round, at once.
   const canRejectRemaining = useCanRejectRemaining();
   const [rejectRemaining, setRejectRemaining] = useState(false);
+  // Step 125: an application of a round before the website's form, opened from a candidate's window.
+  const [archiveOpen, setArchiveOpen] = useState<string | null>(null);
   const { canManage, hasSpecial, isFullAccess } = useAccess();
 
   // Team leaders and portfolio managers may review candidates and add notes,
@@ -589,6 +594,10 @@ export default function CandidatesManagement() {
                 </Button>
               </div>
             )}
+            {/* Step 125: the rounds before the website's form. */}
+            <Button asChild variant="outline" className="h-11 font-body lg:h-10" data-earlier-rounds>
+              <Link to={workspacePath('applications', 'applications-archive')}><History className="h-4 w-4 mr-2" aria-hidden="true" />Earlier rounds</Link>
+            </Button>
             <div className="lg:hidden">
               <MoreMenu
                 label="Download the documents of the applications shown"
@@ -1058,7 +1067,9 @@ export default function CandidatesManagement() {
                 app={apps.find((x) => x.id === detail.application.id) ?? detail.application}
                 apps={apps}
                 history={detail.history}
+                archive={detail.archive_history}
                 onOpen={openDetail}
+                onOpenArchive={setArchiveOpen}
               />
               {/* Evaluated for: the same control as the table's column, in
                   the place a reviewer is most likely to reach for it, having
@@ -1178,6 +1189,8 @@ export default function CandidatesManagement() {
         </AlertDialogContent>
       </AlertDialog>
       <RejectRemainingDialog open={rejectRemaining} onOpenChange={setRejectRemaining} apps={apps} onDone={() => { void load(); }} />
+      {/* Step 125: an earlier round's application, over the candidate's window. */}
+      <ArchiveEntryDialog id={archiveOpen} onClose={() => setArchiveOpen(null)} onOpenOther={setArchiveOpen} />
     </RegisterPage>
   );
 }

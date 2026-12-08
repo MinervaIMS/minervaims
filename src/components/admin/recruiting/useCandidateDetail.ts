@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getApplication, signDocumentUrl, type ApplicationRow, type ApplicationNote, type ApplicationEmail, type EarlierApplication } from '@/lib/applications-api';
+import type { ArchiveMatch } from '@/lib/application-archive';
 import type { ApplicationLock } from '@/lib/application-rounds';
 
 // =====================================================================
@@ -57,6 +58,8 @@ export interface CandidateDetail {
   /** Step 122: the lock the closed fee collections set, and this applicant's other applications. */
   lock?: ApplicationLock | null;
   history?: EarlierApplication[];
+  /** Step 125: the same applicant's applications in the rounds before the website's form. */
+  archive_history?: ArchiveMatch[];
 }
 
 interface Entry {

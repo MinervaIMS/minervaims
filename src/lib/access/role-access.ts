@@ -144,6 +144,7 @@ export const FIXED_NAMES: Record<ResourceKey, string> = {
   'applications-calls': 'Recruiting > Phone Interviews',
   'applications-joiners': 'Recruiting > Offers',
   'applications-preview': 'Recruiting > Applicant Preview',
+  'applications-archive': 'Recruiting > Earlier Rounds',
   'settings-users': 'Settings > Users',
   'settings-activity': 'Settings > Activity Log',
 };
@@ -170,6 +171,7 @@ export const FIXED_REASONS: Record<ResourceKey, string> = {
   'applications-calls': 'Follows the selection\'s rules.',
   'applications-joiners': 'Offers are the President\'s.',
   'applications-preview': 'Follows Candidates Screening.',
+  'applications-archive': 'Follows Candidates Screening.',
   'applications-status': 'An applicant\'s own page.',
   'applications-interview': 'An applicant\'s own page.',
   'applications-offer': 'An applicant\'s own page.',

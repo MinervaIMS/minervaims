@@ -203,3 +203,8 @@
 - [x] Preview build OK; focused rule regressions: 45 passed, two skipped (database replica unavailable). Two minimal package compatibility corrections: story File bytes and bound permission RPC.
 - [x] President checks passed: Calendar cell opens Hidden/View/Full with default marked; Cancel closes without saving. Membership story/download button and one career line render; Time Machine has no People eyebrow. No page errors after correction.
 - [x] Keep mixed-case public navigation as confirmed; save the standing preference.
+
+## Step 125
+- [x] Copy all 40 package files unchanged.
+- [x] Apply migration 0069 (bucket created with the storage tool, its INSERT left out of the applied file); deploy application-archive and redeploy 41 functions.
+- [x] Five checks as President: SQL 2/0/false; build OK; Earlier rounds button, empty Earlier Rounds page with Import; candidate window opens; deck fans out. Only one semester of tickets on that account, so the row of earlier decks was not seen.

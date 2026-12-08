@@ -313,7 +313,8 @@ test('alumni accounts read the directory: matrix, functions, database and Privac
   assert.match(sql, /NOT \(SELECT public\.has_role\(auth\.uid\(\), %L::public\.app_role\)\)/);
   const policy = read('src/pages/PrivacyPolicy.tsx');
   assert.ok(policy.replace(/\s+/g, ' ').includes('Members with access to the alumni section of the Workspace, and alumni who have asked for a Workspace account, can consult the complete directory.'));
-  assert.match(policy, /lastUpdated="December 6th, 2026"/);
+  // Updated again since (Step 125: applications kept four years).
+  assert.match(policy, /lastUpdated="December (6th|8th), 2026"/);
 });
 
 test('database: fifty alumni, city figures, and the directory without the calls for alumni', { skip: !PG && 'MIMS_PG not set' }, () => {

@@ -3134,6 +3134,23 @@ html[data-ws-dock] .trm-launch {
   will-change: transform;
 }
 .ticket-deck:not([data-open]) .ticket-deck__card { cursor: pointer; }
+/* Step 125: a card in a deck casts a light shadow of its own shape, so a
+   deck of many does not add up to a dark pool under it; a lifted card
+   casts a little more, as it stands off the others. */
+.ticket-deck__shadow {
+  filter:
+    drop-shadow(0 1px 1.5px hsl(var(--overlay) / 0.16))
+    drop-shadow(0 6px 10px hsl(var(--overlay) / 0.07));
+}
+.ticket-deck__shadow[data-lifted] {
+  filter:
+    drop-shadow(0 2px 3px hsl(var(--overlay) / 0.2))
+    drop-shadow(0 14px 18px hsl(var(--overlay) / 0.14));
+}
+/* Step 125: the semesters' decks in one row, newest first, the earlier
+   ones reached by scrolling it sideways (or its arrows); each deck keeps
+   its fan inside its own column. */
+.deck-rail { scrollbar-width: thin; overscroll-behavior-x: contain; scroll-padding-inline: 0.25rem; }
 @media (prefers-reduced-motion: reduce) {
   .ticket-deck__card, .ticket-deck__lift { transition: none; }
 }

@@ -28,7 +28,7 @@ export const GUIDE_KEYS: ReadonlySet<string> = new Set([
   'my-role', 'my-membership', 'my-commitment', 'dashboard', 'welcome', 'calendar',
   'reports-upload', 'reports-archive', 'reports-templates', 'reports-funds', 'reports-divisions',
   'applications-website', 'applications-screening', 'applications-interview-calendar',
-  'applications-calls', 'applications-joiners', 'applications-form', 'applications-setup',
+  'applications-calls', 'applications-joiners', 'applications-form', 'applications-setup', 'applications-archive',
   'events-mine', 'events-create', 'events-forms', 'events-attendance', 'events-archive',
   'events-on-display',
   'people-members', 'people-alumni', 'people-rosters', 'people-network', 'people-invites',

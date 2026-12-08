@@ -123,7 +123,8 @@ test('9. Candidates Screening: no choice columns; the remaining candidates rejec
 test('10. Recruiting: Screening first, Application Setup after Offers, Applicant Preview last', async () => {
   const nav = read('src/lib/workspace-nav.ts');
   const recruiting = nav.slice(nav.indexOf("key: 'applications', slug: 'applications'"), nav.indexOf("key: 'events', slug: 'events'"));
-  const order = [...recruiting.matchAll(/\{ key: '([a-z-]+)', slug:/g)].map((m) => m[1]);
+  // The menu's order: a page reached only from a button (hidden, Step 125's Earlier Rounds) is not in it.
+  const order = [...recruiting.matchAll(/\{ key: '([a-z-]+)', slug:[^\n]*/g)].filter((m) => !/hidden: true/.test(m[0])).map((m) => m[1]);
   assert.deepEqual(order, ['applications-screening', 'applications-interview-calendar', 'applications-calls', 'applications-joiners', 'applications-setup', 'applications-preview']);
   assert.match(nav, /'applications-website': \{ key: 'applications-setup', tab: 'dates-and-divisions'/);
   assert.match(nav, /'applications-form': \{ key: 'applications-setup', tab: 'questions'/);

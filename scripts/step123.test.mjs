@@ -136,7 +136,8 @@ test('the deck: a fan that stays inside its column, a lifted card included', asy
 
 test('the deck: pointed at card by card, tapped, read from the keyboard; torn tickets; no notches', () => {
   const ticket = read('src/components/admin/events/EventTicket.tsx');
-  assert.match(ticket, /const \{ angles, top, height \} = deckLayout\(n, width, cardW, cardH\);/);
+  // Step 125: the deck rests a little fanned (rest), from the same layout.
+  assert.match(ticket, /const \{ angles, rest, top, height \} = deckLayout\(n, width, cardW, cardH\);/);
   assert.match(ticket, /const theta = \(Math\.atan2\(x, y\) \* 180\) \/ Math\.PI;/, 'the card is chosen by its angle, not by what lies on top');
   assert.match(ticket, /if \(e\.key === 'Escape'\) gather\(\);/);
   assert.match(ticket, /matches\?\.\(':focus-visible'\)/);

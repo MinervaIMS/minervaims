@@ -235,7 +235,7 @@ test('the expulsion mark: kept on the person, shown where their history shows, n
   assert.deepEqual(E.expulsionSemesters([{ semester: '2024-fall' }, { semester: '2025-spring' }, { semester: '2027-fall' }], '2026-fall'), ['2026-fall', '2025-spring', '2024-fall'], 'newest first, never after the current one');
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.ok(policy.includes("Where it applies, the roster also records that a member was expelled under Article 9 of the Statute, and in which semester; it is visible only to those who can see that person's past semesters."));
-  assert.match(policy, /lastUpdated="December (5th|6th), 2026"/);
+  assert.match(policy, /lastUpdated="December (5th|6th|8th), 2026"/);
   for (const f of ['src/lib/site-search-data.ts', 'src/pages/MembersIndex.tsx', 'src/pages/Alumni.tsx']) assert.doesNotMatch(read(f), /expelled/i, `${f} says nothing`);
 });
 

@@ -64,6 +64,8 @@ const NewJoiners = lazy(() => import('@/components/admin/NewJoiners'));
 const CandidateFaqs = lazy(() => import('@/components/admin/CandidateFaqs'));
 const FormSettings = lazy(() => import('@/components/admin/FormSettings'));
 const ApplicantPreview = lazy(() => import('@/components/admin/recruiting/ApplicantPreview'));
+// Step 125: Recruiting > Candidates Screening > Earlier rounds.
+const EarlierRounds = lazy(() => import('@/components/admin/earlier-rounds/EarlierRounds'));
 const ApplicationStatus = lazy(() => import('@/components/admin/ApplicationStatus'));
 const InterviewCalendar = lazy(() => import('@/components/admin/InterviewCalendar'));
 const InterviewCalendarCandidate = lazy(() => import('@/components/admin/InterviewCalendarCandidate'));
@@ -161,6 +163,7 @@ const SUBSECTION_CHUNK: Record<string, () => Promise<unknown>> = {
   'applications-joiners': () => import('@/components/admin/NewJoiners'),
   'applications-form': () => import('@/components/admin/FormSettings'),
   'applications-preview': () => import('@/components/admin/recruiting/ApplicantPreview'),
+  'applications-archive': () => import('@/components/admin/earlier-rounds/EarlierRounds'),
   'applications-status': () => import('@/components/admin/ApplicationStatus'),
   'applications-interview': () => import('@/components/admin/InterviewCalendarCandidate'),
   'applications-offer': () => import('@/components/admin/CandidateOffer'),
@@ -1304,6 +1307,9 @@ const MinervaWorkspace = () => {
       case 'applications-preview':
         // Step 106: the applicant's side, with a sample applicant.
         return <ApplicantPreview />;
+      case 'applications-archive':
+        // Step 125: the rounds before the website's form, opened from Candidates Screening.
+        return <EarlierRounds />;
       case 'applications-form':
         // "Form & Questions": one integrated page (form structure + division questions).
         return <FormSettings />;

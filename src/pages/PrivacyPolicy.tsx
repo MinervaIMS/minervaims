@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="December 6th, 2026"
+      lastUpdated="December 8th, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -194,7 +194,8 @@ const PrivacyPolicy = () => (
             <strong>Running the selection process</strong> (receiving applications, screening, interviews, the phone
             call, offers): steps taken at your request before joining, article 6(1)(b) GDPR; the shared evaluation
             notes of reviewers and the caller's notes of the phone call rest on our legitimate interest in a fair and
-            documented selection, article 6(1)(f).
+            documented selection, article 6(1)(f). Keeping earlier applications to recognise a new application from the
+            same person rests on our legitimate interest in a fair selection, article 6(1)(f).
           </li>
           <li>
             <strong>Managing membership</strong> (member records, roles, divisions, fee collection, semester member
@@ -312,8 +313,11 @@ const PrivacyPolicy = () => (
         <p>
           Application data is visible only to the association members involved in the selection process, under
           role-based access controls enforced in the Workspace and in the database. Reviewers may record shared
-          evaluation notes. CVs and written answers are stored in a private storage area and opened only through
-          links that expire after a short time.
+          evaluation notes. If you apply again while an earlier application of yours is still kept (see section 15),
+          the reviewers of your new application can see that you applied before, with that application's documents,
+          outcome and notes. Having applied before is read only as a positive sign of genuine commitment to the
+          Society: an earlier outcome does not affect the outcome of your new application. CVs and written answers
+          are stored in a private storage area and opened only through links that expire after a short time.
         </p>
         <p>
           Interviews are held online. The interview slot you book carries a Microsoft Teams or Zoom meeting link; the
@@ -581,14 +585,13 @@ const PrivacyPolicy = () => (
         <p>We keep personal data only for as long as each purpose requires:</p>
         <ul>
           <li>
-            <strong>Unsuccessful, withdrawn or declined applications:</strong> CV and written answers are deleted six
-            months after the end of the selection round; the rest of the application file (identity and contact
-            details, interview records, evaluation notes and outcome) is deleted twelve months after the end of the
-            round, keeping only anonymous statistics. Earlier deletion is available on request.
-          </li>
-          <li>
-            <strong>Successful applications:</strong> the details needed for membership move to the member record;
-            the CV and written answers are deleted twelve months after joining.
+            <strong>Applications:</strong> the application file (identity and contact details, CV, cover letter where
+            one was given, written answers, interview records, evaluation notes and outcome) is kept for four years
+            after the end of its selection round, so that the reviewers of a later application from the same person
+            can see it (section 7); it is then deleted, keeping only anonymous statistics. This includes the applications
+            the association received from Fall 2023, by online form or through a member&rsquo;s referral. When an
+            application leads to membership, the details needed for membership move to the member record. Earlier
+            deletion is available on request.
           </li>
           <li>
             <strong>Current members:</strong> for the duration of membership.

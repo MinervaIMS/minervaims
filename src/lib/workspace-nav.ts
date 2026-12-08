@@ -168,6 +168,10 @@ export const NAV: NavSection[] = [
       // applicant. It shares the permission of Candidates Screening
       // (SHARED_RESOURCES in the access matrix).
       { key: 'applications-preview', slug: 'applicant-preview', label: 'Applicant Preview', allowed: (p) => p.can('applications-preview') },
+      // Step 125: the rounds before the website's form (Fall 2023 to Spring
+      // 2026), opened from a button on Candidates Screening, whose
+      // permission it shares (SHARED_RESOURCES in the access matrix).
+      { key: 'applications-archive', slug: 'earlier-rounds', label: 'Earlier Rounds', allowed: (p) => p.can('applications-archive'), hidden: true, parent: 'applications-screening' },
     ],
   },
   {
