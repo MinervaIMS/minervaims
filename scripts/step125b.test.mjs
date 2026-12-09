@@ -75,7 +75,8 @@ test('import: every lookup by key goes in groups short enough for the address', 
   const before = `/rest/v1/application_archive_files?select=file_key&file_key=in.(${keys.map((k) => `"${k}"`).join(',')})`;
   assert.ok(encodeURI(before).length > 30000);
   const fn = read(FN);
-  assert.match(fn, /const existingRows = await inChunks<any>\(entries\.map\(\(e\) => e\.import_key\)/);
+  // Step 126: read with the record of what was attached, or without it before the migration; in groups either way.
+  assert.equal((fn.match(/existingRows = await inChunks<any>\(entries\.map\(\(e\) => e\.import_key\)/g) ?? []).length, 2);
   // Since Step 125c the documents recorded are read by application, in groups too.
   assert.match(fn, /const recordedRows = await inChunks<any>\(existingRows\.map\(\(r: any\) => r\.id\), \(part\) => supabase\.from\('application_archive_files'\)/);
   assert.match(fn, /await inChunks<any>\(wanted\.map\(\(w\) => w\.key\)/);
@@ -111,7 +112,7 @@ test('rules: rounds in date order, a renamed entry read with its evidence', asyn
 // ── The function ────────────────────────────────────────────────────
 test('application-archive: the page is the keepers\', a candidate\'s own earlier applications every reviewer\'s', () => {
   const fn = read(FN);
-  assert.match(fn, /\['list', 'plan', 'upload-urls', 'import', 'reconcile', 'unlink', 'tidy', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
+  assert.match(fn, /\['list', 'person', 'plan', 'upload-urls', 'import', 'reconcile', 'unlink', 'tidy', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
   // get and file-url: a reviewer only for an application linked to one of the website.
   assert.equal((fn.match(/if \(!canKeep && !\(await linkedArchiveIds\(supabase\)\)\.has\(/g) ?? []).length, 2);
   assert.match(fn, /for \(const list of archiveMatches\(apps, archive\)\.values\(\)\) for \(const m of list\) out\.add\(m\.id\);/);
@@ -186,13 +187,15 @@ test('access: Past Rounds for the President, the Vice President and the associat
 test('Past Rounds is drawn like Candidates Screening: columns, LinkedIn icon, the same colours', async () => {
   const page = read(PAGE);
   const heads = [...page.matchAll(/<th[^>]*>([^<]*(?:<ColumnFilter label="([^"]+)")?)/g)].map((m) => m[2] ?? m[1].trim()).filter(Boolean);
-  assert.deepEqual(heads, ['Name', 'In', 'First choice', 'Year', 'Programme', 'Status', 'Actions']);
+  // Step 126: Re-app. and Referral, two narrow columns of marks laid out like Priority.
+  assert.deepEqual(heads, ['Name', 'In', 'Re-app.', 'Referral', 'First choice', 'Year', 'Programme', 'Status', 'Actions']);
   assert.match(page, /<MessageSquare className="inline h-3\.5 w-3\.5" aria-label="Notes" \/>/);
   assert.match(page, /import linkedinIcon from '@\/assets\/linkedin-icon\.png';/);
   assert.match(page, /statusBadgeClass\(s\.tone\)/);
   assert.match(page, /data-round-select/);
   assert.match(page, /'Search by name, email, Bocconi ID or code'/);
-  assert.match(page, /\{showCode && e\.applicant_code && <div className="mt-0\.5 font-mono text-\[11px\] text-muted-foreground\/80" data-applicant-code>/);
+  // Step 126: the email address and the code are in the window, never in the table.
+  assert.doesNotMatch(page, /data-applicant-code/);
   assert.match(page, /return \[\.\.\.seen\.entries\(\)\]\.sort\(\(a, b\) => roundOrdinal\(b\[0\]\) - roundOrdinal\(a\[0\]\)\);/, 'rounds by date');
   const lib = await load(LIB, 'lib');
   const api = await load('src/lib/applications-api.ts', 'api');
@@ -239,11 +242,14 @@ test('the window is the candidate\'s: details, outcome and register side by side
   assert.match(win, /<ControlCard label="Member register">/);
   assert.match(win, /\{data\.can_keep && e\.person_id && \(/, 'Not the same person, for the keepers');
   assert.match(win, /data-archive-corrections/);
-  assert.match(win, /\{data\.show_code && e\.applicant_code && <Info label="Code" value=\{e\.applicant_code\} \/>\}/);
+  // Step 126: the code opens the person file when the application is linked to its person.
+  assert.match(win, /\{data\.show_code && e\.applicant_code && \(data\.can_keep && e\.person_id \? \(/);
+  assert.match(win, /: <Info label="Code" value=\{e\.applicant_code\} \/>\)\}/);
   // Candidates Screening: no button to the page, the code for the code roles.
   const screening = read('src/components/admin/CandidatesManagement.tsx');
   assert.doesNotMatch(screening, /data-earlier-rounds|Earlier rounds<\/Link>/);
-  assert.match(screening, /\{a\.applicant_code && <div className="mt-0\.5 font-mono text-\[11px\] text-muted-foreground\/80" data-applicant-code>\{a\.applicant_code\}<\/div>\}/);
+  // Step 126: the register shows neither the code nor the email address under the name; the window does.
+  assert.doesNotMatch(screening, /data-applicant-code/);
   assert.match(screening, /<ArchiveEntryDialog id=\{archiveOpen\}/, 'a candidate\'s earlier application still opens over their window');
   assert.match(read('src/components/admin/recruiting/CandidateProfile.tsx'), /\{app\.applicant_code && <Info label="Code" value=\{app\.applicant_code\} \/>\}/);
 });

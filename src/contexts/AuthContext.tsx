@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 
 import type { AppRole, OrgDivision } from '@/lib/roles';
 import { isAllowedBocconiEmail, DOMAIN_REJECTED_MESSAGE } from '@/lib/bocconi-email';
+import { sameSession } from '@/lib/session-identity';
 
 interface Profile {
   id: string;
@@ -94,6 +95,20 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [rolesLoaded, setRolesLoaded] = useState(false);
   const [accessChanges, setAccessChanges] = useState<AccessChanges>({});
   const accessReadAt = useRef(0);
+  // Step 126: the session the workspace holds, kept as the same object for
+  // as long as it is the same account with the same token. Supabase hands
+  // back a new object for the same session (at start, from another tab,
+  // when the tab comes back), and every page that reads its data per
+  // session reloaded each time: Past Rounds most visibly.
+  const sessionRef = useRef<Session | null>(null);
+  const adoptSession = useCallback((next: Session | null): boolean => {
+    const prev = sessionRef.current;
+    if (sameSession(prev, next)) return false;
+    sessionRef.current = next;
+    setSession(next);
+    setUser(next?.user ?? null);
+    return true;
+  }, []);
   const [memberPhotoUrl, setMemberPhotoUrl] = useState<string | null>(null);
   const [memberName, setMemberName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -176,8 +191,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setIsSessionExpired(true);
         return false;
       }
-      setSession(data.session);
-      setUser(data.session.user);
+      adoptSession(data.session);
       setIsSessionExpired(false);
       return true;
     } catch (error) {
@@ -185,7 +199,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setIsSessionExpired(true);
       return false;
     }
-  }, []);
+  }, [adoptSession]);
 
   // Check if session is about to expire and refresh proactively
   const checkAndRefreshSession = useCallback(async () => {
@@ -217,8 +231,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         console.log('Auth state change:', event);
         
         if (event === 'SIGNED_OUT') {
-          setSession(null);
-          setUser(null);
+          adoptSession(null);
           setProfile(null);
           setRoles([]);
           setRolesLoaded(false);
@@ -235,12 +248,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         }
 
         if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
-          setSession(currentSession);
-          setUser(currentSession?.user ?? null);
+          // The same account with the same token: nothing changed, so
+          // nothing is reloaded (Step 126).
+          const changed = adoptSession(currentSession);
           setIsSessionExpired(false);
 
           // Defer Supabase calls with setTimeout
-          if (currentSession?.user) {
+          if (changed && currentSession?.user) {
             setTimeout(() => {
               fetchProfile(currentSession.user.id);
               fetchRoles(currentSession.user.id);
@@ -260,8 +274,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         return;
       }
 
-      setSession(existingSession);
-      setUser(existingSession?.user ?? null);
+      adoptSession(existingSession);
       
       if (existingSession?.user) {
         Promise.all([
@@ -275,7 +288,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [adoptSession]);
 
   // Set up periodic session check (every 1 minute)
   useEffect(() => {
@@ -345,10 +358,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     // out instantly regardless of network latency. The previous implementation
     // awaited supabase.auth.signOut() with its default 'global' scope, which
     // performs a server-side revocation round-trip BEFORE clearing local
-    // storage — that network wait is what made the Log Out button feel slow or
+    // storage; that network wait is what made the Log Out button feel slow or
     // unresponsive on poor connections.
-    setUser(null);
-    setSession(null);
+    adoptSession(null);
     setProfile(null);
     setRoles([]);
     setRolesLoaded(false);

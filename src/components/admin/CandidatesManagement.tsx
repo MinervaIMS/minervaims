@@ -36,14 +36,14 @@ import {
   isLockedStatus,
   EVALUATION_DIVISIONS, applyDivisionLabel,
   evaluationDivision, allowedEvaluationDivisions, isReEvaluated,
-  reviewerDivisionsOf, canProgressApplication,
+  reviewerDivisionsOf, canProgressApplication, hasOtherApplications,
   type ApplicationRow, type ApplicationStatus, type BulkDocument,
 } from '@/lib/applications-api';
 import { PORTFOLIO_FUNDS, PORTFOLIO_FUND_LABELS, PORTFOLIO_FUND_SHORT, fundLabel, isPortfolioFund, needsFund } from '@/lib/portfolio-fund';
 import { useCandidateDetail } from '@/components/admin/recruiting/useCandidateDetail';
 import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile';
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
-import { AppliedBeforeMark, LockedNotice, OtherApplicationsCard } from '@/components/admin/recruiting/EarlierApplications';
+import { LockedNotice, OtherApplicationsCard, RepeatMark } from '@/components/admin/recruiting/EarlierApplications';
 import { ArchiveEntryDialog } from '@/components/admin/earlier-rounds/ArchiveEntryDialog';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
@@ -258,6 +258,8 @@ export default function CandidatesManagement() {
   // =================================================================
   const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
   const [fundFilter, setFundFilter] = useState<string[]>([]);
+  // Step 126: applied in another round (before or after, website or past rounds).
+  const [repeatFilter, setRepeatFilter] = useState<string[]>([]);
   // Which candidate's priority marker is being written right now, so the
   // toggle can be disabled for that one row without freezing the page.
   const [priorityBusy, setPriorityBusy] = useState<string | null>(null);
@@ -352,6 +354,7 @@ export default function CandidatesManagement() {
     setYearFilter([]);
     setProgrammeFilter([]);
     setPriorityFilter([]);
+    setRepeatFilter([]);
     setFundFilter([]);
     setSearch('');
   };
@@ -365,9 +368,10 @@ export default function CandidatesManagement() {
       .filter((a) => yearFilter.length === 0 || yearFilter.includes(a.academic_year))
       .filter((a) => programmeFilter.length === 0 || programmeFilter.includes(a.degree_course))
       .filter((a) => priorityFilter.length === 0 || priorityFilter.includes(a.priority ? 'yes' : 'no'))
+      .filter((a) => repeatFilter.length === 0 || repeatFilter.includes(hasOtherApplications(a) ? 'yes' : 'no'))
       .filter((a) => fundFilter.length === 0 || fundFilter.includes(isPortfolioFund(a.portfolio_fund) ? a.portfolio_fund : 'none'))
       .filter((a) => !q || `${a.first_name} ${a.surname} ${a.email} ${a.bocconi_id}`.toLowerCase().includes(q));
-  }, [apps, search, evaluationFilter, statusFilter, yearFilter, programmeFilter, priorityFilter, fundFilter, semKey]);
+  }, [apps, search, evaluationFilter, statusFilter, yearFilter, programmeFilter, priorityFilter, repeatFilter, fundFilter, semKey]);
 
   // THE FILTERS OFFER WHAT THE FORM OFFERS. The choice filters were built
   // from the five research divisions alone, so the Media and Operations
@@ -389,6 +393,12 @@ export default function CandidatesManagement() {
   const priorityOptions = [
     { value: 'yes', label: 'Priority' },
     { value: 'no', label: 'Not priority' },
+  ];
+  // RE-APP. (Step 126): the same two questions, for an applicant who applied
+  // in another round. One mark for before and after alike.
+  const repeatOptions = [
+    { value: 'yes', label: 'Applied in another round' },
+    { value: 'no', label: 'Only this application' },
   ];
   // THE FUND (Step 119): which of the two Portfolio Management funds an
   // applicant who named that division would join, or no fund at all.
@@ -420,6 +430,7 @@ export default function CandidatesManagement() {
   // =================================================================
   const filterGroups: FilterGroup[] = [
     { key: 'priority', label: 'Priority', options: priorityOptions, selected: priorityFilter, onChange: setPriorityFilter },
+    { key: 'repeat', label: 'Re-app.', options: repeatOptions, selected: repeatFilter, onChange: setRepeatFilter },
     { key: 'evaluation', label: 'Evaluated for', options: evaluationOptions, selected: evaluationFilter, onChange: setEvaluationFilter },
     { key: 'fund', label: 'Fund', options: fundOptions, selected: fundFilter, onChange: setFundFilter },
     { key: 'year', label: 'Year', options: yearOptions, selected: yearFilter, onChange: setYearFilter },
@@ -730,12 +741,11 @@ export default function CandidatesManagement() {
                   <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                     {a.first_name} {a.surname}
                     {a.priority && <Zap className="h-4 w-4 shrink-0 text-destructive fill-destructive" aria-label="Priority" />}
+                    {hasOtherApplications(a) && <RepeatMark app={a} apps={apps} />}
                     {!a.cv_viewed_at && <span className="inline-block px-1.5 py-0.5 text-xs uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
-                    <AppliedBeforeMark app={a} apps={apps} />
                     {!roundLocked && isLocked(a) && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />}
                   </span>
                 )}
-                meta={a.applicant_code ? `${a.email} · ${a.applicant_code}` : a.email}
                 aside={<span className={`inline-block px-2 py-0.5 text-xs border ${statusBadgeClass(a.status)}`}>{STATUS_LABELS[a.status]}</span>}
                 lines={(
                   <>
@@ -807,6 +817,16 @@ export default function CandidatesManagement() {
                 <th className="px-2 py-2 font-normal text-center w-px">
                   <ColumnFilter label="Priority" options={priorityOptions} selected={priorityFilter} onChange={setPriorityFilter} />
                 </th>
+                {/* RE-APP. (Step 126), laid out like Priority: one mark for an
+                    applicant who applied in another round, before or after
+                    this one, on the website or in the past rounds, with the
+                    (?) that explains it. */}
+                <th className="px-2 py-2 font-normal text-center w-px whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ColumnFilter label="Re-app." options={repeatOptions} selected={repeatFilter} onChange={setRepeatFilter} />
+                    <HelpDot page="applications-screening" topic="applied-before" />
+                  </span>
+                </th>
                 <th className="px-3 py-2 font-normal">
                   <span className="inline-flex items-center gap-1.5">
                     <ColumnFilter label="Evaluated for" options={evaluationOptions} selected={evaluationFilter} onChange={setEvaluationFilter} />
@@ -828,11 +848,8 @@ export default function CandidatesManagement() {
                   <td className={`px-3 py-2 text-foreground whitespace-nowrap ${REGISTER_FIRST_COLUMN}`}>
                     {a.first_name} {a.surname}
                     {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
-                    <AppliedBeforeMark app={a} apps={apps} />
                     {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}
-                    <div className="text-xs text-muted-foreground">{a.email}</div>
-                    {/* Step 125b: the applicant's code, for the roles that read codes. */}
-                    {a.applicant_code && <div className="mt-0.5 font-mono text-[11px] text-muted-foreground/80" data-applicant-code>{a.applicant_code}</div>}
+                    {/* Step 126: the email and the code are in the candidate's window, not the register. */}
                   </td>
                   {/* The profile, openable from the list. A reviewer
                       checking who somebody is should not have to open the
@@ -890,6 +907,7 @@ export default function CandidatesManagement() {
                       <span className="sr-only">Not a priority</span>
                     )}
                   </td>
+                  <td className="px-2 py-2 text-center w-px"><RepeatMark app={a} apps={apps} /></td>
                   {/* Evaluated for. A control where the role can move a
                       candidacy, plain text where it cannot, so a reviewer
                       without that power reads the same fact without being

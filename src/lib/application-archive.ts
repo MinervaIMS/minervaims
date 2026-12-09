@@ -36,6 +36,22 @@ export type ArchiveKind = 'cv' | 'cover_letter' | 'answer';
 export const ARCHIVE_KINDS: ArchiveKind[] = ['cv', 'cover_letter', 'answer'];
 export const ARCHIVE_KIND_LABELS: Record<ArchiveKind, string> = { cv: 'CV', cover_letter: 'Cover letter', answer: 'Written answer' };
 
+/**
+ * What became of a document the applicant attached to the round's form
+ * (Step 126; the same states as the server's ARCHIVE_ATTACHED_STATES).
+ */
+export type ArchiveAttachedState = 'kept' | 'deleted' | 'empty' | 'pending';
+export type ArchiveAttached = Partial<Record<ArchiveKind, ArchiveAttachedState>>;
+
+/** The line for a document attached but not in the archive, or null when there is nothing to say. */
+export function attachedLine(kind: ArchiveKind, state: ArchiveAttachedState | undefined): string | null {
+  const doc = ARCHIVE_KIND_LABELS[kind];
+  if (state === 'deleted') return `${doc} attached to the form, but the file no longer exists: it was deleted from the Society's Google Drive before the import.`;
+  if (state === 'empty') return `${doc} attached to the form, but the file uploaded was empty.`;
+  if (state === 'pending') return `${doc} attached to the form, still to be imported.`;
+  return null;
+}
+
 export interface ArchiveOther {
   kind: 'archive' | 'application';
   id: string;
@@ -97,6 +113,8 @@ export interface ArchiveEntry extends Omit<ArchiveListEntry, 'has_email' | 'note
   details: Record<string, string | number | boolean>;
   imported_at: string;
   person_id?: string | null;
+  /** Step 126: the documents attached to the form, and what became of each (null before the package says). */
+  attached?: ArchiveAttached | null;
 }
 
 /** A value the check against the register, or the package, changed: kept beside the application. */
@@ -260,12 +278,19 @@ export function isDueSoon(keepUntil: string, today: string): boolean {
 }
 
 // ── The function ────────────────────────────────────────────────────
+/**
+ * The session a call is made with, or a way to read the newest one
+ * (Step 126): an import that runs for many minutes signs each call with
+ * the token of that moment, never one that expired on the way.
+ */
+export type SessionSource = Session | null | (() => Session | null);
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function call(session: Session | null, body: Record<string, unknown>): Promise<any> {
-  return invokeFunction('application-archive', { body, session });
+async function call(session: SessionSource, body: Record<string, unknown>): Promise<any> {
+  return invokeFunction('application-archive', { body, session: typeof session === 'function' ? session() : session });
 }
 
-export async function listArchive(session: Session | null): Promise<{ entries: ArchiveListEntry[]; can_keep: boolean; show_code: boolean; today: string }> {
+export async function listArchive(session: SessionSource): Promise<{ entries: ArchiveListEntry[]; can_keep: boolean; show_code: boolean; today: string }> {
   const r = await call(session, { action: 'list' });
   return { entries: (r.entries ?? []) as ArchiveListEntry[], can_keep: !!r.can_keep, show_code: !!r.show_code, today: String(r.today ?? '') };
 }
@@ -280,7 +305,7 @@ export interface ArchiveDetail {
   today: string;
 }
 
-export async function getArchiveEntry(session: Session | null, id: string): Promise<ArchiveDetail> {
+export async function getArchiveEntry(session: SessionSource, id: string): Promise<ArchiveDetail> {
   const r = await call(session, { action: 'get', id });
   return { ...r, corrections: r.corrections ?? [], others: r.others ?? [], files: r.files ?? [], show_code: !!r.show_code } as ArchiveDetail;
 }
@@ -292,30 +317,81 @@ export interface ReconcileResult {
 }
 
 /** Checks every past round against the member register (the President, the Vice President, the association account). */
-export async function reconcileArchive(session: Session | null): Promise<ReconcileResult> {
+export async function reconcileArchive(session: SessionSource): Promise<ReconcileResult> {
   return call(session, { action: 'reconcile' });
 }
 
 /** "Not the same person": the check's changes put back, and the application kept apart from that person. */
-export async function unlinkArchiveEntry(session: Session | null, id: string): Promise<{ restored: number }> {
+export async function unlinkArchiveEntry(session: SessionSource, id: string): Promise<{ restored: number }> {
   return call(session, { action: 'unlink', id });
 }
 
 /** After an import: documents uploaded more than an hour ago that no application records are deleted. */
-export async function tidyArchive(session: Session | null): Promise<{ removed: number }> {
+export async function tidyArchive(session: SessionSource): Promise<{ removed: number }> {
   return call(session, { action: 'tidy' });
 }
 
-export async function archiveFileUrl(session: Session | null, fileId: string, mode: 'view' | 'download'): Promise<{ url: string; name: string }> {
+export async function archiveFileUrl(session: SessionSource, fileId: string, mode: 'view' | 'download'): Promise<{ url: string; name: string }> {
   return call(session, { action: 'file-url', file_id: fileId, mode });
 }
 
-export async function deleteArchiveEntry(session: Session | null, id: string): Promise<void> {
+export async function deleteArchiveEntry(session: SessionSource, id: string): Promise<void> {
   await call(session, { action: 'delete', id });
 }
 
-export async function removeArchiveFile(session: Session | null, fileId: string): Promise<void> {
+export async function removeArchiveFile(session: SessionSource, fileId: string): Promise<void> {
   await call(session, { action: 'remove-file', file_id: fileId });
+}
+
+// ── The person file (Step 126) ──────────────────────────────────────
+// Every application of one person of the register, in the rounds before
+// the website and on it, oldest first, with who referred them and the
+// documents kept: for the President, the Vice President and the
+// association account (the server refuses anybody else). The same person
+// by their code, the check against the register, an address or the
+// account of their member record, never by a name.
+export interface PersonArchiveApplication {
+  kind: 'archive';
+  id: string;
+  round_key: string;
+  round: string;
+  source: 'form' | 'referral';
+  referred_by: string | null;
+  first_choice: string | null;
+  stage: string | null;
+  outcome: string | null;
+  outcome_source: string | null;
+  accepted_in: string | null;
+  attached: ArchiveAttached | null;
+  documents: Array<{ kind: ArchiveKind; file_id: string; file_name: string; content_type: string | null }>;
+}
+export interface PersonWebsiteApplication {
+  kind: 'website';
+  id: string;
+  round_key: string;
+  round: string;
+  source: 'website';
+  referred_by: null;
+  first_choice: string | null;
+  second_choice: string | null;
+  status: ApplicationStatus;
+  offer_division: string | null;
+  created_at: string;
+  documents: Array<{ kind: 'cv' | 'answer' }>;
+}
+export type PersonApplication = PersonArchiveApplication | PersonWebsiteApplication;
+
+export async function personApplications(session: SessionSource, personId: string): Promise<{ applications: PersonApplication[]; referred_by: string[] }> {
+  const r = await call(session, { action: 'person', person_id: personId });
+  return { applications: (r.applications ?? []) as PersonApplication[], referred_by: (r.referred_by ?? []) as string[] };
+}
+
+/** "Applied once", "Applied twice", "Applied 3 times". */
+export function appliedLine(n: number): string {
+  if (n <= 0) return 'No application found';
+  if (n === 1) return 'Applied once';
+  if (n === 2) return 'Applied twice';
+  return `Applied ${n} times`;
 }
 
 // ── The import ──────────────────────────────────────────────────────
@@ -337,6 +413,8 @@ export interface PackageEntry {
   bocconi_id: string | null;
   outcome: string | null;
   files: PackageFile[];
+  /** Step 126: what the applicant attached to the round's form, and what became of each. */
+  attached?: ArchiveAttached | null;
   [field: string]: unknown;
 }
 export interface PackageRound { key: string; label: string; applications: number; files: number; keep_until: string }
@@ -450,15 +528,18 @@ export interface ArchivePlan {
   replace?: number;
   /** Earlier copies the package has no copy of: left as they are. */
   unlisted?: number;
+  /** Applications already kept whose record of what was attached the import writes (Step 126). */
+  attached_new?: number;
   refused: number;
 }
 
 /** What the import would do, asked of the server before anything is written. */
-export async function planImport(session: Session | null, pkg: ArchivePackage): Promise<ArchivePlan> {
+export async function planImport(session: SessionSource, pkg: ArchivePackage): Promise<ArchivePlan> {
   const entries = pkg.applications.map((a) => ({
     import_key: a.import_key, round: a.round, email: a.email, bocconi_id: a.bocconi_id, outcome: a.outcome,
     full_name: typeof a.full_name === 'string' ? a.full_name : '', name_was: typeof a.name_was === 'string' ? a.name_was : '',
     files: (a.files ?? []).map((f) => ({ sha256: f.sha256, part: f.part ?? null, kind: f.kind })),
+    attached: a.attached ?? null,
   }));
   return call(session, { action: 'plan', edition: pkg.edition ?? null, entries });
 }
@@ -486,7 +567,7 @@ export function replaceCount(plan: ArchivePlan, read: Pick<ReadPackage, 'partCou
 /** Is there anything for an import of the folders chosen to do? */
 export function planHasWork(plan: ArchivePlan, read?: Pick<ReadPackage, 'partCount' | 'partsChosen'>): boolean {
   const docs = read ? partRows(plan, read).some((p) => p.chosen && p.to_add > 0) : plan.files_new > 0;
-  return plan.entries_new > 0 || docs || (plan.names_corrected ?? 0) > 0 || (plan.replace ?? 0) > 0;
+  return plan.entries_new > 0 || docs || (plan.names_corrected ?? 0) > 0 || (plan.replace ?? 0) > 0 || (plan.attached_new ?? 0) > 0;
 }
 
 /**
@@ -517,6 +598,8 @@ export interface ImportResult {
   elsewhere: number;
   /** Applications deleted on request, left out for good. */
   refused_deleted: number;
+  /** Applications already kept whose record of what was attached was written (Step 126). */
+  attached: number;
   missing: string[]; refused: string[];
   /** Documents of the folders chosen that did not make it: a real failure, worth a second run. */
   failed: string[];
@@ -533,7 +616,7 @@ export interface ImportResult {
  * has and records a document only once it finds it uploaded.
  */
 export async function runImport(
-  session: Session | null,
+  session: SessionSource,
   read: ReadPackage,
   onProgress: (p: ImportProgress) => void,
 ): Promise<ImportResult> {
@@ -574,7 +657,7 @@ export async function runImport(
   }
   // 2. The applications, a hundred and fifty at a time, each with every
   // document the package lists for it (so the server knows the whole set).
-  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, replaced: 0, elsewhere: 0, refused_deleted: 0, missing: [], refused: [], failed, check: null, removed: 0 };
+  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, replaced: 0, elsewhere: 0, refused_deleted: 0, attached: 0, missing: [], refused: [], failed, check: null, removed: 0 };
   const failedKeys = new Set<string>();
   onProgress({ phase: 'save', done: 0, total: pkg.applications.length });
   for (let i = 0; i < pkg.applications.length; i += 150) {
@@ -588,6 +671,7 @@ export async function runImport(
     total.renamed += r.renamed ?? 0;
     total.files_added += r.files_added ?? 0;
     total.replaced += r.replaced ?? 0;
+    total.attached += r.attached ?? 0;
     total.refused_deleted += r.refused_deleted ?? 0;
     total.refused.push(...(r.refused ?? []));
     // A document not found: in a part not chosen (it waits), or one of the

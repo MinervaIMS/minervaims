@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { History, Languages, Loader2, MessageSquare, Search, ShieldCheck, Upload } from 'lucide-react';
+import { Handshake, History, Languages, Loader2, MessageSquare, Search, ShieldCheck, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAuth } from '@/contexts/AuthContext';
+import { useLatestSession } from '@/hooks/use-latest-session';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { friendlyError } from '@/lib/errors';
@@ -54,21 +54,17 @@ const ALL = 'all';
 
 /** The marks a row may carry, for the Marked filter. */
 function marksOf(e: ArchiveListEntry, today: string): string[] {
-  const own = roundOrdinal(e.round_key);
   return [
     today && isDue(e.keep_until, today) ? 'due' : '',
     today && isDueSoon(e.keep_until, today) ? 'soon' : '',
-    // The website's rounds all came after these, so an application there is always "again".
-    e.others.some((o) => o.kind === 'archive' && o.sort < own) ? 'before' : '',
-    e.others.some((o) => o.kind === 'application' || o.sort > own) ? 'again' : '',
-    e.source === 'referral' ? 'referral' : '',
     (e.corrections ?? 0) > 0 ? 'corrected' : '',
     e.register_check === 'not_found' ? 'not_found' : '',
   ].filter(Boolean);
 }
 
 export default function EarlierRounds() {
-  const { session } = useAuth();
+  // Step 126: loaded once per signed-in account, never again at a token renewal.
+  const { sessionRef, userId } = useLatestSession();
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [entries, setEntries] = useState<ArchiveListEntry[]>([]);
@@ -81,12 +77,12 @@ export default function EarlierRounds() {
   const [open, setOpen] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [filters, setFilters] = useState<Record<'division' | 'year' | 'programme' | 'status' | 'kept', string[]>>({ division: [], year: [], programme: [], status: [], kept: [] });
+  const [filters, setFilters] = useState<Record<'division' | 'year' | 'programme' | 'status' | 'kept' | 'repeat' | 'referral', string[]>>({ division: [], year: [], programme: [], status: [], kept: [], repeat: [], referral: [] });
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await listArchive(session);
+      const r = await listArchive(sessionRef.current);
       setEntries(r.entries);
       setCanKeep(r.can_keep);
       setShowCode(r.show_code);
@@ -94,11 +90,11 @@ export default function EarlierRounds() {
     } catch (e) {
       toast({ title: 'The past rounds did not load', description: friendlyError(e), variant: 'destructive' });
     } finally { setLoading(false); }
-  }, [session, toast]);
-  useEffect(() => { void load(); }, [load]);
+  }, [sessionRef, toast]);
+  useEffect(() => { if (userId) void load(); }, [load, userId]);
 
   const set = (key: keyof typeof filters) => (next: string[]) => setFilters((f) => ({ ...f, [key]: next }));
-  const clearFilters = () => { setFilters({ division: [], year: [], programme: [], status: [], kept: [] }); setSearch(''); };
+  const clearFilters = () => { setFilters({ division: [], year: [], programme: [], status: [], kept: [], repeat: [], referral: [] }); setSearch(''); };
 
   /** The rounds kept, newest first, by date (never by the spelling of their key). */
   const rounds = useMemo(() => {
@@ -119,10 +115,17 @@ export default function EarlierRounds() {
       year: distinct(inRound.map((e) => studyYearLabel(e.study_year))),
       programme: distinct(inRound.map((e) => e.programme ?? '')),
       status: [...statuses.keys()].map((v) => ({ value: v, label: v })),
+      // Step 126: Re-app. and Referral are columns of their own, laid out
+      // like Priority in Candidates Screening.
+      repeat: [
+        { value: 'yes', label: 'Applied in another round' },
+        { value: 'no', label: 'Only this application' },
+      ],
+      referral: [
+        { value: 'yes', label: 'Referred by a member' },
+        { value: 'no', label: 'Applied through the form' },
+      ],
       kept: [
-        { value: 'before', label: 'Applied before' },
-        { value: 'again', label: 'Applied again' },
-        { value: 'referral', label: 'Referral' },
         { value: 'corrected', label: 'Corrected from the evidence' },
         { value: 'not_found', label: 'Accepted but on no register' },
         { value: 'due', label: 'Due for deletion' },
@@ -146,6 +149,8 @@ export default function EarlierRounds() {
       if (filters.year.length && !filters.year.includes(studyYearLabel(e.study_year))) return false;
       if (filters.programme.length && !filters.programme.includes(e.programme ?? '')) return false;
       if (filters.status.length && !filters.status.includes(archiveStatus(e).label)) return false;
+      if (filters.repeat.length && !filters.repeat.includes(e.others.length > 0 ? 'yes' : 'no')) return false;
+      if (filters.referral.length && !filters.referral.includes(e.source === 'referral' ? 'yes' : 'no')) return false;
       if (filters.kept.length && !filters.kept.some((k) => marksOf(e, today).includes(k))) return false;
       return true;
     });
@@ -156,6 +161,8 @@ export default function EarlierRounds() {
     { key: 'year', label: 'Year', options: options.year, selected: filters.year, onChange: set('year') },
     { key: 'programme', label: 'Programme', options: options.programme, selected: filters.programme, onChange: set('programme') },
     { key: 'status', label: 'Status', options: options.status, selected: filters.status, onChange: set('status') },
+    { key: 'repeat', label: 'Re-app.', options: options.repeat, selected: filters.repeat, onChange: set('repeat') },
+    { key: 'referral', label: 'Referral', options: options.referral, selected: filters.referral, onChange: set('referral') },
     { key: 'kept', label: 'Marked', options: options.kept, selected: filters.kept, onChange: set('kept') },
   ];
   const noun = { one: 'application', many: 'applications' };
@@ -172,7 +179,7 @@ export default function EarlierRounds() {
   const check = async () => {
     setChecking(true);
     try {
-      const r = await reconcileArchive(session);
+      const r = await reconcileArchive(sessionRef.current);
       const changed = (r.outcomes ?? 0) + (r.divisions ?? 0) + (r.names ?? 0);
       toast({
         title: 'Checked against the register',
@@ -184,31 +191,25 @@ export default function EarlierRounds() {
     } finally { setChecking(false); }
   };
 
-  /** The marks beside a name: referral, applied before, applied again (as Candidates Screening marks a candidate). */
-  const Marks = ({ e }: { e: ArchiveListEntry }) => {
-    const own = roundOrdinal(e.round_key);
-    const before = e.others.filter((o) => o.kind === 'archive' && o.sort < own);
-    const again = e.others.filter((o) => o.kind === 'application' || o.sort > own);
-    return (
-      <>
-        {e.source === 'referral' && (
-          <span className="ml-2 inline-block border border-separator px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-muted-foreground" title={e.referred_by ? `Referred by ${e.referred_by}` : 'Referral'} data-referral>
-            Referral
-          </span>
-        )}
-        {before.length > 0 && (
-          <span className="ml-2 inline-flex items-center gap-1 border border-accent/30 bg-accent/5 px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-accent" title={`Applied before. ${before.map(otherLine).join('; ')}`} data-applied-before>
-            <History className="h-3 w-3" aria-hidden="true" />Applied before<span className="sr-only">: {before.map(otherLine).join('; ')}</span>
-          </span>
-        )}
-        {again.length > 0 && (
-          <span className="ml-2 inline-flex items-center gap-1 border border-accent/30 bg-accent/5 px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-accent" title={`Applied again. ${again.map(otherLine).join('; ')}`} data-applied-again>
-            <History className="h-3 w-3" aria-hidden="true" />Applied again<span className="sr-only">: {again.map(otherLine).join('; ')}</span>
-          </span>
-        )}
-      </>
-    );
-  };
+  /**
+   * The Re-app. and Referral marks (Step 126), laid out like Priority in
+   * Candidates Screening: one icon each, in a narrow column of its own on a
+   * computer and beside the name on a phone. Re-app. is one mark for another
+   * application before or after this one, here or on the website; the
+   * applications themselves are named in its tooltip and listed in the
+   * window. Referral no longer exists on the website: only these rounds
+   * carry it.
+   */
+  const RepeatMark = ({ e }: { e: ArchiveListEntry }) => (e.others.length > 0 ? (
+    <span className="inline-flex align-middle" title={`Applied in another round. ${e.others.map(otherLine).join('; ')}`} aria-label="Applied in another round" data-repeat-mark>
+      <History className="h-[1.05rem] w-[1.05rem] shrink-0 text-accent" aria-hidden="true" />
+    </span>
+  ) : <span className="sr-only">Only this application</span>);
+  const ReferralMark = ({ e }: { e: ArchiveListEntry }) => (e.source === 'referral' ? (
+    <span className="inline-flex align-middle" title={e.referred_by ? `Referred by ${e.referred_by}` : 'Referred by a member'} aria-label={e.referred_by ? `Referred by ${e.referred_by}` : 'Referred by a member'} data-referral-mark>
+      <Handshake className="h-[1.05rem] w-[1.05rem] shrink-0 text-accent" aria-hidden="true" />
+    </span>
+  ) : <span className="sr-only">Applied through the form</span>);
   const Badge = ({ e }: { e: ArchiveListEntry }) => {
     const s = archiveStatus(e);
     return <span className={`inline-block px-2 py-0.5 text-xs border ${statusBadgeClass(s.tone)}`} data-archive-status>{s.label}</span>;
@@ -312,8 +313,7 @@ export default function EarlierRounds() {
             {shown.map((e) => (
               <RecordCard
                 key={e.id}
-                title={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{e.full_name}<Marks e={e} /></span>}
-                meta={[e.email, showCode ? e.applicant_code : null].filter(Boolean).join(' · ') || e.round_label}
+                title={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{e.full_name}{e.others.length > 0 && <RepeatMark e={e} />}{e.source === 'referral' && <ReferralMark e={e} />}</span>}
                 aside={<Badge e={e} />}
                 lines={<div><span className="text-muted-foreground">First choice </span>{choiceName(e.preferences[0]) || '-'}<span className="text-muted-foreground"> · {e.round_label}</span></div>}
                 details={<>
@@ -338,6 +338,8 @@ export default function EarlierRounds() {
                 <tr>
                   <th className={`px-3 py-2 font-normal ${REGISTER_FIRST_COLUMN}`}>Name</th>
                   <th className="w-px px-2 py-2 text-center font-normal">In</th>
+                  <th className="w-px whitespace-nowrap px-2 py-2 text-center font-normal"><ColumnFilter label="Re-app." options={options.repeat} selected={filters.repeat} onChange={set('repeat')} /></th>
+                  <th className="w-px px-2 py-2 text-center font-normal"><ColumnFilter label="Referral" options={options.referral} selected={filters.referral} onChange={set('referral')} /></th>
                   <th className="px-3 py-2 font-normal"><ColumnFilter label="First choice" options={options.division} selected={filters.division} onChange={set('division')} /></th>
                   <th className="px-3 py-2 font-normal"><ColumnFilter label="Year" options={options.year} selected={filters.year} onChange={set('year')} /></th>
                   <th className="px-3 py-2 font-normal"><ColumnFilter label="Programme" options={options.programme} selected={filters.programme} onChange={set('programme')} /></th>
@@ -351,18 +353,18 @@ export default function EarlierRounds() {
                   <Fragment key={g.key}>
                     {round === ALL && (
                       <tr className="border-t border-separator bg-accent/5" data-round-row>
-                        <td colSpan={8} className="px-3 py-1.5 font-serif text-xs uppercase tracking-wider text-accent">{g.label} · {g.rows.length}</td>
+                        <td colSpan={10} className="px-3 py-1.5 font-serif text-xs uppercase tracking-wider text-accent">{g.label} · {g.rows.length}</td>
                       </tr>
                     )}
                     {g.rows.map((e) => (
                       <tr key={e.id} className="border-t border-separator" data-archive-row>
                         <td className={`whitespace-nowrap px-3 py-2 text-foreground ${REGISTER_FIRST_COLUMN}`}>
                           {e.full_name}
-                          <Marks e={e} />
-                          <div className="text-xs text-muted-foreground">{e.email ?? (e.source === 'referral' ? `Referral${e.referred_by ? `, by ${e.referred_by}` : ''}` : '')}</div>
-                          {showCode && e.applicant_code && <div className="mt-0.5 font-mono text-[11px] text-muted-foreground/80" data-applicant-code>{e.applicant_code}</div>}
+                          {/* Step 126: the email and the code are in the window, not the register. */}
                         </td>
                         <td className="w-px px-2 py-2 text-center"><LinkedIn e={e} /></td>
+                        <td className="w-px px-2 py-2 text-center"><RepeatMark e={e} /></td>
+                        <td className="w-px px-2 py-2 text-center"><ReferralMark e={e} /></td>
                         <td className="whitespace-nowrap px-3 py-2">{choiceName(e.preferences[0]) || <span className="text-muted-foreground">-</span>}</td>
                         <td className="whitespace-nowrap px-3 py-2">{studyYearLabel(e.study_year) || <span className="text-muted-foreground">-</span>}</td>
                         <td className="max-w-[14rem] truncate whitespace-nowrap px-3 py-2" title={e.programme ?? undefined}>{e.programme || <span className="text-muted-foreground">-</span>}</td>

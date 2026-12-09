@@ -246,7 +246,7 @@ export const SPECIAL_RULES: SpecialEntry[] = [
     rule: 'archive_keepers',
     resource: 'applications-archive',
     roles: ['president', 'vice_president'],
-    label: 'Past Rounds (Step 125b): with the association account, reads the rounds before the website, imports them, checks them against the member register and deletes an application (a request for deletion, or the end of its four years). Every role that reads Candidates Screening, at view or edit, still sees a candidate\'s earlier applications in the candidate\'s window (Applied before), with their documents and notes.',
+    label: 'Past Rounds (Step 125b): with the association account, reads the rounds before the website, imports them, checks them against the member register and deletes an application (a request for deletion, or the end of its four years). Every role that reads Candidates Screening, at view or edit, still sees a candidate\'s earlier applications in the candidate\'s window (Re-app. since Step 126), with their documents and notes. Since Step 126 they also read, in a person\'s record (People, Members, Alumni and Time Machine, or Open the person file in Past Rounds), Joining Minerva: who referred the person, how many times they applied and each application with its outcome and documents; the record\'s other sections stay as each role reads them.',
   },
   {
     rule: 'candidates_notes_only',

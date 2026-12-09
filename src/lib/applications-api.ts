@@ -992,3 +992,12 @@ export async function submitApplication(form: FormData): Promise<{ id: string; v
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+/**
+ * Has this applicant another application, earlier or later, on the website
+ * or in the past rounds? (Step 126: one question, one Re-app. mark, whichever
+ * way round, in Candidates Screening as in Past Rounds.)
+ */
+export function hasOtherApplications(app: Pick<ApplicationRow, 'earlier_ids' | 'later_ids' | 'archive_earlier'>): boolean {
+  return (app.earlier_ids?.length ?? 0) + (app.later_ids?.length ?? 0) + (app.archive_earlier?.length ?? 0) > 0;
+}

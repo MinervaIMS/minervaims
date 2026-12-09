@@ -1,7 +1,7 @@
 import { History, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  STATUS_LABELS, applyDivisionLabel, evaluationDivision,
+  STATUS_LABELS, applyDivisionLabel, evaluationDivision, hasOtherApplications,
   type ApplicationRow, type EarlierApplication,
 } from '@/lib/applications-api';
 import { lockDate, roundOf, type ApplicationLock } from '@/lib/application-rounds';
@@ -52,22 +52,21 @@ function archiveSaid(a: ArchiveMatch): string {
   return `${a.round}: ${outcomeLabel(a)}`;
 }
 
-/** The short mark beside a name in the register. */
-export function AppliedBeforeMark({ app, apps }: { app: Linkable; apps: readonly Linkable[] }) {
-  const before = otherApplications(app, apps).filter((o) => o.when === 'earlier');
-  const archived = app.archive_earlier ?? [];
-  if (!before.length && !archived.length) return null;
+/**
+ * The Re-app. mark (Step 126): one icon for an applicant who applied in
+ * another round, before or after this one, laid out like the Priority mark
+ * (its own narrow column in the register, beside the name on a phone).
+ * The other applications are named in its tooltip; the window lists them.
+ */
+export function RepeatMark({ app, apps, className = '' }: { app: Linkable; apps: readonly Linkable[]; className?: string }) {
+  if (!hasOtherApplications(app)) return <span className="sr-only">Only this application</span>;
   const said = [
-    ...before.map((o) => `${o.round}: ${STATUS_LABELS[o.status] ?? o.status}`),
-    ...archived.map(archiveSaid),
+    ...otherApplications(app, apps).map((o) => `${o.round}: ${STATUS_LABELS[o.status] ?? o.status}`),
+    ...(app.archive_earlier ?? []).map(archiveSaid),
   ].join('; ');
   return (
-    <span
-      className="ml-2 inline-flex items-center gap-1 border border-accent/30 bg-accent/5 px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-accent"
-      title={`Applied before. ${said}`}
-      data-applied-before
-    >
-      <History className="h-3 w-3" aria-hidden="true" />Applied before<span className="sr-only">: {said}</span>
+    <span className={`inline-flex align-middle ${className}`} title={said ? `Applied in another round. ${said}` : 'Applied in another round'} aria-label="Applied in another round" data-repeat-mark>
+      <History className="h-[1.05rem] w-[1.05rem] shrink-0 text-accent" aria-hidden="true" />
     </span>
   );
 }
@@ -91,7 +90,7 @@ export function OtherApplicationsCard({ app, apps, history, archive, onOpen, onO
   if (!others.length && !archived.length) return null;
   const before = others.filter((o) => o.when === 'earlier').length + archived.length;
   return (
-    <ControlCard label={before ? 'Applied before' : 'Applied again'}>
+    <ControlCard label="Other applications">
       <ul className="divide-y divide-separator" data-other-applications>
         {others.map((o) => (
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">

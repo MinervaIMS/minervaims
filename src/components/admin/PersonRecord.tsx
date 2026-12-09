@@ -8,27 +8,36 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAccess } from '@/hooks/useAccess';
 import { friendlyError } from '@/lib/errors';
 import { rosterTeamShort } from '@/lib/rosters';
 import { careerSummary, stretchLabel } from '@/lib/career';
 import { fetchPersonRecord, setExpelled, setPublicHidden, type PersonRecord, type PersonRecordKind } from '@/lib/rosters-api';
 import { expulsionSemesters, semesterLabelOf } from '@/lib/expulsion';
 import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
+import { PersonJoining } from '@/components/admin/people/PersonJoining';
 
 // =====================================================================
 // One person's record (Step 94B): the same person whether they are a
-// member today, an alumnus, or somebody the history remembers.
+// member today, an alumnus, or somebody the history remembers. Since
+// Step 126 it reads as their path, in order:
 // ---------------------------------------------------------------------
 //   In Minerva since, semesters recorded, promotions, reports
+//   Joining Minerva     (Step 126) who referred them, how many times they
+//                       applied, each application's outcome and its
+//                       documents: for the readers of Recruiting > Past
+//                       Rounds only (the President, the Vice President and
+//                       the association account; PersonJoining)
 //   Career in Minerva   each step up, then every semester's role
 //   Reports             every published report that carries their name
-//   After Minerva       their alumni entry
+//   After Minerva       their alumni entry, with the company they are at now
 //   Expulsion           (Step 119) the semester a person was expelled in,
 //                       marked beside the name; the President and the
 //                       Vice-President record or remove it at the foot
 //
 // Opened from a name in People > Time Machine, Members and Alumni, by the
-// readers who see every division (the database refuses anybody else).
+// readers who see every division (the database refuses anybody else), and
+// from an application linked to its person in Recruiting > Past Rounds.
 // The internal person code is shown to the President, the Vice-President
 // and the Head of Operations only.
 // =====================================================================
@@ -58,7 +67,10 @@ function Figure({ label, value }: { label: string; value: string | number }) {
 
 export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTarget | null; onClose: () => void }) {
   const { session } = useAuth();
+  const { canView } = useAccess();
   const { toast } = useToast();
+  // Step 126: the applications are the keepers' of the past rounds.
+  const seesApplications = canView('applications-archive');
   const [record, setRecord] = useState<PersonRecord | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [expelKey, setExpelKey] = useState('');
@@ -145,6 +157,8 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
               <Figure label="Reports" value={record.reports.length} />
             </div>
 
+            {seesApplications && <PersonJoining personId={record.person_id} />}
+
             <section>
               <h3 className="font-serif text-subheading text-accent mb-2">Career in Minerva</h3>
               {summary.path.length === 0 ? (
@@ -209,7 +223,7 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
                   {record.alumni.map((a) => (
                     <div key={a.id} className="contents">
                       <dt className="text-muted-foreground">Class of</dt><dd>{a.graduation_year}</dd>
-                      {a.company && <><dt className="text-muted-foreground">Company</dt><dd>{a.company}</dd></>}
+                      {a.company && <><dt className="text-muted-foreground">Company now</dt><dd data-company-now>{a.company}</dd></>}
                       {a.job_area && <><dt className="text-muted-foreground">Job area</dt><dd>{a.job_area}</dd></>}
                       {a.city && <><dt className="text-muted-foreground">City</dt><dd>{a.city}</dd></>}
                     </div>

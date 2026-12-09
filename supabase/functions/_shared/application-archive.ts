@@ -115,6 +115,33 @@ export function editionAccepted(edition: unknown): boolean {
 
 export type ArchiveKind = typeof ARCHIVE_KINDS[number];
 
+/**
+ * What became of a document the applicant attached to the round's form
+ * (Step 126): kept in the archive, no longer in the Society's Google
+ * Drive when the package was prepared, an empty file, or still to come.
+ */
+export const ARCHIVE_ATTACHED_STATES = ['kept', 'deleted', 'empty', 'pending'] as const;
+export type ArchiveAttachedState = typeof ARCHIVE_ATTACHED_STATES[number];
+export type ArchiveAttached = Partial<Record<ArchiveKind, ArchiveAttachedState>>;
+
+/** The package's record of what was attached, read strictly; null when it carries none. */
+export function readAttached(raw: unknown): ArchiveAttached | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: ArchiveAttached = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(ARCHIVE_KINDS as readonly string[]).includes(k)) continue;
+    if (!(ARCHIVE_ATTACHED_STATES as readonly string[]).includes(String(v))) continue;
+    out[k as ArchiveKind] = v as ArchiveAttachedState;
+  }
+  return out;
+}
+
+/** The same record, whatever the order of its keys. */
+export function sameAttached(a: ArchiveAttached | null | undefined, b: ArchiveAttached | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return ARCHIVE_KINDS.every((k) => (a[k] ?? null) === (b[k] ?? null));
+}
+
 export interface ArchiveNote {
   text: string;
   /** A document the note points to (a Google Drive link), shown as a link. */
@@ -165,6 +192,8 @@ export interface ArchiveEntryIn {
    * change is recorded beside it.
    */
   rename: { was: string; evidence: string } | null;
+  /** Step 126: what the applicant attached, when the package says (edition 126 on). */
+  attached: ArchiveAttached | null;
 }
 
 const ROUND_KEY = /^(\d{4})-(spring|fall)$/;
@@ -328,6 +357,7 @@ export function readArchiveEntry(raw: unknown): { entry: ArchiveEntryIn } | { er
       details,
       files,
       rename: nameWas && nameEvidence && nameWas !== fullName ? { was: nameWas, evidence: nameEvidence } : null,
+      attached: readAttached(r.attached),
     },
   };
 }
@@ -411,6 +441,94 @@ export function archiveMatches(
   return out;
 }
 
+// ── The person file (Step 126) ──────────────────────────────────────
+/** What is known of one person of the register, to find their applications. */
+export interface PersonFacts {
+  personId: string;
+  /** people.code, the code every application of theirs carries. */
+  code: string | null;
+  /** Their member record's addresses (member_email_addresses: an address two members share is in neither's). */
+  emails: ReadonlySet<string>;
+  /** The accounts of their member records. */
+  accounts: ReadonlySet<string>;
+  /** The website's applications that carry their code (applicant_codes). */
+  codeApps: ReadonlySet<string>;
+}
+
+export interface PersonArchiveRow {
+  id: string; round_key: string; round_label: string; source: string; referred_by?: string | null;
+  preferences?: string[] | null; stage?: string | null; outcome?: string | null; outcome_source?: string | null;
+  accepted_in?: string | null; attached?: unknown; email?: string | null; person_id?: string | null;
+  applicant_code?: string | null; register_unlinked?: string | null;
+}
+export interface PersonWebsiteRow {
+  id: string; created_at: string; email?: string | null; user_id?: string | null; status: string;
+  first_choice?: string | null; second_choice?: string | null; offer_division?: string | null;
+  cv_path?: string | null; answer_path?: string | null;
+  /** The round the application belongs to (roundOf in application-rounds.ts). */
+  round_key: string; round: string;
+}
+
+const addressOf = (v: unknown) => String(v ?? '').trim().toLowerCase();
+
+/**
+ * Is this application of a past round the person's? Their link from the
+ * check against the register, their code, or one of their own addresses;
+ * never a name. An application a keeper marked Not the same person stays
+ * apart from that person whatever it shares with them.
+ */
+export function isPersonsArchive(a: PersonArchiveRow, f: PersonFacts): boolean {
+  if (a.register_unlinked && a.register_unlinked === f.personId) return false;
+  if (a.person_id && a.person_id === f.personId) return true;
+  if (f.code && a.applicant_code === f.code) return true;
+  const email = addressOf(a.email);
+  return !!email && f.emails.has(email);
+}
+
+/** Is this application of the website's rounds the person's? Their code, account or one of their own addresses. */
+export function isPersonsWebsite(a: PersonWebsiteRow, f: PersonFacts): boolean {
+  if (f.codeApps.has(a.id)) return true;
+  if (a.user_id && f.accounts.has(String(a.user_id))) return true;
+  const email = addressOf(a.email);
+  return !!email && f.emails.has(email);
+}
+
+/**
+ * The first chapter of the person file: every application of theirs,
+ * oldest first (the rounds before the website, then the website's), with
+ * the route, the outcome and the documents kept, and who referred them.
+ */
+export function personFile(
+  archive: readonly PersonArchiveRow[],
+  files: ReadonlyArray<{ id: string; archive_id: string; kind: string; file_name: string; content_type?: string | null }>,
+  website: readonly PersonWebsiteRow[],
+  f: PersonFacts,
+) {
+  const own = archive.filter((a) => isPersonsArchive(a, f));
+  const web = website.filter((a) => isPersonsWebsite(a, f));
+  const applications = [
+    ...own.map((a) => ({
+      kind: 'archive' as const, id: a.id, round_key: a.round_key, round: a.round_label, sort: roundOrdinal(a.round_key) * 10,
+      source: a.source, referred_by: a.referred_by ?? null, first_choice: a.preferences?.[0] ?? null,
+      stage: a.stage ?? null, outcome: a.outcome ?? null, outcome_source: a.outcome_source ?? null, accepted_in: a.accepted_in ?? null,
+      attached: readAttached(a.attached),
+      documents: files.filter((d) => d.archive_id === a.id)
+        .map((d) => ({ kind: d.kind, file_id: d.id, file_name: d.file_name, content_type: d.content_type ?? null })),
+    })),
+    ...web.map((a) => ({
+      kind: 'website' as const, id: a.id, round_key: a.round_key, round: a.round, sort: roundOrdinal(a.round_key) * 10 + 1,
+      source: 'website', referred_by: null, first_choice: a.first_choice ?? null, second_choice: a.second_choice ?? null,
+      status: a.status, offer_division: a.offer_division ?? null, created_at: a.created_at,
+      documents: [
+        ...(a.cv_path ? [{ kind: 'cv' }] : []),
+        ...(a.answer_path ? [{ kind: 'answer' }] : []),
+      ],
+    })),
+  ].sort((x, y) => x.sort - y.sort || ('created_at' in x && 'created_at' in y ? String(x.created_at).localeCompare(String(y.created_at)) : 0));
+  const referredBy = [...new Set(own.filter((a) => a.source === 'referral' && a.referred_by).map((a) => String(a.referred_by).trim()).filter(Boolean))];
+  return { applications, referred_by: referredBy };
+}
+
 // ── The import, decided (Step 125c) ─────────────────────────────────
 /** A document already recorded for an application. */
 export interface RecordedFile {
@@ -424,8 +542,8 @@ export interface RecordedFile {
 
 /** What the database and the bucket hold for one group of the import. */
 export interface ImportFacts {
-  /** The applications already kept, by import key. */
-  existing: ReadonlyMap<string, { id: string; full_name: string }>;
+  /** The applications already kept, by import key (with what they record as attached, Step 126). */
+  existing: ReadonlyMap<string, { id: string; full_name: string; attached?: ArchiveAttached | null }>;
   /** The documents recorded for those applications. */
   recorded: readonly RecordedFile[];
   /** Applications deleted for good (on request): never added again. */
@@ -465,6 +583,12 @@ export interface ImportChunkPlan {
   waiting: number;
   /** Documents removed for good, left out. */
   skippedRemoved: number;
+  /**
+   * Applications already kept whose record of what was attached the
+   * package brings or changes (Step 126). An older edition carries none
+   * and changes nothing.
+   */
+  attach: Array<{ import_key: string; id: string; attached: ArchiveAttached }>;
 }
 
 /**
@@ -476,7 +600,7 @@ export interface ImportChunkPlan {
  * Run on the same group twice, the second run decides nothing new.
  */
 export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: ImportFacts): ImportChunkPlan {
-  const plan: ImportChunkPlan = { insert: [], kept: 0, refusedDeleted: [], rename: [], record: [], already: 0, missing: [], replace: [], waiting: 0, skippedRemoved: 0 };
+  const plan: ImportChunkPlan = { insert: [], kept: 0, refusedDeleted: [], rename: [], record: [], already: 0, missing: [], replace: [], waiting: 0, skippedRemoved: 0, attach: [] };
   const byApplication = new Map<string, RecordedFile[]>();
   for (const r of facts.recorded) (byApplication.get(r.archive_id) ?? byApplication.set(r.archive_id, []).get(r.archive_id)!).push(r);
   const seen = new Set<string>();
@@ -490,6 +614,9 @@ export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: Impor
       plan.kept += 1;
       if (e.rename && kept.full_name === e.rename.was && e.full_name !== kept.full_name) {
         plan.rename.push({ import_key: e.import_key, id: kept.id, was: e.rename.was, name: e.full_name, evidence: e.rename.evidence });
+      }
+      if (e.attached && !sameAttached(e.attached, kept.attached ?? null)) {
+        plan.attach.push({ import_key: e.import_key, id: kept.id, attached: e.attached });
       }
     }
     const recordedHere = kept ? byApplication.get(kept.id) ?? [] : [];
@@ -523,6 +650,8 @@ export interface PackageEntryKeys {
   key: string;
   round: string;
   files: Array<{ sha256: string; part: number | null; kind: string }>;
+  /** Step 126: what the applicant attached, when the package says. */
+  attached?: ArchiveAttached | null;
 }
 
 /** Where the package stands, part by part and round by round. */
@@ -540,6 +669,8 @@ export interface PackageSummary {
   replace: number;
   /** Earlier copies the package has no copy of: left as they are. */
   unlisted: number;
+  /** Applications already kept whose record of what was attached the import writes (Step 126). */
+  attached_new: number;
 }
 
 /**
@@ -550,12 +681,14 @@ export interface PackageSummary {
 export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
   /** The applications kept, by import key, with the documents recorded for each. */
   kept: ReadonlyMap<string, ReadonlyArray<{ key: string; kind: string }>>;
+  /** What each application kept records as attached (Step 126); absent before the Step 126 migration. */
+  attachedOf?: ReadonlyMap<string, ArchiveAttached | null>;
   deleted: ReadonlySet<string>;
   removed: ReadonlySet<string>;
 }): PackageSummary {
   const rounds = new Map<string, PackageSummary['rounds'][number]>();
   const parts = new Map<number, PackageSummary['parts'][number]>();
-  let entriesNew = 0, files = 0, filesNew = 0, deleted = 0, replace = 0, unlisted = 0;
+  let entriesNew = 0, files = 0, filesNew = 0, deleted = 0, replace = 0, unlisted = 0, attachedNew = 0;
   for (const e of entries) {
     const label = roundLabelOf(e.round);
     if (!label) continue;
@@ -566,6 +699,7 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
     const recordedFiles = facts.kept.get(e.key) ?? [];
     const recorded = new Set(recordedFiles.map((x) => x.key));
     if (!facts.kept.has(e.key)) { r.add += 1; entriesNew += 1; }
+    else if (e.attached && !sameAttached(e.attached, facts.attachedOf?.get(e.key) ?? null)) attachedNew += 1;
     const listed = new Map<string, { kind: string; part: number }>();
     for (const f of e.files) {
       const key = fileKeyOf(e.key, f.sha256);
@@ -599,5 +733,6 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
     deleted,
     replace,
     unlisted,
+    attached_new: attachedNew,
   };
 }

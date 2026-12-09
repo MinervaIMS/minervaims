@@ -613,6 +613,7 @@ export type Database = {
         Row: {
           accepted_in: string | null
           applicant_code: string | null
+          attached: Json | null
           bocconi_id: string | null
           communication: string | null
           details: NonNullable<Json>
@@ -646,6 +647,7 @@ export type Database = {
         Insert: {
           accepted_in?: string | null
           applicant_code?: string | null
+          attached?: Json | null
           bocconi_id?: string | null
           communication?: string | null
           details?: NonNullable<Json>
@@ -678,6 +680,7 @@ export type Database = {
         Update: {
           accepted_in?: string | null
           applicant_code?: string | null
+          attached?: Json | null
           bocconi_id?: string | null
           communication?: string | null
           details?: NonNullable<Json>
@@ -5620,6 +5623,10 @@ export type Database = {
       application_archive_reconcile: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      application_archive_set_attached: {
+        Args: { p_rows: Json }
+        Returns: number
       }
       application_archive_unlink: {
         Args: { p_by: string; p_id: string }

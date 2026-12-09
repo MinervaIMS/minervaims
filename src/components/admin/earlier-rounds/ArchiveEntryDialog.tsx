@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, History, Languages, Loader2, MessageSquare, Trash2, UserX } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, FileX, History, IdCard, Languages, Loader2, MessageSquare, Trash2, UserX } from 'lucide-react';
+import { useLatestSession } from '@/hooks/use-latest-session';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyError } from '@/lib/errors';
 import { useConfirm } from '@/components/admin/kit/ConfirmDialog';
@@ -12,8 +12,9 @@ import { statusBadgeClass } from '@/lib/applications-api';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
 import { Info } from '@/components/admin/recruiting/CandidateProfile';
+import { PersonRecordDialog, type PersonRecordTarget } from '@/components/admin/PersonRecord';
 import {
-  ARCHIVE_KIND_LABELS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, choiceName, deleteArchiveEntry,
+  ARCHIVE_KIND_LABELS, ARCHIVE_KINDS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, attachedLine, choiceName, deleteArchiveEntry,
   getArchiveEntry, isDue, otherLine, registerLine, removeArchiveFile, roundOrdinal, studyYearLabel, unlinkArchiveEntry,
   type ArchiveCorrection, type ArchiveDetail, type ArchiveFile, type ArchiveKind, type ArchiveNote,
 } from '@/lib/application-archive';
@@ -39,7 +40,11 @@ import {
 // The President, the Vice President and the association account may also
 // say a link to the register is wrong (Not the same person), remove a
 // document attached by mistake and delete the application (a request for
-// deletion, or the end of its four years).
+// deletion, or the end of its four years). Since Step 126 they open the
+// person file of an application linked to its person (Open the person
+// file, beside the code too): every application, the referral, the
+// documents, the career, the reports and the company now, in one record.
+// The person file opens above this window, which stays where it was.
 // =====================================================================
 
 const FIELD_LABELS: Record<ArchiveCorrection['field'], string> = { full_name: 'Name', outcome: 'Outcome', accepted_in: 'Division' };
@@ -148,13 +153,15 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
   /** After "Not the same person", so the list reads the application again. */
   onChanged?: () => void;
 }) {
-  const { session } = useAuth();
+  // Step 126: opened once per application, never again at a token renewal.
+  const { sessionRef, userId } = useLatestSession();
   const { toast } = useToast();
   const { confirm, dialog } = useConfirm();
   const [data, setData] = useState<ArchiveDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [personOf, setPersonOf] = useState<PersonRecordTarget | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [signing, setSigning] = useState(false);
   const [right, setRight] = useState<'answer' | 'cover_letter'>('answer');
@@ -167,7 +174,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     setData(null);
     setUrls({});
     setMoreOpen(false);
-    getArchiveEntry(session, id)
+    getArchiveEntry(sessionRef.current, id)
       .then((r) => {
         if (!live) return;
         setData(r);
@@ -176,7 +183,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
       .catch((e) => { if (live) toast({ title: 'The earlier application did not open', description: friendlyError(e), variant: 'destructive' }); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [id, session, toast, reload]);
+  }, [id, userId, sessionRef, toast, reload]);
 
   const first = (kind: ArchiveKind) => data?.files.find((f) => f.kind === kind) ?? null;
   const cv = first('cv');
@@ -191,7 +198,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     if (!wanted.length) return;
     let live = true;
     setSigning(true);
-    Promise.all(wanted.map((f) => archiveFileUrl(session, f.id, 'view').then((r) => [f.id, r.url] as const).catch(() => null)))
+    Promise.all(wanted.map((f) => archiveFileUrl(sessionRef.current, f.id, 'view').then((r) => [f.id, r.url] as const).catch(() => null)))
       .then((pairs) => {
         if (!live) return;
         setUrls((u) => ({ ...u, ...Object.fromEntries(pairs.filter((p): p is readonly [string, string] => !!p)) }));
@@ -199,14 +206,14 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
       .finally(() => { if (live) setSigning(false); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cv?.id, rightFile?.id, session]);
+  }, [cv?.id, rightFile?.id, userId]);
 
   const download = async (f: ArchiveFile) => {
     if (!data || busy) return;
     setBusy(f.id);
     let objectUrl: string | null = null;
     try {
-      const { url } = await archiveFileUrl(session, f.id, 'download');
+      const { url } = await archiveFileUrl(sessionRef.current, f.id, 'download');
       const res = await fetch(url);
       if (!res.ok) throw new Error('The document could not be fetched.');
       objectUrl = URL.createObjectURL(await res.blob());
@@ -234,7 +241,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     if (!ok) return;
     setBusy(f.id);
     try {
-      await removeArchiveFile(session, f.id);
+      await removeArchiveFile(sessionRef.current, f.id);
       setData((d) => (d ? { ...d, files: d.files.filter((x) => x.id !== f.id) } : d));
       toast({ title: 'Document removed' });
     } catch (e) {
@@ -256,7 +263,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     if (!ok) return;
     setBusy('unlink');
     try {
-      const r = await unlinkArchiveEntry(session, e.id);
+      const r = await unlinkArchiveEntry(sessionRef.current, e.id);
       toast({ title: 'Kept apart from the register', description: r.restored ? `${r.restored} ${r.restored === 1 ? 'value was' : 'values were'} put back.` : undefined });
       setReload((n) => n + 1);
       onChanged?.();
@@ -278,7 +285,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     if (!ok) return;
     setBusy('entry');
     try {
-      await deleteArchiveEntry(session, data.entry.id);
+      await deleteArchiveEntry(sessionRef.current, data.entry.id);
       toast({ title: 'Earlier application deleted' });
       onDeleted?.(data.entry.id);
       onClose();
@@ -300,6 +307,13 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
   const after = others.length - before;
   const notes = e?.notes ?? [];
   const register = e ? registerLine(e) : null;
+  // Step 126: a document attached to the form but not in the archive, and why.
+  const lost = e ? ARCHIVE_KINDS.flatMap((k) => {
+    if (data?.files.some((f) => f.kind === k)) return [];
+    const line = attachedLine(k, e.attached?.[k]);
+    return line ? [{ kind: k, line }] : [];
+  }) : [];
+  const lostLine = (kinds: ArchiveKind[]) => lost.filter((l) => kinds.includes(l.kind)).map((l) => l.line).join(' ');
 
   return (
     <>
@@ -345,6 +359,16 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                     <Info label="Second choice" value={choiceName(e.preferences[1]) || '-'} />
                     <Info label="Round" value={e.round_label} />
                   </div>
+                  {lost.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 border-t border-separator pt-3 text-sm text-muted-foreground" data-attached-flags>
+                      {lost.map((l) => (
+                        <li key={l.kind} className="flex items-start gap-2">
+                          <FileX className="mt-0.5 h-4 w-4 shrink-0 text-destructive/70" aria-hidden="true" />
+                          <span>{l.line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <button data-ro type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} className="mt-3 inline-flex items-center gap-1 text-xs text-accent hover:underline">
                     <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                     {moreOpen ? 'Hide extra details' : 'Show more details'}
@@ -357,7 +381,14 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                       <Info label="LinkedIn address" value={e.linkedin_url || '-'} link={linkedIn || undefined} />
                       {e.preferences.length > 2 && <Info label="Further choices" value={e.preferences.slice(2).map(choiceName).join(', ')} />}
                       {e.operations_interest !== null && <Info label="Operations" value={e.operations_interest ? 'Also interested' : 'Not interested'} />}
-                      {data.show_code && e.applicant_code && <Info label="Code" value={e.applicant_code} />}
+                      {data.show_code && e.applicant_code && (data.can_keep && e.person_id ? (
+                        <div>
+                          <div className="text-xs uppercase tracking-wider text-muted-foreground">Code</div>
+                          <button type="button" data-ro onClick={() => setPersonOf({ kind: 'person', id: e.person_id as string, name: e.full_name })} className="font-mono text-accent underline-offset-4 hover:underline" title="Open the person file" data-open-person-code>
+                            {e.applicant_code}
+                          </button>
+                        </div>
+                      ) : <Info label="Code" value={e.applicant_code} />)}
                       {!!e.details?.submissions && <Info label="Form sent" value={`${e.details.submissions} times`} />}
                       {!!e.details?.also_referred_by && <Info label="Also referred" value={typeof e.details.also_referred_by === 'string' ? `By ${e.details.also_referred_by}` : 'Yes'} />}
                     </div>
@@ -378,9 +409,14 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                   <ControlCard label="Member register">
                     <p className="text-sm text-foreground" data-register-line>{register ?? 'Not linked to a person of the member register.'}</p>
                     {data.can_keep && e.person_id && (
-                      <Button type="button" variant="outline" size="sm" className="h-11 lg:h-8" disabled={busy === 'unlink'} onClick={() => void unlink()} data-not-same-person>
-                        {busy === 'unlink' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserX className="mr-1.5 h-4 w-4" />}Not the same person
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" data-ro variant="outline" size="sm" className="h-11 lg:h-8" onClick={() => setPersonOf({ kind: 'person', id: e.person_id as string, name: e.full_name })} data-open-person-file>
+                          <IdCard className="mr-1.5 h-4 w-4" />Open the person file
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" className="h-11 lg:h-8" disabled={busy === 'unlink'} onClick={() => void unlink()} data-not-same-person>
+                          {busy === 'unlink' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserX className="mr-1.5 h-4 w-4" />}Not the same person
+                        </Button>
+                      </div>
                     )}
                   </ControlCard>
                 </div>
@@ -403,7 +439,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                 )}
 
                 {others.length > 0 && (
-                  <ControlCard label={before && after ? 'Other applications' : before ? 'Applied before' : 'Applied again'}>
+                  <ControlCard label="Other applications">
                     <ul className="divide-y divide-separator" data-archive-others>
                       {others.map((o) => (
                         <li key={`${o.kind}:${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
@@ -458,7 +494,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                 file={cv}
                 url={cv ? urls[cv.id] ?? null : null}
                 loading={signing}
-                empty="No CV was kept"
+                empty={lostLine(['cv']) || 'No CV was kept'}
                 savesAs={cv ? archiveFileName(e.full_name, 'cv', extOf(cv.file_name)) : ''}
                 busy={!!cv && busy === cv.id}
                 onDownload={() => cv && void download(cv)}
@@ -469,7 +505,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                 file={rightFile}
                 url={rightFile ? urls[rightFile.id] ?? null : null}
                 loading={signing}
-                empty="No written answer or cover letter was kept"
+                empty={lostLine(['answer', 'cover_letter']) || 'No written answer or cover letter was kept'}
                 savesAs={rightFile ? archiveFileName(e.full_name, rightFile.kind, extOf(rightFile.file_name)) : ''}
                 busy={!!rightFile && busy === rightFile.id}
                 onDownload={() => rightFile && void download(rightFile)}
@@ -490,6 +526,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
         </DialogContent>
       </Dialog>
       {dialog}
+      <PersonRecordDialog target={personOf} onClose={() => setPersonOf(null)} />
     </>
   );
 }

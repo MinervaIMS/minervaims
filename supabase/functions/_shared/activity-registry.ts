@@ -339,7 +339,7 @@ export const READS: Record<string, string[]> = {
   'admin-treasury': ['list', 'receipt-upload-url', 'receipt-url'],
   // Step 125: upload-urls only prepares uploads; the import records them.
   // plan reads what an import would add and writes nothing.
-  'application-archive': ['list', 'get', 'plan', 'upload-urls'],
+  'application-archive': ['list', 'get', 'person', 'plan', 'upload-urls'],
   'admin-users': ['list'],
   // notify-received: the "application received" email the system sends once;
   // sign-own-doc: an applicant opening their OWN document.

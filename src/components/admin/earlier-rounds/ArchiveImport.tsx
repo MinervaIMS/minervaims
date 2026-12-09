@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, FolderOpen, FolderPlus, Loader2, Upload } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useLatestSession } from '@/hooks/use-latest-session';
 import { friendlyError } from '@/lib/errors';
 import {
   archiveDay, partRows, planHasWork, planImport, readPackage, replaceCount, runImport, ARCHIVE_OLD_EDITION, NO_MANIFEST,
@@ -43,7 +43,9 @@ export function ArchiveImport({ open, onOpenChange, onImported }: {
   onOpenChange: (open: boolean) => void;
   onImported: () => void;
 }) {
-  const { session } = useAuth();
+  // Step 126: every call of a long import signed with the token of that moment.
+  const { sessionRef } = useLatestSession();
+  const session = () => sessionRef.current;
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>('choose');
   const [read, setRead] = useState<ReadPackage | null>(null);
@@ -216,6 +218,7 @@ export function ArchiveImport({ open, onOpenChange, onImported }: {
               <li>{plan.entries_new === 0 ? `Every application of the package is already kept (${kept}); none is added twice.` : `${n(plan.entries_new, 'application', 'applications')} will be added; the ${kept} already kept are left as they are.`}</li>
               <li>{toAddChosen === 0 ? 'Every document of the folders chosen is already kept.' : `${n(toAddChosen, 'document', 'documents')} of the folders chosen will be added, each checked against its checksum.`}</li>
               {notChosen.length > 0 && <li data-parts-waiting>The documents of {partsLine(notChosen)} wait for {notChosen.length === 1 ? 'that part' : 'those parts'}: add {notChosen.length === 1 ? 'its folder' : 'their folders'} now with Add another folder, or import {notChosen.length === 1 ? 'it' : 'them'} later, in any order. Nothing is added twice.</li>}
+              {(plan.attached_new ?? 0) > 0 && <li data-attached-line>What each applicant attached to the form is recorded for {n(plan.attached_new ?? 0, 'application', 'applications')} already kept, so that a document attached but no longer available is flagged in its window.</li>}
               {(plan.names_corrected ?? 0) > 0 && <li>{n(plan.names_corrected ?? 0, 'name', 'names')} of applications already kept will be corrected, each with its evidence (the order of the applicant&rsquo;s own email address), kept beside the application.</li>}
               {replacing > 0 && <li data-replace-line>{n(replacing, 'earlier copy', 'earlier copies')} of {replacing === 1 ? 'a document' : 'documents'} (a Word file the package now gives as PDF) will be removed as the PDF of {replacing === 1 ? 'it' : 'each'} is kept, so that each document is kept once and never missing in between; {replacing === 1 ? 'its record is' : 'their records are'} saved in the backup first.</li>}
               {unlisted > 0 && <li data-unlisted-line>{n(unlisted, 'document', 'documents')} kept from an earlier import {unlisted === 1 ? 'has' : 'have'} no copy in this package: {unlisted === 1 ? 'it is' : 'they are'} left as {unlisted === 1 ? 'it is' : 'they are'}.</li>}
@@ -250,7 +253,7 @@ export function ArchiveImport({ open, onOpenChange, onImported }: {
         {step === 'done' && result && (
           <div className="space-y-3 text-sm" data-archive-done role="status">
             <p className="text-foreground">
-              Import complete: {n(result.added, 'application', 'applications')} and {n(result.files_added, 'document', 'documents')} added{result.already ? `, ${result.already} already kept` : ''}{result.renamed ? `, ${n(result.renamed, 'name', 'names')} corrected` : ''}{result.replaced ? `, ${n(result.replaced, 'earlier copy', 'earlier copies')} removed` : ''}.
+              Import complete: {n(result.added, 'application', 'applications')} and {n(result.files_added, 'document', 'documents')} added{result.already ? `, ${result.already} already kept` : ''}{result.renamed ? `, ${n(result.renamed, 'name', 'names')} corrected` : ''}{result.replaced ? `, ${n(result.replaced, 'earlier copy', 'earlier copies')} removed` : ''}{result.attached ? `, what was attached recorded for ${n(result.attached, 'application', 'applications')}` : ''}.
             </p>
             {rowsAfter.length > 0 && <PartsTable list={rowsAfter} label="Where the package stands" />}
             {rowsAfter.length > 0 && (stillToImport.length === 0 ? (

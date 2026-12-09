@@ -107,19 +107,20 @@ test('one person\'s applications are linked by email, Bocconi ID or account, nev
   assert.doesNotMatch(read('supabase/functions/_shared/application-lock.ts'), /first_name|surname/, 'never a name');
 });
 
-test('Candidates Screening: rounds, a lock per application, a banner, and Applied before', () => {
+test('Candidates Screening: rounds, a lock per application, a banner, and the Re-app. mark (Applied before until Step 126)', () => {
   const page = read('src/components/admin/CandidatesManagement.tsx');
   assert.doesNotMatch(page, /semesterOf|currentSemester|viewingArchived/, 'rounds, not calendar semesters');
   assert.match(page, /const canEdit = \(a: Pick<ApplicationRow, 'created_at' \| 'locked'>\) => canChangeStatus && !isLocked\(a\);/);
   assert.match(page, /canAddNotes=\{canAddNotes && !isLocked\(detail\.application\)\}/);
   assert.match(page, /locked=\{isLocked\(detail\.application\)\}/);
   assert.match(page, /data-screening-lock/);
-  assert.match(page, /<AppliedBeforeMark app=\{a\} apps=\{apps\} \/>/);
+  // Step 126: one mark for another round, earlier or later, in its own column beside Priority.
+  assert.match(page, /<RepeatMark app=\{a\} apps=\{apps\} \/>/);
   assert.match(page, /\{s\.label\}\{s\.key === currentRound\(\)\.key \? ' \(current\)' : roundIsLocked\(s\.key\) \? ' \(locked\)' : ''\}/);
   assert.match(read('src/components/admin/recruiting/RejectRemaining.tsx'), /a\.semester_label === round\) && !a\.locked/);
   assert.match(read('src/components/admin/recruiting/CandidateStatusControl.tsx'), /Locked: this application is kept as it is, so its status cannot change\./);
   const earlier = read('src/components/admin/recruiting/EarlierApplications.tsx');
-  assert.match(earlier, /data-applied-before/);
+  assert.match(earlier, /data-repeat-mark/);
   assert.match(earlier, /data-other-applications/);
 });
 

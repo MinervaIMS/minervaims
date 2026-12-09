@@ -223,7 +223,8 @@ test('application-archive: reviewers read a candidate\'s earlier applications; t
   assert.deepEqual(lists(fn), lists(read('supabase/functions/admin-applications/index.ts')), 'the same reviewers as Candidates Screening');
   assert.match(fn, /Deno\.serve\(audited\('application-archive'/);
   assert.match(fn, /const canKeep = isAdminEmail \|\| roleNames\.some\(\(r\) => \(ARCHIVE_KEEPER_ROLES as readonly string\[\]\)\.includes\(r\)\);/);
-  assert.match(fn, /\['list', 'plan', 'upload-urls', 'import', 'reconcile', 'unlink', 'tidy', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
+  // Step 126: the person file's applications are the keepers' too.
+  assert.match(fn, /\['list', 'person', 'plan', 'upload-urls', 'import', 'reconcile', 'unlink', 'tidy', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
   assert.match(fn, /createSignedUrl\(file\.storage_path, 5 \* 60/);
   assert.match(fn, /createSignedUploadUrl\(path, \{ upsert: true \}\)/);
   assert.match(fn, /const read = readArchiveEntry\(raw\);/);
@@ -243,7 +244,8 @@ test('application-archive: reviewers read a candidate\'s earlier applications; t
 
 test('Activity Log: every archive action recorded with its own sentence', async () => {
   const reg = await load('supabase/functions/_shared/activity-registry.ts', 'registry');
-  assert.deepEqual(reg.READS['application-archive'], ['list', 'get', 'plan', 'upload-urls']);
+  // Step 126: person reads the person file's applications and writes nothing.
+  assert.deepEqual(reg.READS['application-archive'], ['list', 'get', 'person', 'plan', 'upload-urls']);
   assert.equal(reg.verbFor('application-archive', 'file-url'), 'download');
   assert.equal(reg.verbFor('application-archive', 'import'), 'create');
   assert.equal(reg.verbFor('application-archive', 'delete'), 'delete');
@@ -291,9 +293,11 @@ test('workspace: Past Rounds is a page of the menu with its own rows (Step 125b)
   assert.match(imp, /\(await sha256Of\(d\.local\)\) !== d\.file\.sha256/, 'every document checked against its checksum');
 });
 
-test('Candidates Screening: Applied before counts the earlier rounds, each one press away', () => {
+test('Candidates Screening: the Re-app. mark counts the earlier rounds, each one press away', () => {
   const card = read('src/components/admin/recruiting/EarlierApplications.tsx');
-  assert.match(card, /const archived = app\.archive_earlier \?\? \[\];/);
+  // Step 126: the mark (Re-app.) names the past rounds as well as the website's.
+  assert.match(card, /\.\.\.\(app\.archive_earlier \?\? \[\]\)\.map\(archiveSaid\),/);
+  assert.match(read('src/lib/applications-api.ts'), /\(app\.archive_earlier\?\.length \?\? 0\)/);
   assert.match(card, /data-archive-application/);
   assert.match(card, /Applying again is read as a positive sign of genuine commitment; an earlier outcome does not affect this one\./);
   const screening = read('src/components/admin/CandidatesManagement.tsx');
