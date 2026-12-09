@@ -227,7 +227,9 @@ test('application-archive: reviewers read a candidate\'s earlier applications; t
   assert.match(fn, /createSignedUrl\(file\.storage_path, 5 \* 60/);
   assert.match(fn, /createSignedUploadUrl\(path, \{ upsert: true \}\)/);
   assert.match(fn, /const read = readArchiveEntry\(raw\);/);
-  assert.match(fn, /if \(objects\.get\(path\) !== f\.bytes\) \{ missing\.push/, 'a document is recorded only once found uploaded at its size');
+  // Since Step 125c the import is decided by the planner of the shared rules.
+  assert.match(fn, /const plan = planImportChunk\(entries, \{ existing, recorded, deleted, removed, objects, pathOf \}\);/);
+  assert.match(read(RULES), /if \(path && facts\.objects\.get\(path\) === f\.bytes\) \{\s*plan\.record\.push/, 'a document is recorded only once found uploaded at its size');
   assert.match(fn, /upsert\(fresh, \{ onConflict: 'import_key', ignoreDuplicates: true \}\)/, 'an import never overwrites');
   assert.match(fn, /semester_members/, 'an outcome the sheet lacks comes from the register, by email');
   assert.match(fn, /if \(!canKeep && !\(await linkedArchiveIds\(supabase\)\)\.has\(id\)\) return json\(\{ error: NOT_LINKED \}, 403\);/, 'a reviewer opens only a candidate\'s own');

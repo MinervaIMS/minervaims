@@ -765,6 +765,25 @@ export type Database = {
           },
         ]
       }
+      application_archive_deleted: {
+        Row: {
+          deleted_at: string
+          deleted_by: string | null
+          import_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          deleted_by?: string | null
+          import_key: string
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string | null
+          import_key?: string
+        }
+        Relationships: []
+      }
       application_archive_files: {
         Row: {
           added_at: string
@@ -815,6 +834,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      application_archive_removed_files: {
+        Row: {
+          file_key: string
+          removed_at: string
+          removed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          file_key: string
+          removed_at?: string
+          removed_by?: string | null
+        }
+        Update: {
+          file_key?: string
+          removed_at?: string
+          removed_by?: string | null
+        }
+        Relationships: []
       }
       application_email_map: {
         Row: {

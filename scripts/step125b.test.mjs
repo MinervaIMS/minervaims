@@ -41,6 +41,10 @@ const load = async (p, name) => {
 };
 const PG = process.env.MIMS_PG;
 const psql = (args, input) => execFileSync('psql', [PG, '-v', 'ON_ERROR_STOP=1', ...args], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
+// The Step 125c test changes the same functions and runs at the same time:
+// each takes this lock (held until its psql ends), so one works at a time.
+const TEST_LOCK = "SELECT pg_advisory_lock(hashtext('mims:test:archive-functions'))";
+const psqlLocked = (args, input) => psql(['-c', TEST_LOCK, ...args, ...(input === undefined ? [] : ['-f', '-'])], input);
 const EM_DASH = String.fromCharCode(0x2014);
 const MIGRATION = 'supabase/migrations/20270205090000_step125b_applicant_codes_register_check.sql';
 const FN = 'supabase/functions/application-archive/index.ts';
@@ -72,9 +76,10 @@ test('import: every lookup by key goes in groups short enough for the address', 
   assert.ok(encodeURI(before).length > 30000);
   const fn = read(FN);
   assert.match(fn, /const existingRows = await inChunks<any>\(entries\.map\(\(e\) => e\.import_key\)/);
-  assert.match(fn, /await inChunks<any>\(keys, \(part\) => supabase\.from\('application_archive_files'\)/);
+  // Since Step 125c the documents recorded are read by application, in groups too.
+  assert.match(fn, /const recordedRows = await inChunks<any>\(existingRows\.map\(\(r: any\) => r\.id\), \(part\) => supabase\.from\('application_archive_files'\)/);
   assert.match(fn, /await inChunks<any>\(wanted\.map\(\(w\) => w\.key\)/);
-  assert.doesNotMatch(fn, /\.in\('file_key', keys\)|\.in\('import_key', entries\.map/, 'no lookup carries every key at once');
+  assert.doesNotMatch(fn, /\.in\('file_key', keys\)|\.in\('import_key', entries\.map|\.in\('archive_id', existingRows/, 'no lookup carries every key at once');
   // Candidates Screening's own lookups by application, in groups too.
   const apps = read(APPS);
   assert.match(apps, /async function byApplication\(ids: string\[\]/);
@@ -124,7 +129,7 @@ test('application-archive: the page is the keepers\', a candidate\'s own earlier
   assert.match(fn, /if \(!referenced\.has\(path\) && Number\.isFinite\(at\) && at < cutoff\) remove\.push\(path\);/);
   assert.equal((fn.match(/audit\.skip\(\)/g) ?? []).length, 1, 'only the automatic clean-up is left out when it finds nothing');
   // A name the package corrects: only where the stored name is the old one, with its evidence.
-  assert.match(fn, /\.update\(\{ full_name: e\.full_name \}\)\.eq\('id', id\)\.eq\('full_name', e\.rename\.was\)/);
+  assert.match(fn, /\.update\(\{ full_name: r\.name \}\)\.eq\('id', r\.id\)\.eq\('full_name', r\.was\)/);
   assert.match(fn, /evidence: e\.rename\.evidence, source: 'package'/);
   assert.match(fn, /supabase\.rpc\('applicant_codes_assign'\)/);
   assert.doesNotMatch(fn, /from '\.\.\/(?!_shared\/)/, 'imports only from _shared');
@@ -245,19 +250,21 @@ test('the window is the candidate\'s: details, outcome and register side by side
 
 test('import: one folder per part, the manifest found in any, then the check against the register', async () => {
   const lib = await load(LIB, 'lib-import');
-  assert.match(lib.NO_MANIFEST, /first part of the package/);
-  assert.match(lib.NO_MANIFEST, /Add another folder/);
+  // Since Step 125c every part carries the manifest: any folder can start.
+  assert.match(lib.NO_MANIFEST, /choose the folder of any part/);
   const manifest = JSON.stringify({
-    kind: 'mims-application-archive', version: 1, rounds: [], totals: { applications: 1, files: 2, bytes: 2 },
+    kind: 'mims-application-archive', version: 1, edition: '125c', parts: 2, rounds: [], totals: { applications: 1, files: 2, bytes: 2 },
     applications: [{ import_key: '2024-fall:form:abcd1234', round: '2024-fall', round_label: 'Fall 2024', email: null, bocconi_id: null, outcome: null,
-      files: [{ id: 'f0001', kind: 'cv', path: 'files/2024-fall/f0001.pdf', name: 'cv.pdf', bytes: 1, sha256: 'a'.repeat(64) },
-        { id: 'f0002', kind: 'answer', path: 'files/2024-fall/f0002.pdf', name: 'a.pdf', bytes: 1, sha256: 'b'.repeat(64) }] }],
+      files: [{ id: 'f0001', kind: 'cv', path: 'files/2024-fall/f0001.pdf', name: 'cv.pdf', bytes: 1, sha256: 'a'.repeat(64), part: 1 },
+        { id: 'f0002', kind: 'answer', path: 'files/2024-fall/f0002.pdf', name: 'a.pdf', bytes: 1, sha256: 'b'.repeat(64), part: 2 }] }],
   });
-  const part2 = [new File(['x'], 'f0002.pdf')];
-  await assert.rejects(lib.readPackage(part2), (e) => e.message === lib.NO_MANIFEST);
+  await assert.rejects(lib.readPackage([new File(['x'], 'f0002.pdf')]), (e) => e.message === lib.NO_MANIFEST);
+  const part2 = [new File([manifest], 'manifest.json'), new File(['x'], 'f0002.pdf')];
   const part1 = [new File([manifest], 'manifest.json'), new File(['x'], 'f0001.pdf')];
   const one = await lib.readPackage(part1);
   assert.deepEqual(one.missing, ['f0002.pdf']);
+  assert.deepEqual(one.partsChosen, [1]);
+  assert.deepEqual((await lib.readPackage(part2)).partsChosen, [2], 'the second part alone is read too');
   const both = await lib.readPackage([...part2, ...part1]);
   assert.deepEqual(both.missing, []);
   assert.equal(both.found.size, 2);
@@ -294,9 +301,9 @@ test('migration: safe twice, closed to the browser, no personal data, deletes no
 });
 
 test('migration on a database: codes, the check, the evidence and Not the same person', { skip: !PG && 'MIMS_PG not set' }, () => {
-  psql(['-q', '-f', join(ROOT, MIGRATION)]);
-  psql(['-q', '-f', join(ROOT, MIGRATION)]);
-  const out = psql(['-At', '-q'], `
+  psqlLocked(['-q', '-f', join(ROOT, MIGRATION)]);
+  psqlLocked(['-q', '-f', join(ROOT, MIGRATION)]);
+  const out = psqlLocked(['-At', '-q'], `
 BEGIN;
 SET LOCAL client_min_messages = warning;
 -- Three people of the register, made up for the test, on rosters of 2031 and 2030.

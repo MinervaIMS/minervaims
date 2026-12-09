@@ -6,9 +6,10 @@ import { RECRUITING_DIVISIONS, intakeOf } from '../_shared/recruiting.ts';
 import { roundOf } from '../_shared/application-rounds.ts';
 import {
   ARCHIVE_BUCKET, ARCHIVE_IMPORT_CHUNK, ARCHIVE_TYPES, ARCHIVE_UPLOAD_CHUNK, ARCHIVE_FILE_MAX,
-  ARCHIVE_KEEPER_ROLES, CODE_ROLES,
-  archiveKeys, archiveMatches, chunked, fileKeyOf, keepUntil, readArchiveEntry, roundLabelOf, roundOrdinal,
-  type ArchiveEntryIn, type ArchiveIdentity,
+  ARCHIVE_KEEPER_ROLES, ARCHIVE_OLD_EDITION, CODE_ROLES,
+  archiveKeys, archiveMatches, chunked, editionAccepted, fileKeyOf, keepUntil, planImportChunk, readArchiveEntry,
+  roundLabelOf, roundOrdinal, summarisePackage,
+  type ArchiveEntryIn, type ArchiveIdentity, type RecordedFile,
 } from '../_shared/application-archive.ts';
 
 // =====================================================================
@@ -28,9 +29,14 @@ import {
 //   upload-urls  one-time links to put documents in the private bucket
 //                (prepares an upload; the import records it)
 //   import       the applications of the package, and every document
-//                found uploaded at its size; what is already there is
-//                left as it is, except a name the package corrects (with
-//                its evidence), so an import can be run again safely
+//                found uploaded at its size, as planImportChunk decides
+//                (Step 125c): each part of the package on its own, in any
+//                order, as often as wanted, nothing added twice; a name the
+//                package corrects (with its evidence); an earlier copy the
+//                package no longer lists removed once the package's own
+//                copy of it is kept (its row saved first in data_backup);
+//                nothing deleted on request or removed by hand ever added
+//                again; an older edition refused
 //   reconcile    the check against the register: who joined, in which
 //                division, under which name (application_archive_reconcile,
 //                migration 20270205090000), every change kept beside it
@@ -39,8 +45,9 @@ import {
 //   tidy         after an import, the documents left in the bucket that no
 //                application records (uploaded more than an hour before)
 //   delete       one earlier application and its documents (a request
-//                for deletion, or the end of its four years)
-//   remove-file  one document attached by mistake
+//                for deletion, or the end of its four years), its key
+//                kept first so that no import adds it again
+//   remove-file  one document attached by mistake, its key kept first
 //
 // A CANDIDATE'S EARLIER APPLICATIONS are read by every reviewer of
 // Candidates Screening, exactly as admin-applications admits them (the
@@ -93,6 +100,20 @@ async function inChunks<T>(keys: readonly string[], read: (part: string[]) => Pr
     out.push(...(data ?? []));
   }
   return out;
+}
+
+/** Keys taken out for good (Step 125c), or none before the Step 125c migration. */
+async function tombstones(supabase: any, table: 'application_archive_deleted' | 'application_archive_removed_files', column: 'import_key' | 'file_key', keys?: readonly string[]): Promise<Set<string>> {
+  try {
+    const rows = keys
+      ? await inChunks<any>(keys, (part) => supabase.from(table).select(column).in(column, part))
+      : await readAll<any>((from, to) => supabase.from(table).select(column).order(column).range(from, to));
+    return new Set(rows.map((r: any) => String(r[column])));
+  } catch (e: any) {
+    // A table not there yet (42P01 from the database, PGRST205 from the data API): nothing taken out yet.
+    if (['42P01', 'PGRST205'].includes(String(e?.code ?? ''))) return new Set();
+    throw e;
+  }
 }
 
 /** The earlier applications a reviewer may open: those of a candidate of the website's rounds. */
@@ -316,8 +337,12 @@ Deno.serve(audited('application-archive', async (req, audit) => {
     }
 
     // ── plan ───────────────────────────────────────────────────────────
-    // What an import would add, read from the keys alone (nothing is written).
+    // What an import would do, read from the keys alone (nothing is
+    // written): the applications to add, and part by part the documents
+    // kept and to add, the earlier copies to remove, what was taken out
+    // for good (summarisePackage).
     if (action === 'plan') {
+      if (!editionAccepted(body.edition)) return json({ error: ARCHIVE_OLD_EDITION, old_edition: true }, 409);
       const list = Array.isArray(body.entries) ? body.entries.slice(0, 5000) : [];
       if (!list.length) return json({ error: 'The package lists no applications.' }, 400);
       const entries = list.map((e: any) => ({
@@ -328,15 +353,28 @@ Deno.serve(audited('application-archive', async (req, audit) => {
         outcome: e?.outcome ?? null,
         full_name: typeof e?.full_name === 'string' ? e.full_name.replace(/\s+/g, ' ').trim() : '',
         name_was: typeof e?.name_was === 'string' ? e.name_was.replace(/\s+/g, ' ').trim() : '',
-        files: Array.isArray(e?.files) ? e.files.filter((f: any) => SHA256.test(String(f?.sha256 ?? ''))).map((f: any) => String(f.sha256)) : [],
+        files: Array.isArray(e?.files)
+          ? e.files.filter((f: any) => SHA256.test(String(f?.sha256 ?? ''))).map((f: any) => {
+            const part = Number(f?.part);
+            return { sha256: String(f.sha256), part: Number.isInteger(part) && part >= 1 && part <= 50 ? part : null, kind: String(f?.kind ?? '') };
+          })
+          : [],
       })).filter((e: any) => IMPORT_KEY.test(e.key) && roundLabelOf(e.round));
-      const kept = new Map<string, string>((await readAll<any>((from, to) => supabase.from('application_archive')
-        .select('import_key, full_name').order('import_key').range(from, to))).map((r) => [r.import_key, r.full_name]));
-      const existing = new Set(kept.keys());
+      const keptRows = await readAll<any>((from, to) => supabase.from('application_archive')
+        .select('id, import_key, full_name').order('import_key').range(from, to));
+      const nameOf = new Map<string, string>(keptRows.map((r) => [r.import_key, r.full_name]));
+      const keyOfId = new Map<string, string>(keptRows.map((r) => [r.id, r.import_key]));
+      const kept = new Map<string, Array<{ key: string; kind: string }>>(keptRows.map((r) => [r.import_key, []]));
+      for (const f of await readAll<any>((from, to) => supabase.from('application_archive_files')
+        .select('archive_id, file_key, kind').order('file_key').range(from, to))) {
+        const k = keyOfId.get(f.archive_id);
+        if (k) kept.get(k)!.push({ key: f.file_key, kind: f.kind });
+      }
+      const deleted = await tombstones(supabase, 'application_archive_deleted', 'import_key');
+      const removed = await tombstones(supabase, 'application_archive_removed_files', 'file_key');
+      const summary = summarisePackage(entries, { kept, deleted, removed });
       // Names the package corrects in applications already kept (as the import will).
-      const renamed = entries.filter((e: any) => e.name_was && e.full_name && e.name_was !== e.full_name && kept.get(e.key) === e.name_was).length;
-      const stored = new Set((await readAll<any>((from, to) => supabase.from('application_archive_files')
-        .select('file_key').order('file_key').range(from, to))).map((r) => r.file_key));
+      const renamed = entries.filter((e: any) => !deleted.has(e.key) && e.name_was && e.full_name && e.name_was !== e.full_name && nameOf.get(e.key) === e.name_was).length;
       const apps = await readAll<any>((from, to) => supabase.from('applications')
         .select('id, email, bocconi_id').order('id').range(from, to));
       const live = new Set(apps.flatMap((a) => archiveKeys(a)));
@@ -348,25 +386,13 @@ Deno.serve(audited('application-archive', async (req, audit) => {
           .select('semester_label, email').in('semester_label', labels).order('id').range(from, to));
         for (const r of rows) if (r.email) register.add(`${r.semester_label}|${String(r.email).trim().toLowerCase()}`);
       }
-      const rounds = new Map<string, { key: string; label: string; total: number; add: number; files: number; files_new: number; keep_until: string | null }>();
       let joined = 0, again = 0;
       for (const e of entries) {
-        const r = rounds.get(e.round) ?? { key: e.round, label: roundLabelOf(e.round)!, total: 0, add: 0, files: 0, files_new: 0, keep_until: keepUntil(e.round) };
-        r.total += 1;
-        if (!existing.has(e.key)) r.add += 1;
-        r.files += e.files.length;
-        r.files_new += e.files.filter((sha: string) => !stored.has(fileKeyOf(e.key, sha))).length;
-        rounds.set(e.round, r);
-        if (!e.outcome && e.email && register.has(`${r.label}|${e.email}`)) joined += 1;
+        if (!e.outcome && e.email && !kept.has(e.key) && register.has(`${roundLabelOf(e.round)}|${e.email}`)) joined += 1;
         if (archiveKeys(e).some((k) => live.has(k))) again += 1;
       }
-      const all = [...rounds.values()].sort((a, b) => roundSort(a.key) - roundSort(b.key));
       return json({
-        rounds: all,
-        entries: entries.length,
-        entries_new: all.reduce((s, r) => s + r.add, 0),
-        files: all.reduce((s, r) => s + r.files, 0),
-        files_new: all.reduce((s, r) => s + r.files_new, 0),
+        ...summary,
         joined_from_register: joined,
         applied_again_on_the_website: again,
         names_corrected: renamed,
@@ -376,6 +402,7 @@ Deno.serve(audited('application-archive', async (req, audit) => {
 
     // ── upload-urls ────────────────────────────────────────────────────
     if (action === 'upload-urls') {
+      if (!editionAccepted(body.edition)) return json({ error: ARCHIVE_OLD_EDITION, old_edition: true }, 409);
       const asked = Array.isArray(body.files) ? body.files.slice(0, ARCHIVE_UPLOAD_CHUNK) : [];
       const wanted: Array<{ import_key: string; sha256: string; ext: string; key: string; round: string }> = [];
       for (const f of asked) {
@@ -389,9 +416,12 @@ Deno.serve(audited('application-archive', async (req, audit) => {
       }
       const have = await inChunks<any>(wanted.map((w) => w.key), (part) => supabase.from('application_archive_files').select('file_key').in('file_key', part));
       const stored = new Set(have.map((r: any) => r.file_key));
+      // Never a link for what was taken out for good (Step 125c).
+      const gone = await tombstones(supabase, 'application_archive_deleted', 'import_key', wanted.map((w) => w.import_key));
+      const dropped = await tombstones(supabase, 'application_archive_removed_files', 'file_key', wanted.map((w) => w.key));
       const uploads = [];
       for (const w of wanted) {
-        if (stored.has(w.key)) continue;
+        if (stored.has(w.key) || gone.has(w.import_key) || dropped.has(w.key)) continue;
         const path = await storagePath(w.round, w.key, w.ext);
         const { data, error: upErr } = await supabase.storage.from(ARCHIVE_BUCKET).createSignedUploadUrl(path, { upsert: true });
         if (upErr || !data) throw upErr ?? new Error('No upload link');
@@ -401,7 +431,9 @@ Deno.serve(audited('application-archive', async (req, audit) => {
     }
 
     // ── import ─────────────────────────────────────────────────────────
+    // One group of the package, as planImportChunk decides (Step 125c).
     if (action === 'import') {
+      if (!editionAccepted(body.edition)) return json({ error: ARCHIVE_OLD_EDITION, old_edition: true }, 409);
       const list = Array.isArray(body.entries) ? body.entries.slice(0, ARCHIVE_IMPORT_CHUNK) : [];
       const refused: string[] = [];
       const entries: ArchiveEntryIn[] = [];
@@ -409,26 +441,45 @@ Deno.serve(audited('application-archive', async (req, audit) => {
         const read = readArchiveEntry(raw);
         if ('error' in read) refused.push(read.error); else entries.push(read.entry);
       }
-      if (!entries.length) return json({ added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, missing: [], refused });
+      const none = { added: 0, already: 0, renamed: 0, files_added: 0, files_already: 0, files_missing: 0, missing_keys: [], missing: [], replaced: 0, waiting: 0, refused_deleted: 0, skipped_removed: 0, refused };
+      if (!entries.length) return json(none);
 
-      // Step 125b: looked up fifty keys at a time. All 150 at once, with
-      // their 300 documents, made an address the data API refused, and
-      // the save stopped after the first group of applications.
+      // What is there: every lookup by key fifty at a time (Step 125b).
       const existingRows = await inChunks<any>(entries.map((e) => e.import_key), (part) => supabase.from('application_archive')
         .select('id, import_key, full_name').in('import_key', part));
-      const idOf = new Map<string, string>(existingRows.map((r: any) => [r.import_key, r.id]));
-      const nameOf = new Map<string, string>(existingRows.map((r: any) => [r.import_key, r.full_name]));
+      const existing = new Map<string, { id: string; full_name: string }>(existingRows.map((r: any) => [r.import_key, { id: r.id, full_name: r.full_name }]));
+      const recordedRows = await inChunks<any>(existingRows.map((r: any) => r.id), (part) => supabase.from('application_archive_files')
+        .select('*').in('archive_id', part));
+      const recorded: RecordedFile[] = recordedRows.map((r: any) => ({ id: r.id, archive_id: r.archive_id, file_key: r.file_key, storage_path: r.storage_path, kind: r.kind }));
+      const deleted = await tombstones(supabase, 'application_archive_deleted', 'import_key', entries.map((e) => e.import_key));
+      const fileKeys = entries.flatMap((e) => e.files.map((f) => fileKeyOf(e.import_key, f.sha256)));
+      const removed = await tombstones(supabase, 'application_archive_removed_files', 'file_key', fileKeys);
+      const objects = new Map<string, number>();
+      for (const round of new Set(entries.map((e) => e.round_key))) {
+        for (let offset = 0; offset < 50000; offset += 1000) {
+          const { data: page, error: lsErr } = await supabase.storage.from(ARCHIVE_BUCKET).list(round, { limit: 1000, offset });
+          if (lsErr) throw lsErr;
+          for (const o of page ?? []) objects.set(`${round}/${o.name}`, Number((o as any).metadata?.size ?? -1));
+          if (!page || page.length < 1000) break;
+        }
+      }
+      const pathOf = new Map<string, string>();
+      for (const e of entries) for (const f of e.files) {
+        const key = fileKeyOf(e.import_key, f.sha256);
+        pathOf.set(key, await storagePath(e.round_key, key, f.ext));
+      }
+      const plan = planImportChunk(entries, { existing, recorded, deleted, removed, objects, pathOf });
+      const idOf = new Map<string, string>([...existing.entries()].map(([k, v]) => [k, v.id]));
 
-      // The outcome a sheet does not record, from that semester's member register (by email only).
-      const labels = [...new Set(entries.filter((e) => !e.outcome && e.email).map((e) => e.round_label))];
+      // 1. The applications to add.
+      const labels = [...new Set(plan.insert.filter((e) => !e.outcome && e.email).map((e) => e.round_label))];
       const register = new Set<string>();
       if (labels.length) {
         const rows = await readAll<any>((from, to) => supabase.from('semester_members')
           .select('semester_label, email').in('semester_label', labels).order('id').range(from, to));
         for (const r of rows) if (r.email) register.add(`${r.semester_label}|${String(r.email).trim().toLowerCase()}`);
       }
-
-      const fresh = entries.filter((e) => !idOf.has(e.import_key)).map((e) => {
+      const fresh = plan.insert.map((e) => {
         const joined = !e.outcome && !!e.email && register.has(`${e.round_label}|${e.email}`);
         return {
           import_key: e.import_key, round_key: e.round_key, round_label: e.round_label, source: e.source,
@@ -450,62 +501,65 @@ Deno.serve(audited('application-archive', async (req, audit) => {
         // A name the package corrected arrives corrected; the correction is
         // kept beside it all the same, with its evidence (Step 125b).
         const renamedNew = (inserted ?? []).flatMap((r: any) => {
-          const e = entries.find((x) => x.import_key === r.import_key);
+          const e = plan.insert.find((x) => x.import_key === r.import_key);
           return e?.rename ? [{ archive_id: r.id, field: 'full_name', old_value: e.rename.was, new_value: e.full_name, evidence: e.rename.evidence, source: 'package' }] : [];
         });
         if (renamedNew.length) {
           const { error: logErr } = await supabase.from('application_archive_corrections').insert(renamedNew);
           if (logErr) console.error('application-archive: the corrections were not recorded', logErr);
         }
+        // Added at the same moment by another window: read, never added twice.
+        const late = plan.insert.filter((e) => !idOf.has(e.import_key)).map((e) => e.import_key);
+        for (const r of await inChunks<any>(late, (part) => supabase.from('application_archive').select('id, import_key').in('import_key', part))) {
+          idOf.set(r.import_key, r.id);
+        }
       }
 
-      // A name the package corrects, in an application already kept under
-      // the old one: changed, with the evidence kept beside it. A name
-      // changed since (by the check against the register) is left alone.
+      // 2. A name the package corrects, where the stored name is still the
+      // old one (a name the register check wrote since is left alone).
       let renamed = 0;
-      for (const e of entries) {
-        const id = idOf.get(e.import_key);
-        if (!id || !e.rename || nameOf.get(e.import_key) !== e.rename.was) continue;
+      for (const r of plan.rename) {
         const { data: changed, error: rnErr } = await supabase.from('application_archive')
-          .update({ full_name: e.full_name }).eq('id', id).eq('full_name', e.rename.was).select('id');
+          .update({ full_name: r.name }).eq('id', r.id).eq('full_name', r.was).select('id');
         if (rnErr) throw rnErr;
         if (!changed?.length) continue;
         const { error: logErr } = await supabase.from('application_archive_corrections').insert({
-          archive_id: id, field: 'full_name', old_value: e.rename.was, new_value: e.full_name, evidence: e.rename.evidence, source: 'package',
+          archive_id: r.id, field: 'full_name', old_value: r.was, new_value: r.name, evidence: r.evidence, source: 'package',
         });
         if (logErr) console.error('application-archive: the correction was not recorded', logErr);
         renamed += 1;
       }
 
-      // The documents: recorded only when found in the bucket at their size.
-      const keys = entries.flatMap((e) => e.files.map((f) => fileKeyOf(e.import_key, f.sha256)));
-      const have = new Set((await inChunks<any>(keys, (part) => supabase.from('application_archive_files')
-        .select('file_key').in('file_key', part))).map((r: any) => r.file_key));
-      const objects = new Map<string, number>();
-      for (const round of new Set(entries.map((e) => e.round_key))) {
-        for (let offset = 0; offset < 20000; offset += 1000) {
-          const { data: page, error: lsErr } = await supabase.storage.from(ARCHIVE_BUCKET).list(round, { limit: 1000, offset });
-          if (lsErr) throw lsErr;
-          for (const o of page ?? []) objects.set(`${round}/${o.name}`, Number((o as any).metadata?.size ?? -1));
-          if (!page || page.length < 1000) break;
+      // 3. An earlier copy the package no longer lists (a Word file it now
+      // gives as PDF), once the package's own copy of it is kept: its row
+      // saved in data_backup, then removed with its object, so that each
+      // document is kept once and never missing in between.
+      let replaced = 0;
+      if (plan.replace.length) {
+        const rows = recordedRows.filter((r: any) => plan.replace.some((x) => x.id === r.id));
+        const { error: bkErr } = await supabase.from('data_backup').upsert(rows.map((r: any) => ({
+          source: 'application_archive_files', row_id: String(r.id), reason: 'Step 125c: an earlier copy the package replaced', row_data: r,
+        })), { onConflict: 'source,row_id,reason', ignoreDuplicates: true });
+        if (bkErr) throw bkErr;
+        for (const part of chunked(plan.replace.map((r) => r.id))) {
+          const { data: gone, error: rmErr } = await supabase.from('application_archive_files').delete().in('id', part).select('id');
+          if (rmErr) throw rmErr;
+          replaced += (gone ?? []).length;
+        }
+        for (const part of chunked(plan.replace.map((r) => r.storage_path), 100)) {
+          const { error: objErr } = await supabase.storage.from(ARCHIVE_BUCKET).remove(part);
+          if (objErr) console.error('application-archive: an earlier copy stays in storage until the clean-up', objErr);
         }
       }
-      const fileRows = [];
-      const missing: string[] = [];
-      for (const e of entries) {
-        const archiveId = idOf.get(e.import_key);
-        if (!archiveId) continue;
-        for (const f of e.files) {
-          const key = fileKeyOf(e.import_key, f.sha256);
-          if (have.has(key)) continue;
-          const path = await storagePath(e.round_key, key, f.ext);
-          if (objects.get(path) !== f.bytes) { missing.push(`${e.round_label}: ${f.name}`); continue; }
-          fileRows.push({
-            archive_id: archiveId, kind: f.kind, file_key: key, storage_path: path, file_name: f.name,
-            size_bytes: f.bytes, content_type: ARCHIVE_TYPES[f.ext], sha256: f.sha256, added_by: user.id,
-          });
-        }
-      }
+
+      // 4. The documents found in the bucket at their size.
+      const fileRows = plan.record.flatMap((r) => {
+        const archiveId = idOf.get(r.import_key);
+        return archiveId ? [{
+          archive_id: archiveId, kind: r.file.kind, file_key: r.file_key, storage_path: r.storage_path, file_name: r.file.name,
+          size_bytes: r.file.bytes, content_type: ARCHIVE_TYPES[r.file.ext], sha256: r.file.sha256, added_by: user.id,
+        }] : [];
+      });
       let filesAdded = 0;
       if (fileRows.length) {
         const { data: put, error: fErr } = await supabase.from('application_archive_files')
@@ -520,8 +574,14 @@ Deno.serve(audited('application-archive', async (req, audit) => {
       } catch (e) { console.error('application-archive: codes not assigned', e); }
       const roundsTouched = [...new Set(entries.map((e) => e.round_label))];
       audit.subject(`${added} ${added === 1 ? 'application' : 'applications'} and ${filesAdded} ${filesAdded === 1 ? 'document' : 'documents'} (${roundsTouched.join(', ')})`, null);
-      audit.note({ added, files: filesAdded, renamed, rounds: roundsTouched, missing: missing.length });
-      return json({ added, already: entries.length - fresh.length, renamed, files_added: filesAdded, files_missing: missing.length, missing: missing.slice(0, 50), refused });
+      audit.note({ added, files: filesAdded, renamed, replaced, rounds: roundsTouched, not_found: plan.missing.length });
+      // An earlier copy whose replacement has not arrived yet stays until it has.
+      return json({
+        added, already: plan.kept, renamed, files_added: filesAdded, files_already: plan.already + (fileRows.length - filesAdded),
+        files_missing: plan.missing.length, missing_keys: plan.missing.map((m) => m.file_key),
+        missing: plan.missing.slice(0, 50).map((m) => `${m.round_label}: ${m.file.name}`),
+        replaced, waiting: plan.waiting, refused_deleted: plan.refusedDeleted.length, skipped_removed: plan.skippedRemoved, refused,
+      });
     }
 
     // ── reconcile ──────────────────────────────────────────────────────
@@ -592,9 +652,13 @@ Deno.serve(audited('application-archive', async (req, audit) => {
     if (action === 'delete') {
       const id = String(body.id ?? '');
       if (!UUID.test(id)) return json({ error: 'Unknown application.' }, 400);
-      const { data: entry, error } = await supabase.from('application_archive').select('id, full_name, round_label').eq('id', id).maybeSingle();
+      const { data: entry, error } = await supabase.from('application_archive').select('id, import_key, full_name, round_label').eq('id', id).maybeSingle();
       if (error) throw error;
       if (!entry) return json({ error: 'This earlier application is no longer kept.' }, 404);
+      // Its key first (Step 125c): no import of the package adds it again.
+      const { error: tErr } = await supabase.from('application_archive_deleted')
+        .upsert({ import_key: entry.import_key, deleted_by: user.id }, { onConflict: 'import_key', ignoreDuplicates: true });
+      if (tErr) throw tErr;
       const { data: files } = await supabase.from('application_archive_files').select('storage_path').eq('archive_id', id);
       const paths = (files ?? []).map((f: any) => f.storage_path);
       if (paths.length) {
@@ -613,10 +677,14 @@ Deno.serve(audited('application-archive', async (req, audit) => {
       const fileId = String(body.file_id ?? '');
       if (!UUID.test(fileId)) return json({ error: 'Unknown document.' }, 400);
       const { data: file, error } = await supabase.from('application_archive_files')
-        .select('id, kind, storage_path, archive_id').eq('id', fileId).maybeSingle();
+        .select('id, kind, storage_path, archive_id, file_key').eq('id', fileId).maybeSingle();
       if (error) throw error;
       if (!file) return json({ error: 'This document is no longer kept.' }, 404);
       const { data: entry } = await supabase.from('application_archive').select('id, full_name, round_label').eq('id', file.archive_id).maybeSingle();
+      // Its key first (Step 125c): no import of the package attaches it again.
+      const { error: tErr } = await supabase.from('application_archive_removed_files')
+        .upsert({ file_key: file.file_key, removed_by: user.id }, { onConflict: 'file_key', ignoreDuplicates: true });
+      if (tErr) throw tErr;
       const { error: rmErr } = await supabase.storage.from(ARCHIVE_BUCKET).remove([file.storage_path]);
       if (rmErr) throw rmErr;
       const { error: delErr } = await supabase.from('application_archive_files').delete().eq('id', fileId);

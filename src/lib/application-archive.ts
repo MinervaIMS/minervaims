@@ -319,7 +319,16 @@ export async function removeArchiveFile(session: Session | null, fileId: string)
 }
 
 // ── The import ──────────────────────────────────────────────────────
-export interface PackageFile { id: string; kind: ArchiveKind; path: string; name: string; bytes: number; sha256: string }
+// Step 125c: every part of the package carries the whole manifest, each
+// document says which part holds it, and the manifest says its edition.
+// A part can be imported on its own, in any order, as often as wanted:
+// the server (planImportChunk in supabase/functions/_shared/
+// application-archive.ts) adds an application once and a document once,
+// removes an earlier copy the package no longer lists once the package's
+// own copy of it is kept (never before), and never adds back what was
+// deleted on request or removed by hand. A document of a part not chosen
+// is never a failure: it waits for that part.
+export interface PackageFile { id: string; kind: ArchiveKind; path: string; name: string; bytes: number; sha256: string; part?: number }
 export interface PackageEntry {
   import_key: string;
   round: string;
@@ -334,30 +343,56 @@ export interface PackageRound { key: string; label: string; applications: number
 export interface ArchivePackage {
   kind: string;
   version: number;
+  /** The edition ('125c'); the first package carried none. */
+  edition?: string;
+  /** How many parts the package comes in (Step 125c). */
+  parts?: number;
   rounds: PackageRound[];
   applications: PackageEntry[];
   totals: { applications: number; files: number; bytes: number };
 }
 
+/** The oldest edition an import accepts: the server's ARCHIVE_EDITION_MIN (a test keeps them equal). */
+export const ARCHIVE_EDITION_MIN = '125c';
+export const ARCHIVE_OLD_EDITION = 'This is an older edition of the package. Use the newest one, edition 125c (folders named MIMS-Past-Rounds-125c-part-1, -part-2 and -part-3): each of its parts can be imported on its own.';
+
+/** An edition's place in time, as the server's editionRank: '125' (none) < '125b' < '125c'. */
+export function editionRank(edition: unknown): number {
+  const raw = edition === undefined || edition === null || edition === '' ? '125' : String(edition).trim().toLowerCase();
+  const m = /^(\d{1,4})([a-z]?)$/.exec(raw);
+  if (!m) return 0;
+  return Number(m[1]) * 100 + (m[2] ? m[2].charCodeAt(0) - 96 : 0);
+}
+
+export function editionAccepted(edition: unknown): boolean {
+  return editionRank(edition) >= editionRank(ARCHIVE_EDITION_MIN);
+}
+
 export interface ReadPackage {
   pkg: ArchivePackage;
-  /** The package's documents found in the folder, by their file name (f0001.pdf). */
+  /** The package's documents found in the folders, by their file name (f0001.pdf). */
   found: Map<string, File>;
-  /** The package's documents missing from the folder. */
+  /** The package's documents not in the folders chosen (they wait for their part). */
   missing: string[];
+  /** How many parts the package comes in, and which of them the folders chosen hold in full or in part. */
+  partCount: number;
+  partsChosen: number[];
+  /** The documents in the folders chosen, by file key (import key and checksum). */
+  local: Set<string>;
 }
 
 const baseName = (p: string) => p.split('/').pop() ?? p;
 const extOf = (p: string) => (p.split('.').pop() ?? '').toLowerCase();
+/** A document's key, as the server's fileKeyOf. */
+export const fileKeyOf = (importKey: string, sha256: string) => `${importKey}:${sha256}`;
 
-/** Said when the folders chosen hold no manifest (Step 125b: the parts of the package unzip into separate folders). */
-export const NO_MANIFEST = 'No manifest.json in the folders chosen so far. It is in the first part of the package (its README says so): choose that folder with Add another folder, or put every unzipped part inside one folder and choose that folder.';
+/** Said when the folders chosen hold no manifest. */
+export const NO_MANIFEST = 'No manifest.json in the folders chosen. Every part of the newest package (edition 125c) holds one: choose the folder of any part, for example MIMS-Past-Rounds-125c-part-1.';
 
 /**
- * Reads the package from the files of one or more folders: its manifest,
- * and its documents wherever they sit. The parts of the package may be
- * chosen one folder at a time; the files of every folder chosen are read
- * together.
+ * Reads the package from the files of one or more folders: its manifest
+ * (every part of edition 125c holds the same one), and its documents
+ * wherever they sit. The parts may be chosen one at a time or together.
  */
 export async function readPackage(files: ArrayLike<File>): Promise<ReadPackage> {
   const list = Array.from(files);
@@ -367,26 +402,40 @@ export async function readPackage(files: ArrayLike<File>): Promise<ReadPackage> 
   try {
     pkg = JSON.parse(await manifest.text()) as ArchivePackage;
   } catch {
-    throw new Error('The manifest could not be read. Unzip the package again and choose its folder.');
+    throw new Error('The manifest could not be read. Unzip that part again and choose its folder.');
   }
   if (pkg?.kind !== 'mims-application-archive' || pkg.version !== 1 || !Array.isArray(pkg.applications)) {
-    throw new Error('This is not a package of earlier applications.');
+    throw new Error('This is not a package of past applications.');
   }
+  if (!editionAccepted(pkg.edition)) throw new Error(ARCHIVE_OLD_EDITION);
   const byName = new Map<string, File>();
   for (const f of list) if (/^f\d{4,6}\.(pdf|docx|doc)$/i.test(f.name) && !byName.has(f.name)) byName.set(f.name, f);
   const found = new Map<string, File>();
   const missing: string[] = [];
+  const local = new Set<string>();
+  const chosen = new Set<number>();
+  let partCount = Number(pkg.parts) || 0;
   for (const a of pkg.applications) {
     for (const d of a.files ?? []) {
+      partCount = Math.max(partCount, Number(d.part) || 0);
       const file = byName.get(baseName(d.path));
-      if (file) found.set(baseName(d.path), file); else missing.push(baseName(d.path));
+      if (file) {
+        found.set(baseName(d.path), file);
+        local.add(fileKeyOf(a.import_key, d.sha256));
+        chosen.add(Number(d.part) || 1);
+      } else missing.push(baseName(d.path));
     }
   }
-  return { pkg, found, missing };
+  return { pkg, found, missing, partCount: Math.max(partCount, 1), partsChosen: [...chosen].sort((x, y) => x - y), local };
 }
 
 export interface ArchivePlan {
   rounds: Array<{ key: string; label: string; total: number; add: number; files: number; files_new: number; keep_until: string | null }>;
+  /**
+   * Part by part: the documents in it, already kept, still to add, removed
+   * for good, and the earlier copies whose replacement it brings (Step 125c).
+   */
+  parts?: Array<{ part: number; total: number; kept: number; to_add: number; removed: number; replaces?: number }>;
   entries: number;
   entries_new: number;
   files: number;
@@ -395,22 +444,63 @@ export interface ArchivePlan {
   applied_again_on_the_website: number;
   /** Names the package corrects in applications already kept (Step 125b). */
   names_corrected?: number;
+  /** Applications of the package deleted on request: left out for good. */
+  deleted?: number;
+  /** Earlier copies whose replacement is already kept: removed by the next import of any part. */
+  replace?: number;
+  /** Earlier copies the package has no copy of: left as they are. */
+  unlisted?: number;
   refused: number;
 }
 
-/** What the import would add, asked of the server before anything is written. */
+/** What the import would do, asked of the server before anything is written. */
 export async function planImport(session: Session | null, pkg: ArchivePackage): Promise<ArchivePlan> {
   const entries = pkg.applications.map((a) => ({
     import_key: a.import_key, round: a.round, email: a.email, bocconi_id: a.bocconi_id, outcome: a.outcome,
     full_name: typeof a.full_name === 'string' ? a.full_name : '', name_was: typeof a.name_was === 'string' ? a.name_was : '',
-    files: (a.files ?? []).map((f) => ({ sha256: f.sha256 })),
+    files: (a.files ?? []).map((f) => ({ sha256: f.sha256, part: f.part ?? null, kind: f.kind })),
   }));
-  return call(session, { action: 'plan', entries });
+  return call(session, { action: 'plan', edition: pkg.edition ?? null, entries });
 }
 
-/** Is there anything for an import to do? */
-export function planHasWork(plan: ArchivePlan): boolean {
-  return plan.entries_new > 0 || plan.files_new > 0 || (plan.names_corrected ?? 0) > 0;
+/** The parts of the plan, with whether the folders chosen hold each. */
+export function partRows(plan: ArchivePlan, read: Pick<ReadPackage, 'partCount' | 'partsChosen'>): Array<{ part: number; total: number; kept: number; to_add: number; removed: number; replaces: number; chosen: boolean; complete: boolean }> {
+  const byPart = new Map((plan.parts ?? []).map((p) => [p.part, p]));
+  const out = [];
+  for (let n = 1; n <= read.partCount; n += 1) {
+    const p = byPart.get(n) ?? { part: n, total: 0, kept: 0, to_add: 0, removed: 0 };
+    out.push({ ...p, replaces: p.replaces ?? 0, chosen: read.partsChosen.includes(n), complete: p.to_add === 0 });
+  }
+  return out;
+}
+
+/**
+ * The earlier copies an import of the folders chosen removes: those whose
+ * replacement is already kept, and those whose replacement a part chosen
+ * brings. The others stay until their replacement is kept.
+ */
+export function replaceCount(plan: ArchivePlan, read: Pick<ReadPackage, 'partCount' | 'partsChosen'>): number {
+  return (plan.replace ?? 0) + partRows(plan, read).filter((p) => p.chosen).reduce((sum, p) => sum + p.replaces, 0);
+}
+
+/** Is there anything for an import of the folders chosen to do? */
+export function planHasWork(plan: ArchivePlan, read?: Pick<ReadPackage, 'partCount' | 'partsChosen'>): boolean {
+  const docs = read ? partRows(plan, read).some((p) => p.chosen && p.to_add > 0) : plan.files_new > 0;
+  return plan.entries_new > 0 || docs || (plan.names_corrected ?? 0) > 0 || (plan.replace ?? 0) > 0;
+}
+
+/**
+ * The documents an import did not find in storage, split: those of the
+ * folders chosen did not make it (a failure, worth a second run); the
+ * others belong to parts not chosen and simply wait for them.
+ */
+export function splitMissing(missingKeys: readonly string[], local: ReadonlySet<string>): { failed: string[]; elsewhere: number } {
+  const failed: string[] = [];
+  let elsewhere = 0;
+  for (const key of new Set(missingKeys)) {
+    if (local.has(key)) failed.push(key); else elsewhere += 1;
+  }
+  return { failed, elsewhere };
 }
 
 async function sha256Of(file: File): Promise<string> {
@@ -421,7 +511,15 @@ async function sha256Of(file: File): Promise<string> {
 export interface ImportProgress { phase: 'upload' | 'save' | 'check'; done: number; total: number }
 export interface ImportResult {
   added: number; already: number; renamed: number; files_added: number; files_missing: number;
-  missing: string[]; refused: string[]; failed: string[];
+  /** Earlier copies the package no longer lists, removed (each document kept once). */
+  replaced: number;
+  /** Documents of parts not chosen this time: they wait for their part, never a failure. */
+  elsewhere: number;
+  /** Applications deleted on request, left out for good. */
+  refused_deleted: number;
+  missing: string[]; refused: string[];
+  /** Documents of the folders chosen that did not make it: a real failure, worth a second run. */
+  failed: string[];
   /** The check against the register that follows the import (null if it did not run). */
   check: ReconcileResult | null;
   /** Documents deleted from storage because no application records them. */
@@ -429,16 +527,18 @@ export interface ImportResult {
 }
 
 /**
- * Uploads the documents not yet kept, each checked against its checksum,
- * then saves the applications. Safe to run again: the server skips what
- * it already has, and records a document only once it finds it uploaded.
+ * Uploads the documents of the folders chosen that are not yet kept, each
+ * checked against its checksum, then saves the applications. Safe to run
+ * again, part by part or all at once: the server skips what it already
+ * has and records a document only once it finds it uploaded.
  */
 export async function runImport(
   session: Session | null,
   read: ReadPackage,
   onProgress: (p: ImportProgress) => void,
 ): Promise<ImportResult> {
-  const { pkg, found } = read;
+  const { pkg, found, local } = read;
+  const edition = pkg.edition ?? null;
   const failed: string[] = [];
   const docs = pkg.applications.flatMap((a) => (a.files ?? []).map((f) => ({ entry: a, file: f, local: found.get(baseName(f.path)) })))
     .filter((d) => !!d.local);
@@ -449,6 +549,7 @@ export async function runImport(
     const batch = docs.slice(i, i + 25);
     const r = await call(session, {
       action: 'upload-urls',
+      edition,
       files: batch.map((d) => ({ import_key: d.entry.import_key, sha256: d.file.sha256, ext: extOf(d.file.path), bytes: d.file.bytes })),
     });
     const links = new Map<string, { path: string; token: string; content_type: string }>();
@@ -471,24 +572,37 @@ export async function runImport(
     };
     await Promise.all([worker(), worker(), worker()]);
   }
-  // 2. The applications, a hundred and fifty at a time.
-  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, missing: [], refused: [], failed, check: null, removed: 0 };
+  // 2. The applications, a hundred and fifty at a time, each with every
+  // document the package lists for it (so the server knows the whole set).
+  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, replaced: 0, elsewhere: 0, refused_deleted: 0, missing: [], refused: [], failed, check: null, removed: 0 };
+  const failedKeys = new Set<string>();
   onProgress({ phase: 'save', done: 0, total: pkg.applications.length });
   for (let i = 0; i < pkg.applications.length; i += 150) {
     const chunk = pkg.applications.slice(i, i + 150).map((a) => ({
       ...a,
-      files: (a.files ?? []).map((f) => ({ kind: f.kind, name: f.name, bytes: f.bytes, sha256: f.sha256, ext: extOf(f.path) })),
+      files: (a.files ?? []).map((f) => ({ kind: f.kind, name: f.name, bytes: f.bytes, sha256: f.sha256, ext: extOf(f.path), part: f.part ?? null })),
     }));
-    const r = await call(session, { action: 'import', entries: chunk });
+    const r = await call(session, { action: 'import', edition, entries: chunk });
     total.added += r.added ?? 0;
     total.already += r.already ?? 0;
     total.renamed += r.renamed ?? 0;
     total.files_added += r.files_added ?? 0;
-    total.files_missing += r.files_missing ?? 0;
-    total.missing.push(...(r.missing ?? []));
+    total.replaced += r.replaced ?? 0;
+    total.refused_deleted += r.refused_deleted ?? 0;
     total.refused.push(...(r.refused ?? []));
+    // A document not found: in a part not chosen (it waits), or one of the
+    // folders chosen that did not make it (a failure).
+    const split = splitMissing((r.missing_keys ?? []) as string[], local);
+    for (const key of split.failed) failedKeys.add(key);
+    total.elsewhere += split.elsewhere;
     onProgress({ phase: 'save', done: Math.min(i + 150, pkg.applications.length), total: pkg.applications.length });
   }
+  for (const a of pkg.applications) for (const f of a.files ?? []) {
+    if (failedKeys.has(fileKeyOf(a.import_key, f.sha256)) && !failed.some((x) => x.startsWith(`${a.round_label}: ${f.name}`))) {
+      failed.push(`${a.round_label}: ${f.name} (not found in storage after the upload)`);
+    }
+  }
+  total.files_missing = failedKeys.size;
   // 3. The check against the register (who joined, in which division,
   // under which name), then the documents no application records. Each
   // is safe to run again, and Past Rounds offers the check on its own.

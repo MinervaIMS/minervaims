@@ -30,6 +30,19 @@
 // window, the earlier applications of that candidate (and only theirs).
 // Lookups by key go to the data API in groups of ARCHIVE_LOOKUP_CHUNK,
 // because the values travel in the address and a long one is refused.
+//
+// Step 125c: THE IMPORT IS DECIDED HERE, by `planImportChunk`, a pure
+// function the tests run through every order of the package's parts.
+// Every part carries the whole manifest and can be imported on its own,
+// in any order, as many times as wanted: an application is added once
+// (its import key), a document once (its file key), and the package is
+// the one source of an application's documents, so a copy it no longer
+// lists (a Word file it now gives as PDF) is removed. An application
+// deleted on request and a document removed by hand are remembered
+// (application_archive_deleted, application_archive_removed_files) and
+// never added again. An edition older than ARCHIVE_EDITION_MIN is
+// refused, so an old copy of the package on a computer cannot bring
+// back what a newer one replaced.
 // =====================================================================
 
 export const ARCHIVE_BUCKET = 'application-archive';
@@ -79,6 +92,27 @@ export const ARCHIVE_TYPES: Record<string, string> = {
 export const ARCHIVE_MANIFEST_KIND = 'mims-application-archive';
 export const ARCHIVE_MANIFEST_VERSION = 1;
 
+/** The oldest edition of the package an import accepts (Step 125c: every part carries the manifest). */
+export const ARCHIVE_EDITION_MIN = '125c';
+/** Said when an older edition is chosen. */
+export const ARCHIVE_OLD_EDITION = 'This is an older edition of the package. Use the newest one, edition 125c (folders named MIMS-Past-Rounds-125c-part-1, -part-2 and -part-3): each of its parts can be imported on its own.';
+
+/**
+ * An edition's place in time: the first package carried none ('125'),
+ * then '125b', '125c' and so on. Anything unreadable ranks lowest.
+ */
+export function editionRank(edition: unknown): number {
+  const raw = edition === undefined || edition === null || edition === '' ? '125' : String(edition).trim().toLowerCase();
+  const m = /^(\d{1,4})([a-z]?)$/.exec(raw);
+  if (!m) return 0;
+  return Number(m[1]) * 100 + (m[2] ? m[2].charCodeAt(0) - 96 : 0);
+}
+
+/** May a package of this edition be imported? */
+export function editionAccepted(edition: unknown): boolean {
+  return editionRank(edition) >= editionRank(ARCHIVE_EDITION_MIN);
+}
+
 export type ArchiveKind = typeof ARCHIVE_KINDS[number];
 
 export interface ArchiveNote {
@@ -99,6 +133,8 @@ export interface ArchiveFileIn {
   bytes: number;
   sha256: string;
   ext: string;
+  /** The part of the package that carries it (Step 125c), when the manifest says. */
+  part?: number | null;
 }
 
 export interface ArchiveEntryIn {
@@ -210,7 +246,8 @@ function readFile(raw: unknown): ArchiveFileIn | string {
   const name = text(f.name, 200) ?? 'document';
   const ext = String(f.ext ?? name.split('.').pop() ?? '').toLowerCase();
   if (!ARCHIVE_TYPES[ext]) return 'a document that is not a PDF or a Word file';
-  return { kind: kind as ArchiveKind, name, bytes, sha256: sha, ext };
+  const part = Number(f.part);
+  return { kind: kind as ArchiveKind, name, bytes, sha256: sha, ext, part: Number.isInteger(part) && part >= 1 && part <= 50 ? part : null };
 }
 
 /**
@@ -372,4 +409,195 @@ export function archiveMatches(
       })));
   }
   return out;
+}
+
+// ── The import, decided (Step 125c) ─────────────────────────────────
+/** A document already recorded for an application. */
+export interface RecordedFile {
+  id: string;
+  archive_id: string;
+  file_key: string;
+  storage_path: string;
+  /** cv, cover_letter or answer. */
+  kind: string;
+}
+
+/** What the database and the bucket hold for one group of the import. */
+export interface ImportFacts {
+  /** The applications already kept, by import key. */
+  existing: ReadonlyMap<string, { id: string; full_name: string }>;
+  /** The documents recorded for those applications. */
+  recorded: readonly RecordedFile[];
+  /** Applications deleted for good (on request): never added again. */
+  deleted: ReadonlySet<string>;
+  /** Documents removed for good, by file key: never added again. */
+  removed: ReadonlySet<string>;
+  /** The objects found in the bucket: path to size. */
+  objects: ReadonlyMap<string, number>;
+  /** Where each document of the group is kept in the bucket: file key to path. */
+  pathOf: ReadonlyMap<string, string>;
+}
+
+/** What one group of the import does, decided before anything is written. */
+export interface ImportChunkPlan {
+  /** Applications to add. */
+  insert: ArchiveEntryIn[];
+  /** Applications already kept. */
+  kept: number;
+  /** Applications deleted on request, left out for good. */
+  refusedDeleted: string[];
+  /** Names the package corrects, only where the stored name is still the old one. */
+  rename: Array<{ import_key: string; id: string; was: string; name: string; evidence: string }>;
+  /** Documents to record: found in the bucket at their size. */
+  record: Array<{ import_key: string; file: ArchiveFileIn; file_key: string; storage_path: string }>;
+  /** Documents already recorded. */
+  already: number;
+  /** Documents of the package not (yet) in the bucket: in a part not chosen, or an upload that failed. */
+  missing: Array<{ import_key: string; round_label: string; file: ArchiveFileIn; file_key: string }>;
+  /**
+   * Earlier copies (a recorded document the package no longer lists, such
+   * as a Word file it now gives as PDF), removed once the package's own
+   * copy of that document (the same kind, for the same application) is
+   * kept, never before.
+   */
+  replace: RecordedFile[];
+  /** Earlier copies kept until the copy that replaces them is kept, or for good when the package has none. */
+  waiting: number;
+  /** Documents removed for good, left out. */
+  skippedRemoved: number;
+}
+
+/**
+ * One group of the import, decided. An application is added once (its
+ * import key) and a document once (its file key); a document is recorded
+ * only once found in the bucket at its size; the package is the one
+ * source of an application's documents, so a recorded copy it does not
+ * list is removed; and nothing deleted or removed for good comes back.
+ * Run on the same group twice, the second run decides nothing new.
+ */
+export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: ImportFacts): ImportChunkPlan {
+  const plan: ImportChunkPlan = { insert: [], kept: 0, refusedDeleted: [], rename: [], record: [], already: 0, missing: [], replace: [], waiting: 0, skippedRemoved: 0 };
+  const byApplication = new Map<string, RecordedFile[]>();
+  for (const r of facts.recorded) (byApplication.get(r.archive_id) ?? byApplication.set(r.archive_id, []).get(r.archive_id)!).push(r);
+  const seen = new Set<string>();
+  for (const e of entries) {
+    if (seen.has(e.import_key)) continue;
+    seen.add(e.import_key);
+    if (facts.deleted.has(e.import_key)) { plan.refusedDeleted.push(e.import_key); continue; }
+    const kept = facts.existing.get(e.import_key);
+    if (!kept) plan.insert.push(e);
+    else {
+      plan.kept += 1;
+      if (e.rename && kept.full_name === e.rename.was && e.full_name !== kept.full_name) {
+        plan.rename.push({ import_key: e.import_key, id: kept.id, was: e.rename.was, name: e.full_name, evidence: e.rename.evidence });
+      }
+    }
+    const recordedHere = kept ? byApplication.get(kept.id) ?? [] : [];
+    const recordedKeys = new Set(recordedHere.map((r) => r.file_key));
+    const listed = new Map<string, string>();
+    // The documents of this application kept once this group is done.
+    const keptAfter = new Set<string>();
+    for (const f of e.files) {
+      const key = fileKeyOf(e.import_key, f.sha256);
+      listed.set(key, f.kind);
+      if (facts.removed.has(key)) { plan.skippedRemoved += 1; continue; }
+      if (recordedKeys.has(key)) { plan.already += 1; keptAfter.add(key); continue; }
+      const path = facts.pathOf.get(key);
+      if (path && facts.objects.get(path) === f.bytes) {
+        plan.record.push({ import_key: e.import_key, file: f, file_key: key, storage_path: path });
+        keptAfter.add(key);
+      } else plan.missing.push({ import_key: e.import_key, round_label: e.round_label, file: f, file_key: key });
+    }
+    for (const r of recordedHere) {
+      if (listed.has(r.file_key)) continue;
+      // An earlier copy goes only once the package's own copy of it is kept.
+      const replaced = [...listed].some(([key, kind]) => kind === r.kind && keptAfter.has(key));
+      if (replaced) plan.replace.push(r); else plan.waiting += 1;
+    }
+  }
+  return plan;
+}
+
+/** One application of the package as the plan reads it: its key, its round, its documents and the part of each. */
+export interface PackageEntryKeys {
+  key: string;
+  round: string;
+  files: Array<{ sha256: string; part: number | null; kind: string }>;
+}
+
+/** Where the package stands, part by part and round by round. */
+export interface PackageSummary {
+  rounds: Array<{ key: string; label: string; total: number; add: number; files: number; files_new: number; keep_until: string | null }>;
+  /** Part by part; replaces: the earlier copies whose replacement this part brings. */
+  parts: Array<{ part: number; total: number; kept: number; to_add: number; removed: number; replaces: number }>;
+  entries: number;
+  entries_new: number;
+  files: number;
+  files_new: number;
+  /** Applications of the package deleted on request: left out for good. */
+  deleted: number;
+  /** Earlier copies whose replacement is already kept: removed by the next import of any part. */
+  replace: number;
+  /** Earlier copies the package has no copy of: left as they are. */
+  unlisted: number;
+}
+
+/**
+ * The plan's figures, from the keys alone: what is kept, what an import
+ * would add, part by part, and which earlier copies it would remove (each
+ * only once the package's own copy of it is kept), as planImportChunk does.
+ */
+export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
+  /** The applications kept, by import key, with the documents recorded for each. */
+  kept: ReadonlyMap<string, ReadonlyArray<{ key: string; kind: string }>>;
+  deleted: ReadonlySet<string>;
+  removed: ReadonlySet<string>;
+}): PackageSummary {
+  const rounds = new Map<string, PackageSummary['rounds'][number]>();
+  const parts = new Map<number, PackageSummary['parts'][number]>();
+  let entriesNew = 0, files = 0, filesNew = 0, deleted = 0, replace = 0, unlisted = 0;
+  for (const e of entries) {
+    const label = roundLabelOf(e.round);
+    if (!label) continue;
+    const r = rounds.get(e.round) ?? { key: e.round, label, total: 0, add: 0, files: 0, files_new: 0, keep_until: keepUntil(e.round) };
+    rounds.set(e.round, r);
+    r.total += 1;
+    if (facts.deleted.has(e.key)) { deleted += 1; continue; }
+    const recordedFiles = facts.kept.get(e.key) ?? [];
+    const recorded = new Set(recordedFiles.map((x) => x.key));
+    if (!facts.kept.has(e.key)) { r.add += 1; entriesNew += 1; }
+    const listed = new Map<string, { kind: string; part: number }>();
+    for (const f of e.files) {
+      const key = fileKeyOf(e.key, f.sha256);
+      // A package without part numbers is one part.
+      const n = f.part ?? 1;
+      listed.set(key, { kind: f.kind, part: n });
+      const p = parts.get(n) ?? { part: n, total: 0, kept: 0, to_add: 0, removed: 0, replaces: 0 };
+      parts.set(n, p);
+      p.total += 1;
+      files += 1;
+      r.files += 1;
+      if (facts.removed.has(key)) p.removed += 1;
+      else if (recorded.has(key)) p.kept += 1;
+      else { p.to_add += 1; filesNew += 1; r.files_new += 1; }
+    }
+    for (const x of recordedFiles) {
+      if (listed.has(x.key)) continue;
+      const same = [...listed].filter(([key, f]) => f.kind === x.kind && !facts.removed.has(key));
+      if (same.some(([key]) => recorded.has(key))) replace += 1;
+      else if (same.length) parts.get(same[0][1].part)!.replaces += 1;
+      else unlisted += 1;
+    }
+  }
+  return {
+    rounds: [...rounds.values()].sort((a, b) => roundOrdinal(a.key) - roundOrdinal(b.key)),
+    parts: [...parts.values()].sort((a, b) => a.part - b.part),
+    entries: entries.length,
+    entries_new: entriesNew,
+    files,
+    files_new: filesNew,
+    deleted,
+    replace,
+    unlisted,
+  };
 }
