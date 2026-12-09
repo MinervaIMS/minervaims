@@ -64,7 +64,7 @@ const NewJoiners = lazy(() => import('@/components/admin/NewJoiners'));
 const CandidateFaqs = lazy(() => import('@/components/admin/CandidateFaqs'));
 const FormSettings = lazy(() => import('@/components/admin/FormSettings'));
 const ApplicantPreview = lazy(() => import('@/components/admin/recruiting/ApplicantPreview'));
-// Step 125: Recruiting > Candidates Screening > Earlier rounds.
+// Steps 125 and 125b: Recruiting > Past Rounds.
 const EarlierRounds = lazy(() => import('@/components/admin/earlier-rounds/EarlierRounds'));
 const ApplicationStatus = lazy(() => import('@/components/admin/ApplicationStatus'));
 const InterviewCalendar = lazy(() => import('@/components/admin/InterviewCalendar'));
@@ -1308,7 +1308,7 @@ const MinervaWorkspace = () => {
         // Step 106: the applicant's side, with a sample applicant.
         return <ApplicantPreview />;
       case 'applications-archive':
-        // Step 125: the rounds before the website's form, opened from Candidates Screening.
+        // Step 125b: Past Rounds, the rounds before the website's form (President, Vice President, association account).
         return <EarlierRounds />;
       case 'applications-form':
         // "Form & Questions": one integrated page (form structure + division questions).

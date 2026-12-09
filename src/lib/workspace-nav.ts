@@ -168,10 +168,11 @@ export const NAV: NavSection[] = [
       // applicant. It shares the permission of Candidates Screening
       // (SHARED_RESOURCES in the access matrix).
       { key: 'applications-preview', slug: 'applicant-preview', label: 'Applicant Preview', allowed: (p) => p.can('applications-preview') },
-      // Step 125: the rounds before the website's form (Fall 2023 to Spring
-      // 2026), opened from a button on Candidates Screening, whose
-      // permission it shares (SHARED_RESOURCES in the access matrix).
-      { key: 'applications-archive', slug: 'earlier-rounds', label: 'Earlier Rounds', allowed: (p) => p.can('applications-archive'), hidden: true, parent: 'applications-screening' },
+      // Step 125b: Past Rounds, the rounds before the website's form (Fall
+      // 2023 to Spring 2026), in the menu, for the President, the Vice
+      // President and the association account (its own row in the access
+      // matrix). Its Step 125 address still opens it (RENAMED_PAGES).
+      { key: 'applications-archive', slug: 'past-rounds', label: 'Past Rounds', allowed: (p) => p.can('applications-archive') },
     ],
   },
   {
@@ -326,6 +327,8 @@ const RENAMED_PAGES: { sectionKey: string; slug: string; key: string; query?: st
   // Step 116: Interview Calendar and Phone Calls, renamed.
   { sectionKey: 'applications', slug: 'interview-calendar', key: 'applications-interview-calendar' },
   { sectionKey: 'applications', slug: 'phone-calls', key: 'applications-calls' },
+  // Step 125b: Earlier Rounds became Past Rounds; its key is unchanged.
+  { sectionKey: 'applications', slug: 'earlier-rounds', key: 'applications-archive' },
 ];
 
 /**

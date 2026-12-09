@@ -2,11 +2,11 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeFunction } from '@/lib/errors';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
-import { STATUS_LABELS } from '@/lib/applications-api';
+import { STATUS_LABELS, applyDivisionLabel, type ApplicationStatus } from '@/lib/applications-api';
 
 // =====================================================================
-// EARLIER APPLICATIONS (Step 125): Recruiting > Candidates Screening >
-// Earlier rounds, and the mark on a candidate who applied before.
+// THE PAST ROUNDS (Steps 125 and 125b): Recruiting > Past Rounds, and the
+// mark on a candidate who applied before.
 // ---------------------------------------------------------------------
 // The rounds before the website's application form (Fall 2023 to Spring
 // 2026, by Google Form or a member's referral) are kept apart from the
@@ -16,11 +16,20 @@ import { STATUS_LABELS } from '@/lib/applications-api';
 // through the `application-archive` function; the rules it applies are in
 // supabase/functions/_shared/application-archive.ts.
 //
+// Step 125b: Past Rounds is the President's, the Vice President's and the
+// association account's page; every reviewer of Candidates Screening
+// still opens a candidate's earlier applications from the candidate's
+// window. The page is drawn like Candidates Screening: the same columns,
+// the same badges in the same colours (`archiveStatus`), the same window
+// with the documents side by side. Each applicant carries one code, of
+// the same system as people.code, for the roles that read codes.
+//
 // THE IMPORT reads the private package prepared from the round sheets
-// (manifest.json and its documents) from a folder on the reader's
-// computer: the plan first, then each document checked against its
-// checksum and uploaded through a one-time link, then the applications.
-// Nothing of the package is ever kept in the browser or in the code.
+// (manifest.json and its documents) from one or more folders on the
+// reader's computer: the plan first, then each document checked against
+// its checksum and uploaded through a one-time link, then the
+// applications, then the check against the register. Nothing of the
+// package is ever kept in the browser or in the code.
 // =====================================================================
 
 export type ArchiveKind = 'cv' | 'cover_letter' | 'answer';
@@ -38,6 +47,9 @@ export interface ArchiveOther {
   accepted_in?: string | null;
 }
 
+/** What the check against the register found (Step 125b). */
+export type RegisterCheck = 'joined' | 'joined_later' | 'already_member' | 'not_found';
+
 export interface ArchiveListEntry {
   id: string;
   round_key: string;
@@ -46,6 +58,9 @@ export interface ArchiveListEntry {
   referred_by: string | null;
   submitted_at: string | null;
   full_name: string;
+  email: string | null;
+  bocconi_id: string | null;
+  linkedin_url: string | null;
   has_email: boolean;
   study_year: string | null;
   programme: string | null;
@@ -56,6 +71,12 @@ export interface ArchiveListEntry {
   outcome_source: string | null;
   accepted_in: string | null;
   keep_until: string;
+  /** One code per applicant, for the roles that read codes (null otherwise). */
+  applicant_code?: string | null;
+  register_check?: RegisterCheck | null;
+  register_semester?: string | null;
+  /** Values the check or the package corrected, still standing. */
+  corrections?: number;
   note_count: number;
   translated: boolean;
   files: Record<ArchiveKind, number>;
@@ -70,14 +91,24 @@ export interface ArchiveNote {
   edited: string | null;
 }
 
-export interface ArchiveEntry extends Omit<ArchiveListEntry, 'has_email' | 'note_count' | 'translated' | 'files' | 'others'> {
-  email: string | null;
-  bocconi_id: string | null;
-  linkedin_url: string | null;
+export interface ArchiveEntry extends Omit<ArchiveListEntry, 'has_email' | 'note_count' | 'translated' | 'files' | 'others' | 'corrections'> {
   communication: string | null;
   notes: ArchiveNote[];
   details: Record<string, string | number | boolean>;
   imported_at: string;
+  person_id?: string | null;
+}
+
+/** A value the check against the register, or the package, changed: kept beside the application. */
+export interface ArchiveCorrection {
+  id: string;
+  field: 'full_name' | 'outcome' | 'accepted_in';
+  old_value: string | null;
+  new_value: string | null;
+  evidence: string;
+  source: 'register' | 'package';
+  corrected_at: string;
+  undone_at: string | null;
 }
 
 export interface ArchiveFile {
@@ -106,6 +137,77 @@ export interface ArchiveMatch {
 export function divisionName(id: string | null | undefined): string {
   if (!id) return '';
   return divisionLabels[id as OrgDivision] ?? id;
+}
+
+/** A division as Candidates Screening names an applicant's choice. */
+export function choiceName(id: string | null | undefined): string {
+  if (!id) return '';
+  return applyDivisionLabel(id as OrgDivision) || divisionName(id);
+}
+
+/** A round's place in time: Spring before Fall of the same year (the server's roundOrdinal). */
+export function roundOrdinal(key: string): number {
+  const m = /^(\d{4})-(spring|fall)$/.exec(String(key ?? ''));
+  return m ? Number(m[1]) * 2 + (m[2] === 'fall' ? 1 : 0) : 0;
+}
+
+/** "Fall 2024" for '2024-fall'. */
+export function roundName(key: string | null | undefined): string {
+  const m = /^(\d{4})-(spring|fall)$/.exec(String(key ?? ''));
+  return m ? `${m[2] === 'fall' ? 'Fall' : 'Spring'} ${m[1]}` : '';
+}
+
+/** The year of study as Candidates Screening writes it: "Bachelor, 2nd year". */
+export function studyYearLabel(v: string | null | undefined): string {
+  const t = String(v ?? '').trim();
+  const m = /^(\d)(st|nd|rd|th) year(?:,\s*(Bachelor|Master))?$/i.exec(t);
+  if (!m) return t;
+  const level = m[3] ? `${m[3][0].toUpperCase()}${m[3].slice(1).toLowerCase()}, ` : '';
+  return `${level}${m[1]}${m[2].toLowerCase()} year`;
+}
+
+/**
+ * What became of an earlier application, as one of Candidates Screening's
+ * badges (Step 125b): the same words where they mean the same thing, and
+ * the colour of the status it corresponds to (STATUS_COLORS).
+ */
+export function archiveStatus(a: { outcome: string | null; outcome_source?: string | null; stage?: string | null; register_check?: string | null }): { label: string; tone: ApplicationStatus } {
+  if (a.outcome === 'accepted') {
+    if (a.outcome_source === 'register' || a.register_check === 'joined') return { label: STATUS_LABELS.joined, tone: 'joined' };
+    return { label: STATUS_LABELS.accepted, tone: 'accepted' };
+  }
+  if (a.outcome === 'rejected') return { label: STATUS_LABELS.rejected, tone: 'rejected' };
+  if (a.outcome === 'on_hold') return { label: 'On hold when the round closed', tone: 'on_hold_post_interview' };
+  switch (a.stage) {
+    case 'interviewed': return { label: STATUS_LABELS.interview_completed, tone: 'interview_completed' };
+    case 'interview_scheduled': return { label: 'Interview arranged', tone: 'interview_confirmed' };
+    case 'contacted': return { label: 'Contacted', tone: 'interview_invitation_sent' };
+    case 'on_hold': return { label: 'On hold', tone: 'on_hold_pre_interview' };
+    case 'not_contacted': return { label: 'Not invited to an interview', tone: 'received' };
+    default: return { label: 'Outcome not recorded', tone: 'received' };
+  }
+}
+
+/** What the check against the register found, in a sentence. */
+export function registerLine(a: { register_check?: string | null; register_semester?: string | null; round_label: string }): string | null {
+  switch (a.register_check) {
+    case 'joined': return `On the member register from ${a.round_label}, the round of this application.`;
+    case 'joined_later': return `Joined later: on the member register from ${roundName(a.register_semester) || 'a later semester'}.`;
+    case 'already_member': return `Already on the member register before this round (from ${roundName(a.register_semester) || 'an earlier semester'}).`;
+    case 'not_found': return 'Accepted by the round\u2019s sheet, but on no member register.';
+    default: return null;
+  }
+}
+
+/** The name a downloaded document is saved under: "CV_Name_Surname", as in Candidates Screening. */
+export function archiveFileName(fullName: string, kind: ArchiveKind, ext: string): string {
+  const who = (fullName || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'applicant';
+  const prefix = kind === 'cv' ? 'CV' : kind === 'cover_letter' ? 'CL' : 'WA';
+  return `${prefix}_${who}.${(ext || 'pdf').toLowerCase()}`;
 }
 
 /** What became of an earlier application, in a few words. */
@@ -163,13 +265,45 @@ async function call(session: Session | null, body: Record<string, unknown>): Pro
   return invokeFunction('application-archive', { body, session });
 }
 
-export async function listArchive(session: Session | null): Promise<{ entries: ArchiveListEntry[]; can_keep: boolean; today: string }> {
+export async function listArchive(session: Session | null): Promise<{ entries: ArchiveListEntry[]; can_keep: boolean; show_code: boolean; today: string }> {
   const r = await call(session, { action: 'list' });
-  return { entries: (r.entries ?? []) as ArchiveListEntry[], can_keep: !!r.can_keep, today: String(r.today ?? '') };
+  return { entries: (r.entries ?? []) as ArchiveListEntry[], can_keep: !!r.can_keep, show_code: !!r.show_code, today: String(r.today ?? '') };
 }
 
-export async function getArchiveEntry(session: Session | null, id: string): Promise<{ entry: ArchiveEntry; files: ArchiveFile[]; others: ArchiveOther[]; can_keep: boolean; today: string }> {
-  return call(session, { action: 'get', id });
+export interface ArchiveDetail {
+  entry: ArchiveEntry;
+  files: ArchiveFile[];
+  others: ArchiveOther[];
+  corrections: ArchiveCorrection[];
+  can_keep: boolean;
+  show_code: boolean;
+  today: string;
+}
+
+export async function getArchiveEntry(session: Session | null, id: string): Promise<ArchiveDetail> {
+  const r = await call(session, { action: 'get', id });
+  return { ...r, corrections: r.corrections ?? [], others: r.others ?? [], files: r.files ?? [], show_code: !!r.show_code } as ArchiveDetail;
+}
+
+/** The result of the check against the register. */
+export interface ReconcileResult {
+  matched: number; joined: number; outcomes: number; divisions: number; names: number; not_found: number; linked?: number;
+  codes?: { given: number; merged: number };
+}
+
+/** Checks every past round against the member register (the President, the Vice President, the association account). */
+export async function reconcileArchive(session: Session | null): Promise<ReconcileResult> {
+  return call(session, { action: 'reconcile' });
+}
+
+/** "Not the same person": the check's changes put back, and the application kept apart from that person. */
+export async function unlinkArchiveEntry(session: Session | null, id: string): Promise<{ restored: number }> {
+  return call(session, { action: 'unlink', id });
+}
+
+/** After an import: documents uploaded more than an hour ago that no application records are deleted. */
+export async function tidyArchive(session: Session | null): Promise<{ removed: number }> {
+  return call(session, { action: 'tidy' });
 }
 
 export async function archiveFileUrl(session: Session | null, fileId: string, mode: 'view' | 'download'): Promise<{ url: string; name: string }> {
@@ -216,11 +350,19 @@ export interface ReadPackage {
 const baseName = (p: string) => p.split('/').pop() ?? p;
 const extOf = (p: string) => (p.split('.').pop() ?? '').toLowerCase();
 
-/** Reads the package from the files of a folder: its manifest, and its documents wherever they sit. */
+/** Said when the folders chosen hold no manifest (Step 125b: the parts of the package unzip into separate folders). */
+export const NO_MANIFEST = 'No manifest.json in the folders chosen so far. It is in the first part of the package (its README says so): choose that folder with Add another folder, or put every unzipped part inside one folder and choose that folder.';
+
+/**
+ * Reads the package from the files of one or more folders: its manifest,
+ * and its documents wherever they sit. The parts of the package may be
+ * chosen one folder at a time; the files of every folder chosen are read
+ * together.
+ */
 export async function readPackage(files: ArrayLike<File>): Promise<ReadPackage> {
   const list = Array.from(files);
   const manifest = list.find((f) => f.name === 'manifest.json');
-  if (!manifest) throw new Error('This folder has no manifest.json. Choose the folder where you unzipped the package.');
+  if (!manifest) throw new Error(NO_MANIFEST);
   let pkg: ArchivePackage;
   try {
     pkg = JSON.parse(await manifest.text()) as ArchivePackage;
@@ -251,6 +393,8 @@ export interface ArchivePlan {
   files_new: number;
   joined_from_register: number;
   applied_again_on_the_website: number;
+  /** Names the package corrects in applications already kept (Step 125b). */
+  names_corrected?: number;
   refused: number;
 }
 
@@ -258,9 +402,15 @@ export interface ArchivePlan {
 export async function planImport(session: Session | null, pkg: ArchivePackage): Promise<ArchivePlan> {
   const entries = pkg.applications.map((a) => ({
     import_key: a.import_key, round: a.round, email: a.email, bocconi_id: a.bocconi_id, outcome: a.outcome,
+    full_name: typeof a.full_name === 'string' ? a.full_name : '', name_was: typeof a.name_was === 'string' ? a.name_was : '',
     files: (a.files ?? []).map((f) => ({ sha256: f.sha256 })),
   }));
   return call(session, { action: 'plan', entries });
+}
+
+/** Is there anything for an import to do? */
+export function planHasWork(plan: ArchivePlan): boolean {
+  return plan.entries_new > 0 || plan.files_new > 0 || (plan.names_corrected ?? 0) > 0;
 }
 
 async function sha256Of(file: File): Promise<string> {
@@ -268,8 +418,15 @@ async function sha256Of(file: File): Promise<string> {
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export interface ImportProgress { phase: 'upload' | 'save'; done: number; total: number }
-export interface ImportResult { added: number; already: number; files_added: number; files_missing: number; missing: string[]; refused: string[]; failed: string[] }
+export interface ImportProgress { phase: 'upload' | 'save' | 'check'; done: number; total: number }
+export interface ImportResult {
+  added: number; already: number; renamed: number; files_added: number; files_missing: number;
+  missing: string[]; refused: string[]; failed: string[];
+  /** The check against the register that follows the import (null if it did not run). */
+  check: ReconcileResult | null;
+  /** Documents deleted from storage because no application records them. */
+  removed: number;
+}
 
 /**
  * Uploads the documents not yet kept, each checked against its checksum,
@@ -315,7 +472,7 @@ export async function runImport(
     await Promise.all([worker(), worker(), worker()]);
   }
   // 2. The applications, a hundred and fifty at a time.
-  const total: ImportResult = { added: 0, already: 0, files_added: 0, files_missing: 0, missing: [], refused: [], failed };
+  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, missing: [], refused: [], failed, check: null, removed: 0 };
   onProgress({ phase: 'save', done: 0, total: pkg.applications.length });
   for (let i = 0; i < pkg.applications.length; i += 150) {
     const chunk = pkg.applications.slice(i, i + 150).map((a) => ({
@@ -325,11 +482,19 @@ export async function runImport(
     const r = await call(session, { action: 'import', entries: chunk });
     total.added += r.added ?? 0;
     total.already += r.already ?? 0;
+    total.renamed += r.renamed ?? 0;
     total.files_added += r.files_added ?? 0;
     total.files_missing += r.files_missing ?? 0;
     total.missing.push(...(r.missing ?? []));
     total.refused.push(...(r.refused ?? []));
     onProgress({ phase: 'save', done: Math.min(i + 150, pkg.applications.length), total: pkg.applications.length });
   }
+  // 3. The check against the register (who joined, in which division,
+  // under which name), then the documents no application records. Each
+  // is safe to run again, and Past Rounds offers the check on its own.
+  onProgress({ phase: 'check', done: 0, total: 1 });
+  try { total.check = await reconcileArchive(session); } catch { total.check = null; }
+  try { total.removed = (await tidyArchive(session)).removed ?? 0; } catch { total.removed = 0; }
+  onProgress({ phase: 'check', done: 1, total: 1 });
   return total;
 }

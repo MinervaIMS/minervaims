@@ -208,3 +208,9 @@
 - [x] Copy all 40 package files unchanged.
 - [x] Apply migration 0069 (bucket created with the storage tool, its INSERT left out of the applied file); deploy application-archive and redeploy 41 functions.
 - [x] Five checks as President: SQL 2/0/false; build OK; Earlier rounds button, empty Earlier Rounds page with Import; candidate window opens; deck fans out. Only one semester of tickets on that account, so the row of earlier decks was not seen.
+
+## Step 125b
+- [x] Copy all 30 package files unchanged.
+- [x] Applied migration 0070 byte-for-byte and deployed application-archive and admin-applications.
+- [x] SQL 2/0/false and preview build OK; association account sees Past Rounds last, 300 existing entries, both application windows and the old-address redirect. Spring 2026/Fall 2025 ordering unavailable: only Fall 2023, Spring 2024 and Fall 2024 are imported; no data imported or register check run.
+- [x] Focused supplied regressions: 64 passed, 5 skipped (database replica unavailable); all 30 package files and migration remain byte-identical.

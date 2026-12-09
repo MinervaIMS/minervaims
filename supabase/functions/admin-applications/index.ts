@@ -11,7 +11,7 @@ import { romeStamp12 } from '../_shared/event-time.ts';
 import { declarationRequired } from '../_shared/declarations.ts';
 import { applicationHistory, lockRefusal, readApplicationLock, readClosedCollections } from '../_shared/application-lock.ts';
 import { applicationLock, isApplicationLocked, roundOf } from '../_shared/application-rounds.ts';
-import { archiveMatches, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
+import { CODE_ROLES, archiveMatches, chunked, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -189,6 +189,22 @@ function json(body: unknown, status = 200) {
 // addition: before the Step 125 migration the table is absent, the read
 // fails quietly and every application simply carries none.
 // =====================================================================
+/**
+ * Rows read by application, fifty ids at a time (Step 125b): the ids
+ * travel in the address, and every application of every round in one
+ * address grows past what the data API accepts. A group that fails is
+ * left out, as the single read was before.
+ */
+async function byApplication(ids: string[], read: (part: string[]) => PromiseLike<{ data: any[] | null; error: any }>): Promise<any[]> {
+  const out: any[] = [];
+  for (const part of chunked(ids)) {
+    const { data, error } = await read(part);
+    if (error) { console.error('admin-applications: a group was not read', error); continue; }
+    out.push(...(data ?? []));
+  }
+  return out;
+}
+
 async function readArchiveIdentities(supabase: any): Promise<ArchiveIdentity[]> {
   const out: ArchiveIdentity[] = [];
   for (let from = 0; from < 100000; from += 1000) {
@@ -230,6 +246,9 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
     )];
     const isReviewer = canAll || reviewerDivisions.length > 0;
     if (!isReviewer) return json({ error: 'Access denied' }, 403);
+    // Step 125b: the applicant's code (one per person, as people.code),
+    // for the roles that read codes in People > Time Machine.
+    const showCode = isAdminEmail || roleNames.some((r) => (CODE_ROLES as readonly string[]).includes(r));
 
     // =====================================================================
     // EVERY REVIEWER READS THE WHOLE INTAKE.
@@ -338,8 +357,8 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       const ids = (data || []).map((a: any) => a.id);
       const counts: Record<string, number> = {};
       if (ids.length) {
-        const { data: notes } = await supabase.from('application_notes').select('application_id').in('application_id', ids);
-        for (const n of notes || []) counts[n.application_id] = (counts[n.application_id] || 0) + 1;
+        const notes = await byApplication(ids, (part) => supabase.from('application_notes').select('application_id').in('application_id', part));
+        for (const n of notes) counts[n.application_id] = (counts[n.application_id] || 0) + 1;
       }
       // THE PRIORITY MARKER LIVES IN ITS OWN TABLE, so that a candidate,
       // who may read their own application row in full, cannot read a
@@ -348,9 +367,9 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       // has always received.
       const flagged = new Set<string>();
       if (ids.length) {
-        const { data: prios } = await supabase.from('application_priorities')
-          .select('application_id').in('application_id', ids);
-        for (const p of prios || []) flagged.add(p.application_id);
+        const prios = await byApplication(ids, (part) => supabase.from('application_priorities')
+          .select('application_id').in('application_id', part));
+        for (const p of prios) flagged.add(p.application_id);
       }
       // Step 97: the one-association declaration signed with an offer, so
       // Offers can show it as signed or missing (`declaration_asked`, on the
@@ -359,9 +378,9 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       // read fails quietly and every row simply carries `null`.
       const declared: Record<string, { signed_at: string }> = {};
       if (ids.length) {
-        const { data: decl } = await supabase.from('signed_documents')
-          .select('application_id, signed_at').eq('kind', 'one_association').in('application_id', ids);
-        for (const d of decl || []) if (d.application_id) declared[d.application_id] = { signed_at: d.signed_at };
+        const decl = await byApplication(ids, (part) => supabase.from('signed_documents')
+          .select('application_id, signed_at').eq('kind', 'one_association').in('application_id', part));
+        for (const d of decl) if (d.application_id) declared[d.application_id] = { signed_at: d.signed_at };
       }
       // Step 122: the lock, and each applicant's other applications (the
       // same email, Bocconi ID or account, in any round still kept).
@@ -372,12 +391,19 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       try {
         archived = archiveMatches(data || [], await readArchiveIdentities(supabase));
       } catch (e) { console.error('reading the earlier rounds failed', e); }
+      const codes = new Map<string, string>();
+      if (showCode && ids.length) {
+        for (const c of await byApplication(ids, (part) => supabase.from('applicant_codes').select('application_id, code').in('application_id', part))) {
+          codes.set(c.application_id, c.code);
+        }
+      }
       return json({
         applications: (data || []).map((a: any) => ({
           ...a, note_count: counts[a.id] || 0, priority: flagged.has(a.id), declaration: declared[a.id] ?? null,
           locked: isApplicationLocked(a.created_at, lock),
           earlier_ids: history.get(a.id)?.earlier ?? [], later_ids: history.get(a.id)?.later ?? [],
           archive_earlier: archived.get(a.id) ?? [],
+          applicant_code: codes.get(a.id) ?? null,
         })),
         lock,
         collections: collections.map((c) => ({ semester_label: c.semester_label, closed: c.closed, closed_at: c.closed_at })),
@@ -465,8 +491,15 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
         archiveHistory = archiveMatches([app], await readArchiveIdentities(supabase)).get(app.id) ?? [];
       } catch (e) { console.error('reading the earlier rounds failed', e); }
 
+      let applicantCode: string | null = null;
+      if (showCode) {
+        try {
+          const { data: c } = await supabase.from('applicant_codes').select('code').eq('application_id', app.id).maybeSingle();
+          applicantCode = c?.code ?? null;
+        } catch (e) { console.error('reading the applicant code failed', e); }
+      }
       return json({
-        application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock) },
+        application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock), applicant_code: applicantCode },
         notes: notes || [], emails, lock, history, archive_history: archiveHistory,
       });
     }

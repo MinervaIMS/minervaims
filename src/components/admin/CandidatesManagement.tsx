@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { currentRound, roundOf, roundsInData, isApplicationLocked, lockDate, lockingCollection, type ApplicationLock, type CollectionForLock } from '@/lib/application-rounds';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import { Recommendation } from '@/components/admin/Recommendation';
-import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap, Lock, History } from 'lucide-react';
+import { Download, FileText, Search, MessageSquare, Loader2, ChevronLeft, ChevronRight, UserX, Zap, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
@@ -45,8 +45,6 @@ import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
 import { AppliedBeforeMark, LockedNotice, OtherApplicationsCard } from '@/components/admin/recruiting/EarlierApplications';
 import { ArchiveEntryDialog } from '@/components/admin/earlier-rounds/ArchiveEntryDialog';
-import { Link } from 'react-router-dom';
-import { workspacePath } from '@/lib/workspace-nav';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
 import { zipFromUrls } from '@/lib/zip';
@@ -594,10 +592,6 @@ export default function CandidatesManagement() {
                 </Button>
               </div>
             )}
-            {/* Step 125: the rounds before the website's form. */}
-            <Button asChild variant="outline" className="h-11 font-body lg:h-10" data-earlier-rounds>
-              <Link to={workspacePath('applications', 'applications-archive')}><History className="h-4 w-4 mr-2" aria-hidden="true" />Earlier rounds</Link>
-            </Button>
             <div className="lg:hidden">
               <MoreMenu
                 label="Download the documents of the applications shown"
@@ -741,7 +735,7 @@ export default function CandidatesManagement() {
                     {!roundLocked && isLocked(a) && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />}
                   </span>
                 )}
-                meta={a.email}
+                meta={a.applicant_code ? `${a.email} · ${a.applicant_code}` : a.email}
                 aside={<span className={`inline-block px-2 py-0.5 text-xs border ${statusBadgeClass(a.status)}`}>{STATUS_LABELS[a.status]}</span>}
                 lines={(
                   <>
@@ -837,6 +831,8 @@ export default function CandidatesManagement() {
                     <AppliedBeforeMark app={a} apps={apps} />
                     {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}
                     <div className="text-xs text-muted-foreground">{a.email}</div>
+                    {/* Step 125b: the applicant's code, for the roles that read codes. */}
+                    {a.applicant_code && <div className="mt-0.5 font-mono text-[11px] text-muted-foreground/80" data-applicant-code>{a.applicant_code}</div>}
                   </td>
                   {/* The profile, openable from the list. A reviewer
                       checking who somebody is should not have to open the

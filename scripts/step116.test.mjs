@@ -63,7 +63,8 @@ const menu = (key) => nav.menuItems(everything.find((s) => s.key === key)).map((
 
 test('Option A: the menus, with Technical and Phone Interviews, Invites in Settings and Division Pages in Website', () => {
   assert.deepEqual(menu('reports'), ['Report Archive', 'Templates & Repositories', 'Fund Performances']);
-  assert.deepEqual(menu('applications'), ['Candidates Screening', 'Technical Interviews', 'Phone Interviews', 'Offers', 'Application Setup', 'Applicant Preview']);
+  // Step 125b: Past Rounds, last.
+  assert.deepEqual(menu('applications'), ['Candidates Screening', 'Technical Interviews', 'Phone Interviews', 'Offers', 'Application Setup', 'Applicant Preview', 'Past Rounds']);
   assert.deepEqual(menu('events'), ['My Events', 'Registration Forms', 'Attendance', 'Event Archive', 'Association On Display']);
   // Step 120: Members, Alumni, Time Machine, Network.
   assert.deepEqual(menu('people'), ['Members', 'Alumni', 'Time Machine', 'Network']);

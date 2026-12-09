@@ -78,7 +78,7 @@ const FULL: RoleGrants = { '*': 'manage' };
 export const DEFAULT_MATRIX: Partial<Record<AppRole, RoleGrants>> = {
   admin: FULL,
   president: FULL,
-  vice_president: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-website': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-calls': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-invites': 'manage', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'manage', 'smm-ads': 'manage', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'manage', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'settings-users': 'view', 'settings-roles': 'view', 'settings-activity': 'view', 'settings-certificates': 'manage', 'settings-declarations': 'manage', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
+  vice_president: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-website': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-calls': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'applications-archive': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-invites': 'manage', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'manage', 'smm-ads': 'manage', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'manage', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'settings-users': 'view', 'settings-roles': 'view', 'settings-activity': 'view', 'settings-certificates': 'manage', 'settings-declarations': 'manage', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
   head_of_asset_management: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'events-attendance': 'view', 'events-archive': 'view', 'events-alumni-calls': 'manage', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'smm-editorial': 'view', 'smm-ig': 'view', 'smm-li': 'view', 'smm-graphics': 'view', 'smm-other': 'view', 'smm-brand': 'view', 'smm-ads': 'view', 'ops-treasury': 'view', 'ops-external': 'view', 'ops-docs': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   head_of_division: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'events-attendance': 'view', 'events-archive': 'view', 'events-alumni-calls': 'manage', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'ops-treasury': 'view', 'ops-external': 'view', 'ops-docs': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   portfolio_manager: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-archive': 'view', 'reports-templates': 'manage', 'reports-funds': 'manage', 'applications-screening': 'view', 'applications-interview-calendar': 'view', 'applications-joiners': 'view', 'events-archive': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
@@ -155,8 +155,10 @@ export type SpecialRule =
   // Candidate screening: may view candidates and add notes, but may NOT
   // change a candidate's status.
   | 'candidates_notes_only'
-  // Step 125: Earlier Rounds is imported and its applications deleted by
-  // these roles (and the association account) alone.
+  // Step 125b: Past Rounds is these roles' page (and the association
+  // account's): reading, importing, checking against the register and
+  // deleting. Every reviewer still reads a candidate's earlier applications
+  // from the candidate's window in Candidates Screening.
   | 'archive_keepers'
   // Treasury: the register is READABLE in full, but no entry can be added.
   // The two research Heads consult the association's position; recording a
@@ -242,9 +244,9 @@ export const SPECIAL_RULES: SpecialEntry[] = [
   },
   {
     rule: 'archive_keepers',
-    resource: 'applications-screening',
+    resource: 'applications-archive',
     roles: ['president', 'vice_president'],
-    label: 'Earlier Rounds (Step 125): imports the earlier rounds, removes a document attached by mistake and deletes an earlier application (a request for deletion, or the end of its four years), with the association account. Every other role that reads Candidates Screening reads the earlier rounds and their documents, and changes nothing.',
+    label: 'Past Rounds (Step 125b): with the association account, reads the rounds before the website, imports them, checks them against the member register and deletes an application (a request for deletion, or the end of its four years). Every role that reads Candidates Screening, at view or edit, still sees a candidate\'s earlier applications in the candidate\'s window (Applied before), with their documents and notes.',
   },
   {
     rule: 'candidates_notes_only',
@@ -372,7 +374,9 @@ const ROLE_DENY: Partial<Record<AppRole, ResourceKey[]>> = {
   // Forms holds members' and guests' answers, files and payments: it is run by
   // the President, the Vice President and Operations, and an advisor's
   // read-everything grant does not reach it.
-  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms'],
+  // Step 125b: Past Rounds, the applications of the rounds before the
+  // website, is the President's and the Vice President's page.
+  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms', 'applications-archive'],
 };
 
 /** Is this resource explicitly withheld from this role? */
@@ -419,12 +423,10 @@ export const SHARED_RESOURCES: Record<ResourceKey, ResourceKey> = {
   // Candidates Screening, at the same level. It reads nobody's data and
   // saves nothing, so it grants nothing Screening does not.
   'applications-preview': 'applications-screening',
-  // Step 125: Earlier Rounds, the rounds before the website's form, read
-  // by every role that reads Candidates Screening, at the same level. It
-  // grants nothing Screening does not: importing and deleting are the
-  // President's, the Vice President's and the association account's
-  // (archive_keepers below), on the server as well as in the interface.
-  'applications-archive': 'applications-screening',
+  // Step 125b: Past Rounds no longer shares Screening's permission: it is
+  // the President's and the Vice President's page (their own rows), and a
+  // candidate's earlier applications reach every reviewer through the
+  // candidate's window instead.
   // Step 110: Settings, Sent Emails is the register of what Automatic
   // Emails sent, split onto a page of its own: it opens for the roles that
   // open Automatic Emails, at the same level, and grants nothing more.

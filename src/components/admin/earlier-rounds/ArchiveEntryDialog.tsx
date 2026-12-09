@@ -1,60 +1,80 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Download, ExternalLink, FileText, History, Languages, Loader2, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, History, Languages, Loader2, MessageSquare, Trash2, UserX } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyError } from '@/lib/errors';
 import { useConfirm } from '@/components/admin/kit/ConfirmDialog';
 import { safeLinkedInUrl } from '@/lib/linkedin';
+import linkedinIcon from '@/assets/linkedin-icon.png';
+import { statusBadgeClass } from '@/lib/applications-api';
+import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
+import { ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
+import { Info } from '@/components/admin/recruiting/CandidateProfile';
 import {
-  ARCHIVE_KIND_LABELS, STAGE_LABELS, archiveDay, archiveFileUrl, deleteArchiveEntry, getArchiveEntry, isDue,
-  otherLine, outcomeLabel, preferencesLine, removeArchiveFile,
-  type ArchiveEntry, type ArchiveFile, type ArchiveNote, type ArchiveOther,
+  ARCHIVE_KIND_LABELS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, choiceName, deleteArchiveEntry,
+  getArchiveEntry, isDue, otherLine, registerLine, removeArchiveFile, roundOrdinal, studyYearLabel, unlinkArchiveEntry,
+  type ArchiveCorrection, type ArchiveDetail, type ArchiveFile, type ArchiveKind, type ArchiveNote,
 } from '@/lib/application-archive';
 
 // =====================================================================
-// ONE EARLIER APPLICATION, READ-ONLY (Step 125).
+// ONE APPLICATION OF A PAST ROUND, READ-ONLY (Steps 125 and 125b).
 // ---------------------------------------------------------------------
-// Opened from Recruiting > Candidates Screening > Earlier rounds and from
-// a candidate's window (Applied before). What the round recorded: the
-// applicant's details, the divisions in their order, the outcome, the
-// documents (CV, cover letter where one was given, written answer), and
-// the reviewers' notes, each with the round it was written in, an
-// Italian note shown in English with its original one press away.
+// Opened from Recruiting > Past Rounds and from a candidate's window in
+// Candidates Screening (Applied before). Drawn like the candidate's
+// window: who they are at a glance (programme, year, LinkedIn, the
+// divisions asked for), the rest under Show more details; the outcome and
+// what the member register says, side by side; the values corrected from
+// the evidence, each with its evidence; the same person's other
+// applications; the reviewers' notes, an Italian note in English with its
+// original one press away; and the documents in the two panes beside
+// them, the CV and the written answer (or the cover letter), each saved
+// under the name Candidates Screening gives a document.
 //
 // Having applied before is read as a positive sign of genuine commitment
 // to the Society, and an earlier outcome does not decide a new one
 // (Privacy Policy, section 7): the window says so where a reviewer reads.
 //
 // The President, the Vice President and the association account may also
-// remove a document attached by mistake and delete the application (a
-// request for deletion, or the end of its four years).
+// say a link to the register is wrong (Not the same person), remove a
+// document attached by mistake and delete the application (a request for
+// deletion, or the end of its four years).
 // =====================================================================
 
-function bytes(n: number): string {
-  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+const FIELD_LABELS: Record<ArchiveCorrection['field'], string> = { full_name: 'Name', outcome: 'Outcome', accepted_in: 'Division' };
+const DOWNLOAD_LABELS: Record<ArchiveKind, string> = { cv: 'Download CV', answer: 'Download written answer', cover_letter: 'Download cover letter' };
+const OUTCOME_WORDS: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', on_hold: 'On hold' };
+
+function correctionValue(c: ArchiveCorrection, v: string | null): string {
+  if (!v) return 'not recorded';
+  if (c.field === 'outcome') return OUTCOME_WORDS[v] ?? v;
+  if (c.field === 'accepted_in') return choiceName(v);
+  return v;
 }
 
+const extOf = (name: string) => (name.split('.').pop() ?? 'pdf').toLowerCase();
+
+/** One note of the round's sheet, as a card of the notes thread. */
 function NoteItem({ note, round }: { note: ArchiveNote; round: string }) {
   const [original, setOriginal] = useState(false);
   return (
-    <li className="py-2.5 first:pt-0 last:pb-0" data-archive-note>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
-        <span>{round}</span>
+    <div className="border border-separator bg-background p-2.5" data-archive-note>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className="text-xs font-medium text-foreground">{round} reviewers</span>
         {note.language === 'it' && (
-          <span className="inline-flex items-center gap-1 border border-accent/30 bg-accent/5 px-1.5 py-0.5 text-accent" data-translated>
+          <span className="inline-flex items-center gap-1 text-[11px] text-accent" data-translated>
             <Languages className="h-3 w-3" aria-hidden="true" />Translated from Italian
           </span>
         )}
       </div>
-      <p className="text-sm text-foreground">
+      <div className="whitespace-pre-wrap break-words text-sm text-foreground">
         {note.link ? (
-          <a href={note.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2">
+          <a href={note.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline underline-offset-2" data-ro>
             {note.text}<ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         ) : note.text}
-      </p>
+      </div>
       {note.language === 'it' && note.original && (
         <div className="mt-1">
           <button type="button" data-ro className="inline-flex h-11 items-center text-xs text-accent lg:h-auto" aria-expanded={original} onClick={() => setOriginal((v) => !v)}>
@@ -64,49 +84,144 @@ function NoteItem({ note, round }: { note: ArchiveNote; round: string }) {
         </div>
       )}
       {note.edited && <p className="mt-1 text-xs text-muted-foreground">{note.edited}</p>}
-    </li>
+    </div>
   );
 }
 
-export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther }: {
+/** A document pane, as Candidates Screening's: the preview, then the download under it. */
+function DocumentPane({ title, file, url, loading, empty, savesAs, busy, onDownload, onRemove, switcher }: {
+  title: string;
+  file: ArchiveFile | null;
+  url: string | null;
+  loading: boolean;
+  empty: string;
+  savesAs: string;
+  busy: boolean;
+  onDownload: () => void;
+  onRemove?: () => void;
+  switcher?: React.ReactNode;
+}) {
+  const pdf = file?.content_type === 'application/pdf';
+  return (
+    <div className="min-h-[400px]" data-archive-pane>
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
+        <div className="text-xs uppercase tracking-wider text-muted-foreground">{title}</div>
+        {switcher}
+      </div>
+      {file && pdf && url ? (
+        <iframe title={title} src={url} className="h-[72vh] w-full border border-separator" />
+      ) : (
+        <div className="flex h-[72vh] items-center justify-center border border-separator px-6 text-center text-sm text-muted-foreground">
+          {loading && file && pdf
+            ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Preparing preview</span>
+            : file && !pdf ? 'A Word document cannot be shown here: download it to read it.'
+            : file ? 'The preview did not load: download the document to read it.'
+            : empty}
+        </div>
+      )}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-1">
+          <Button data-ro variant="outline" size="sm" onClick={onDownload} disabled={!file || busy}>
+            {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving</> : <><Download className="mr-2 h-4 w-4" />{file ? DOWNLOAD_LABELS[file.kind] : 'Download'}</>}
+          </Button>
+          {onRemove && file && (
+            <Button type="button" variant="ghost" size="sm" className="h-11 w-11 p-0 text-muted-foreground hover:text-destructive lg:h-8 lg:w-8" disabled={busy} onClick={onRemove} aria-label={`Remove the ${ARCHIVE_KIND_LABELS[file.kind].toLowerCase()}`}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        {file && <span className="truncate text-[11px] text-muted-foreground" title={savesAs}>{savesAs}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequence, onChanged }: {
   id: string | null;
   onClose: () => void;
   /** After a deletion, so the list drops the row. */
   onDeleted?: (id: string) => void;
   /** Open another earlier application of the same person. */
   onOpenOther?: (id: string) => void;
+  /** The applications shown on the page, for the arrows beside the name. */
+  sequence?: Array<{ id: string; name: string }>;
+  /** After "Not the same person", so the list reads the application again. */
+  onChanged?: () => void;
 }) {
   const { session } = useAuth();
   const { toast } = useToast();
   const { confirm, dialog } = useConfirm();
-  const [data, setData] = useState<{ entry: ArchiveEntry; files: ArchiveFile[]; others: ArchiveOther[]; can_keep: boolean; today: string } | null>(null);
+  const [data, setData] = useState<ArchiveDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [signing, setSigning] = useState(false);
+  const [right, setRight] = useState<'answer' | 'cover_letter'>('answer');
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!id) { setData(null); return; }
+    if (!id) { setData(null); setUrls({}); return; }
     let live = true;
     setLoading(true);
     setData(null);
+    setUrls({});
+    setMoreOpen(false);
     getArchiveEntry(session, id)
-      .then((r) => { if (live) setData(r); })
+      .then((r) => {
+        if (!live) return;
+        setData(r);
+        setRight(r.files.some((f) => f.kind === 'answer') ? 'answer' : 'cover_letter');
+      })
       .catch((e) => { if (live) toast({ title: 'The earlier application did not open', description: friendlyError(e), variant: 'destructive' }); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [id, session, toast]);
+  }, [id, session, toast, reload]);
 
-  const openFile = async (f: ArchiveFile, mode: 'view' | 'download') => {
-    // The tab opens inside the press, so no browser blocks it; the
-    // five-minute link is put in it as soon as it arrives.
-    const tab = mode === 'view' ? window.open('about:blank', '_blank') : null;
+  const first = (kind: ArchiveKind) => data?.files.find((f) => f.kind === kind) ?? null;
+  const cv = first('cv');
+  const answer = first('answer');
+  const coverLetter = first('cover_letter');
+  const rightFile = right === 'answer' ? answer ?? coverLetter : coverLetter ?? answer;
+
+  // The previews: a five-minute link for each PDF shown, asked for as the
+  // pane needs it (the CV and the document on the right).
+  useEffect(() => {
+    const wanted = [cv, rightFile].filter((f): f is ArchiveFile => !!f && f.content_type === 'application/pdf' && !urls[f.id]);
+    if (!wanted.length) return;
+    let live = true;
+    setSigning(true);
+    Promise.all(wanted.map((f) => archiveFileUrl(session, f.id, 'view').then((r) => [f.id, r.url] as const).catch(() => null)))
+      .then((pairs) => {
+        if (!live) return;
+        setUrls((u) => ({ ...u, ...Object.fromEntries(pairs.filter((p): p is readonly [string, string] => !!p)) }));
+      })
+      .finally(() => { if (live) setSigning(false); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cv?.id, rightFile?.id, session]);
+
+  const download = async (f: ArchiveFile) => {
+    if (!data || busy) return;
     setBusy(f.id);
+    let objectUrl: string | null = null;
     try {
-      const { url } = await archiveFileUrl(session, f.id, mode);
-      if (tab) { tab.opener = null; tab.location.href = url; } else window.location.assign(url);
+      const { url } = await archiveFileUrl(session, f.id, 'download');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('The document could not be fetched.');
+      objectUrl = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = archiveFileName(data.entry.full_name, f.kind, extOf(f.file_name));
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     } catch (e) {
-      tab?.close();
-      toast({ title: 'The document did not open', description: friendlyError(e), variant: 'destructive' });
-    } finally { setBusy(null); }
+      toast({ title: 'The document was not saved', description: friendlyError(e), variant: 'destructive' });
+    } finally {
+      if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl as string), 10_000);
+      setBusy(null);
+    }
   };
 
   const removeFile = async (f: ArchiveFile) => {
@@ -124,6 +239,29 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther }: {
       toast({ title: 'Document removed' });
     } catch (e) {
       toast({ title: 'The document was not removed', description: friendlyError(e), variant: 'destructive' });
+    } finally { setBusy(null); }
+  };
+
+  const unlink = async () => {
+    if (!data) return;
+    const e = data.entry;
+    const ok = await confirm({
+      title: 'Not the same person?',
+      body: <>
+        <p>The {e.round_label} application of {e.full_name} was linked to a person of the member register by the check against the register.</p>
+        <p>Every value the check changed on this application (name, outcome, division) is put back, the changes stay listed as put back, and the check will never link the two again.</p>
+      </>,
+      action: 'Not the same person',
+    });
+    if (!ok) return;
+    setBusy('unlink');
+    try {
+      const r = await unlinkArchiveEntry(session, e.id);
+      toast({ title: 'Kept apart from the register', description: r.restored ? `${r.restored} ${r.restored === 1 ? 'value was' : 'values were'} put back.` : undefined });
+      setReload((n) => n + 1);
+      onChanged?.();
+    } catch (err) {
+      toast({ title: 'Nothing was changed', description: friendlyError(err), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
@@ -149,131 +287,204 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther }: {
     } finally { setBusy(null); }
   };
 
+  const index = useMemo(() => (sequence && id ? sequence.findIndex((s) => s.id === id) : -1), [sequence, id]);
+  const prev = index > 0 ? sequence![index - 1] : null;
+  const next = index >= 0 && sequence && index < sequence.length - 1 ? sequence[index + 1] : null;
+
   const e = data?.entry;
-  const linkedin = e?.linkedin_url ? safeLinkedInUrl(e.linkedin_url) : null;
-  const facts: Array<[string, string]> = e ? [
-    ['Round', e.round_label],
-    ['Applied', e.source === 'referral' ? `Referral${e.referred_by ? `, by ${e.referred_by}` : ''}` : `By the online form${e.submitted_at ? `, ${archiveDay(e.submitted_at)}` : ''}`],
-    ['Divisions', preferencesLine(e.preferences) || '-'],
-    ['Operations', e.operations_interest === true ? 'Also interested' : e.operations_interest === false ? 'Not interested' : '-'],
-    ['Year', e.study_year || '-'],
-    ['Programme', e.programme || '-'],
-    ['Stage reached', e.stage ? STAGE_LABELS[e.stage] ?? e.stage : '-'],
-    ['Outcome', outcomeLabel(e)],
-    ...(e.communication ? [['Email sent', e.communication] as [string, string]] : []),
-    ...(e.details?.also_referred_by ? [['Also referred', typeof e.details.also_referred_by === 'string' ? `By ${e.details.also_referred_by}` : 'Yes'] as [string, string]] : []),
-    ...(e.details?.submissions ? [['Form sent', `${e.details.submissions} times`] as [string, string]] : []),
-  ] : [];
+  const linkedIn = e?.linkedin_url ? safeLinkedInUrl(e.linkedin_url) : null;
+  const status = e ? archiveStatus(e) : null;
+  const own = e ? roundOrdinal(e.round_key) : 0;
+  const others = data?.others ?? [];
+  const before = others.filter((o) => o.kind === 'archive' && o.sort < own).length;
+  const after = others.length - before;
+  const notes = e?.notes ?? [];
+  const register = e ? registerLine(e) : null;
 
   return (
     <>
       <Dialog open={!!id} onOpenChange={(o) => { if (!o) onClose(); }}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto font-body" data-archive-entry>
+        <DialogContent className="max-h-[94vh] w-[96vw] max-w-[96vw] overflow-y-auto font-body" data-archive-entry>
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl text-accent">{e?.full_name ?? 'Earlier application'}</DialogTitle>
+            <div className="flex items-center gap-3 pr-10">
+              <DialogTitle className="min-w-0 truncate font-serif text-2xl">{e?.full_name ?? 'Earlier application'}</DialogTitle>
+              {sequence && sequence.length > 1 && index >= 0 && onOpenOther && (
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                  <Button type="button" data-ro variant="outline" size="icon" className="h-8 w-8" disabled={!prev} onClick={() => prev && onOpenOther(prev.id)} title={prev ? `Previous: ${prev.name}` : 'This is the first application'} aria-label="Previous application">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground">{index + 1} of {sequence.length}</span>
+                  <Button type="button" data-ro variant="outline" size="icon" className="h-8 w-8" disabled={!next} onClick={() => next && onOpenOther(next.id)} title={next ? `Next: ${next.name}` : 'This is the last application'} aria-label="Next application">
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
             <DialogDescription className="text-sm text-muted-foreground">
-              {e ? `${e.round_label} · ${e.source === 'referral' ? 'Referral' : 'Online form'}` : 'Reading the round'}
+              {e ? `${e.round_label} · ${e.source === 'referral' ? `Referral${e.referred_by ? `, by ${e.referred_by}` : ''}` : 'Online form'}` : 'Reading the round'}
             </DialogDescription>
           </DialogHeader>
 
-          {loading || !data || !e ? (
-            <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" /></div>
-          ) : (
-            <div className="space-y-5 text-sm">
-              <p className="flex items-start gap-2 border border-accent/30 bg-accent/5 p-3 text-muted-foreground" role="note" data-archive-promise>
-                <History className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                <span>Having applied before is read as a positive sign of genuine commitment to the Society. An earlier outcome does not affect the outcome of a new application.</span>
-              </p>
+          {loading || !data || !e || !status ? <WorkspaceLoader inline /> : (
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+              {/* Left: who they are, what became of the application, the notes. */}
+              <div className="space-y-5">
+                <div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+                    <Info label="Programme" value={e.programme || '-'} />
+                    <Info label="Academic year" value={studyYearLabel(e.study_year) || '-'} />
+                    <div>
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground">LinkedIn</div>
+                      {linkedIn ? (
+                        <a href={linkedIn} target="_blank" rel="noopener noreferrer" title={`Open ${e.full_name}'s LinkedIn profile`} aria-label={`Open ${e.full_name}'s LinkedIn profile`} className="mt-0.5 inline-flex" data-ro>
+                          <img src={linkedinIcon} alt="" width={20} height={20} className="h-5 w-5 object-contain opacity-80 hover:opacity-100" />
+                        </a>
+                      ) : <div className="text-muted-foreground">-</div>}
+                    </div>
+                    <Info label="First choice" value={choiceName(e.preferences[0]) || '-'} />
+                    <Info label="Second choice" value={choiceName(e.preferences[1]) || '-'} />
+                    <Info label="Round" value={e.round_label} />
+                  </div>
+                  <button data-ro type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} className="mt-3 inline-flex items-center gap-1 text-xs text-accent hover:underline">
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    {moreOpen ? 'Hide extra details' : 'Show more details'}
+                  </button>
+                  {moreOpen && (
+                    <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-separator pt-3 text-sm" data-archive-more>
+                      <Info label="Email" value={e.email || '-'} />
+                      <Info label="Bocconi ID" value={e.bocconi_id || '-'} />
+                      <Info label="Applied" value={e.source === 'referral' ? `Referral${e.referred_by ? `, by ${e.referred_by}` : ''}` : `Online form${e.submitted_at ? `, ${archiveDay(e.submitted_at)}` : ''}`} />
+                      <Info label="LinkedIn address" value={e.linkedin_url || '-'} link={linkedIn || undefined} />
+                      {e.preferences.length > 2 && <Info label="Further choices" value={e.preferences.slice(2).map(choiceName).join(', ')} />}
+                      {e.operations_interest !== null && <Info label="Operations" value={e.operations_interest ? 'Also interested' : 'Not interested'} />}
+                      {data.show_code && e.applicant_code && <Info label="Code" value={e.applicant_code} />}
+                      {!!e.details?.submissions && <Info label="Form sent" value={`${e.details.submissions} times`} />}
+                      {!!e.details?.also_referred_by && <Info label="Also referred" value={typeof e.details.also_referred_by === 'string' ? `By ${e.details.also_referred_by}` : 'Yes'} />}
+                    </div>
+                  )}
+                </div>
 
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                {facts.map(([k, v]) => (
-                  <div key={k} className="min-w-0">
-                    <dt className="text-xs uppercase tracking-wider text-muted-foreground">{k}</dt>
-                    <dd className="text-foreground">{v}</dd>
-                  </div>
-                ))}
-                {(e.email || linkedin || e.bocconi_id) && (
-                  <div className="min-w-0 sm:col-span-2">
-                    <dt className="text-xs uppercase tracking-wider text-muted-foreground">Contact</dt>
-                    <dd className="flex flex-wrap gap-x-4 gap-y-1 text-foreground">
-                      {e.email && <span className="break-all">{e.email}</span>}
-                      {e.bocconi_id && <span>Bocconi ID {e.bocconi_id}</span>}
-                      {linkedin && <a href={linkedin} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">LinkedIn</a>}
-                    </dd>
-                  </div>
+                {/* Side by side, like the status and the division in the candidate's window. */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <ControlCard label="Outcome" badge={<span className={`inline-block border px-2 py-0.5 text-xs ${statusBadgeClass(status.tone)}`} data-archive-status>{status.label}</span>}>
+                    <div className="space-y-1 text-sm">
+                      {e.stage && <p><span className="text-muted-foreground">Stage reached: </span>{STAGE_LABELS[e.stage] ?? e.stage}</p>}
+                      {e.accepted_in && <p><span className="text-muted-foreground">Accepted in: </span>{choiceName(e.accepted_in)}</p>}
+                      {e.communication && <p><span className="text-muted-foreground">Email sent: </span>{e.communication}</p>}
+                      {e.outcome_source === 'register' && <p className="text-xs text-muted-foreground">From the member register.</p>}
+                      {!e.stage && !e.accepted_in && !e.communication && e.outcome_source !== 'register' && <p className="text-muted-foreground">Nothing more was recorded in the round&rsquo;s sheet.</p>}
+                    </div>
+                  </ControlCard>
+                  <ControlCard label="Member register">
+                    <p className="text-sm text-foreground" data-register-line>{register ?? 'Not linked to a person of the member register.'}</p>
+                    {data.can_keep && e.person_id && (
+                      <Button type="button" variant="outline" size="sm" className="h-11 lg:h-8" disabled={busy === 'unlink'} onClick={() => void unlink()} data-not-same-person>
+                        {busy === 'unlink' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserX className="mr-1.5 h-4 w-4" />}Not the same person
+                      </Button>
+                    )}
+                  </ControlCard>
+                </div>
+
+                {data.corrections.length > 0 && (
+                  <section aria-labelledby="archive-corrections" data-archive-corrections>
+                    <h3 id="archive-corrections" className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Corrected from the evidence</h3>
+                    <ul className="space-y-2 text-sm">
+                      {data.corrections.map((c) => (
+                        <li key={c.id} className={c.undone_at ? 'text-muted-foreground' : 'text-foreground'}>
+                          <span>{FIELD_LABELS[c.field]}: &ldquo;{correctionValue(c, c.old_value)}&rdquo; became &ldquo;{correctionValue(c, c.new_value)}&rdquo;.</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {c.evidence}{c.source === 'package' ? ' (the package prepared from the round sheets)' : ''}, {archiveDay(c.corrected_at)}.
+                            {c.undone_at ? ` Put back on ${archiveDay(c.undone_at)}.` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 )}
-              </dl>
 
-              <section aria-labelledby="archive-docs">
-                <h3 id="archive-docs" className="mb-2 font-serif text-xs uppercase tracking-wider text-accent">Documents</h3>
-                {data.files.length === 0 ? (
-                  <p className="text-muted-foreground">No document was kept for this application.</p>
-                ) : (
-                  <ul className="divide-y divide-separator border border-separator" data-archive-files>
-                    {data.files.map((f) => (
-                      <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                        <div className="min-w-0">
-                          <div className="text-foreground">{ARCHIVE_KIND_LABELS[f.kind]}</div>
-                          <div className="truncate text-xs text-muted-foreground" title={f.file_name}>{f.file_name} · {bytes(f.size_bytes)}</div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Button type="button" data-ro variant="outline" size="sm" className="h-11 lg:h-8" disabled={busy === f.id} onClick={() => void openFile(f, 'view')}>
-                            {busy === f.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}<span className="ml-1.5">Open</span>
-                          </Button>
-                          <Button type="button" data-ro variant="ghost" size="sm" className="h-11 w-11 p-0 lg:h-8 lg:w-8" disabled={busy === f.id} onClick={() => void openFile(f, 'download')} aria-label={`Download the ${ARCHIVE_KIND_LABELS[f.kind].toLowerCase()}`}>
-                            <Download className="h-4 w-4" />
-                          </Button>
-                          {data.can_keep && (
-                            <Button type="button" variant="ghost" size="sm" className="h-11 w-11 p-0 text-muted-foreground hover:text-destructive lg:h-8 lg:w-8" disabled={busy === f.id} onClick={() => void removeFile(f)} aria-label={`Remove the ${ARCHIVE_KIND_LABELS[f.kind].toLowerCase()}`}>
-                              <Trash2 className="h-4 w-4" />
+                {others.length > 0 && (
+                  <ControlCard label={before && after ? 'Other applications' : before ? 'Applied before' : 'Applied again'}>
+                    <ul className="divide-y divide-separator" data-archive-others>
+                      {others.map((o) => (
+                        <li key={`${o.kind}:${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                          <span className="text-sm text-foreground">{otherLine(o)}</span>
+                          {o.kind === 'archive' && onOpenOther && (
+                            <Button type="button" data-ro variant="outline" size="sm" className="h-11 shrink-0 lg:h-8" onClick={() => onOpenOther(o.id)}>
+                              Open<span className="sr-only"> the {o.round} application</span>
                             </Button>
                           )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </ControlCard>
                 )}
-              </section>
 
-              <section aria-labelledby="archive-notes">
-                <h3 id="archive-notes" className="mb-2 font-serif text-xs uppercase tracking-wider text-accent">Reviewers&rsquo; notes</h3>
-                {e.notes.length === 0 ? (
-                  <p className="text-muted-foreground">No note was written in this round.</p>
-                ) : (
-                  <ul className="divide-y divide-separator">{e.notes.map((n, i) => <NoteItem key={i} note={n} round={e.round_label} />)}</ul>
-                )}
-              </section>
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
+                      <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />Notes
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">{notes.length === 0 ? 'no notes' : notes.length === 1 ? '1 note' : `${notes.length} notes`}</span>
+                  </div>
+                  <div className="max-h-[40rem] space-y-2 overflow-y-auto pr-1">
+                    {notes.length === 0
+                      ? <p className="text-sm text-muted-foreground">No note was written in this round.</p>
+                      : notes.map((n, i) => <NoteItem key={i} note={n} round={e.round_label} />)}
+                  </div>
+                </div>
 
-              {data.others.length > 0 && (
-                <section aria-labelledby="archive-others">
-                  <h3 id="archive-others" className="mb-2 font-serif text-xs uppercase tracking-wider text-accent">The same person&rsquo;s other applications</h3>
-                  <ul className="space-y-1" data-archive-others>
-                    {data.others.map((o) => (
-                      <li key={`${o.kind}:${o.id}`} className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-foreground">{otherLine(o)}</span>
-                        {o.kind === 'archive' && onOpenOther && (
-                          <Button type="button" data-ro variant="outline" size="sm" className="h-11 lg:h-8" onClick={() => onOpenOther(o.id)}>
-                            Open<span className="sr-only"> the {o.round} application</span>
-                          </Button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
+                <p className="flex items-start gap-2 border border-accent/30 bg-accent/5 p-3 text-sm text-muted-foreground" role="note" data-archive-promise>
+                  <History className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span>Having applied before is read as a positive sign of genuine commitment to the Society. An earlier outcome does not affect the outcome of a new application.</span>
+                </p>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-3 text-xs text-muted-foreground">
-                <span data-keep-until>
-                  {isDue(e.keep_until, data.today)
-                    ? `Its four years ended on ${archiveDay(e.keep_until)}: due for deletion.`
-                    : `Kept until ${archiveDay(e.keep_until)} (Privacy Policy, section 15).`}
-                </span>
-                {data.can_keep && (
-                  <Button type="button" variant="outline" size="sm" className="h-11 border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground lg:h-8" disabled={busy === 'entry'} onClick={() => void remove()}>
-                    {busy === 'entry' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}<span className="ml-1.5">Delete application</span>
-                  </Button>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-3 text-xs text-muted-foreground">
+                  <span data-keep-until>
+                    {isDue(e.keep_until, data.today)
+                      ? `Its four years ended on ${archiveDay(e.keep_until)}: due for deletion.`
+                      : `Kept until ${archiveDay(e.keep_until)} (Privacy Policy, section 15).`}
+                  </span>
+                  {data.can_keep && (
+                    <Button type="button" variant="outline" size="sm" className="h-11 border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground lg:h-8" disabled={busy === 'entry'} onClick={() => void remove()}>
+                      {busy === 'entry' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}<span className="ml-1.5">Delete application</span>
+                    </Button>
+                  )}
+                </div>
               </div>
+
+              {/* Centre and right: the documents, as in the candidate's window. */}
+              <DocumentPane
+                title="CV preview"
+                file={cv}
+                url={cv ? urls[cv.id] ?? null : null}
+                loading={signing}
+                empty="No CV was kept"
+                savesAs={cv ? archiveFileName(e.full_name, 'cv', extOf(cv.file_name)) : ''}
+                busy={!!cv && busy === cv.id}
+                onDownload={() => cv && void download(cv)}
+                onRemove={data.can_keep && cv ? () => void removeFile(cv) : undefined}
+              />
+              <DocumentPane
+                title={rightFile?.kind === 'cover_letter' ? 'Cover letter preview' : 'Submitted work preview'}
+                file={rightFile}
+                url={rightFile ? urls[rightFile.id] ?? null : null}
+                loading={signing}
+                empty="No written answer or cover letter was kept"
+                savesAs={rightFile ? archiveFileName(e.full_name, rightFile.kind, extOf(rightFile.file_name)) : ''}
+                busy={!!rightFile && busy === rightFile.id}
+                onDownload={() => rightFile && void download(rightFile)}
+                onRemove={data.can_keep && rightFile ? () => void removeFile(rightFile) : undefined}
+                switcher={answer && coverLetter ? (
+                  <div className="inline-flex border border-separator text-xs" role="group" aria-label="Document shown" data-archive-switch>
+                    {(['answer', 'cover_letter'] as const).map((k) => (
+                      <button key={k} type="button" data-ro aria-pressed={right === k} onClick={() => setRight(k)}
+                        className={`h-8 px-2.5 ${right === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-accent'}`}>
+                        {ARCHIVE_KIND_LABELS[k]}
+                      </button>
+                    ))}
+                  </div>
+                ) : undefined}
+              />
             </div>
           )}
         </DialogContent>

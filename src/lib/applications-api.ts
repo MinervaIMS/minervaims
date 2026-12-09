@@ -114,6 +114,12 @@ export interface ApplicationRow {
   later_ids?: string[];
   /** Step 125: the same applicant's applications in the rounds before the website's form, newest first. */
   archive_earlier?: ArchiveMatch[];
+  /**
+   * Step 125b: the applicant's code (one per person, of the same system as
+   * the members' codes), sent only to the roles that read codes in People >
+   * Time Machine; null for everyone else.
+   */
+  applicant_code?: string | null;
   /** Step 97: whether the declaration was asked when they joined. */
   declaration_asked?: boolean;
 }

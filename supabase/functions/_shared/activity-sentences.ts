@@ -50,6 +50,7 @@ export const AUTOMATIC: Record<string, string> = {
   'admin-files:purge-expired': 'The Report Archive empties its bin of reports deleted more than thirty days ago each time it is opened.',
   'career-ib:guide-cover': 'The cover of a guide is drawn once, the first time the page is opened after the guide is uploaded.',
   'career-brainteasers:greenbook-cover': 'The cover of the greenbook is drawn once, the first time the page is opened after it is uploaded.',
+  'application-archive:tidy': 'After an import, Past Rounds deletes the documents uploaded more than an hour before that no application records (Step 125b).',
   'people-network:tick': 'The network of the Society is analysed again by the database\'s own job, twice a month and once a month in January, July and August (Steps 111 and 112).',
 };
 
@@ -120,7 +121,7 @@ const SENTENCES: Record<string, Sentence> = {
     const verb = str(d.mode) === 'download' ? 'Downloaded' : 'Opened';
     return n ? `${verb} the ${doc} of ${n}` : `${verb} a candidate’s ${doc}`;
   },
-  // Step 125: Recruiting > Earlier Rounds.
+  // Steps 125 and 125b: Recruiting > Past Rounds.
   'application-archive:import': ['Imported earlier applications: {n}', 'Imported earlier applications'],
   'application-archive:file-url': (n, d) => {
     const doc = str(d.document) === 'cover_letter' ? 'cover letter' : str(d.document) === 'answer' ? 'written answer' : 'CV';
@@ -130,6 +131,9 @@ const SENTENCES: Record<string, Sentence> = {
   },
   'application-archive:delete': ['Deleted the earlier application of {n}', 'Deleted an earlier application'],
   'application-archive:remove-file': ['Removed a document from the earlier application of {n}', 'Removed a document from an earlier application'],
+  'application-archive:reconcile': ['Checked the past rounds against the register: {n}', 'Checked the past rounds against the register'],
+  'application-archive:unlink': ['Kept the earlier application of {n} apart from the person found on the register', 'Kept an earlier application apart from the person found on the register'],
+  'application-archive:tidy': ['Deleted from the past rounds’ storage {n}', 'Checked the past rounds’ storage for documents no application records'],
   'admin-applications:bulk-urls': (n, d) => {
     const doc = str(d.document) === 'answer' ? 'written answers' : str(d.document) === 'both' ? 'CVs and written answers' : 'CVs';
     return n ? `Downloaded the ${doc} of ${n}` : `Downloaded candidates’ ${doc}`;

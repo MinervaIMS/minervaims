@@ -582,9 +582,37 @@ export type Database = {
           },
         ]
       }
+      applicant_codes: {
+        Row: {
+          application_id: string
+          assigned_at: string
+          code: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          assigned_at?: string
+          code: string
+        }
+        Update: {
+          application_id?: string
+          assigned_at?: string
+          code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applicant_codes_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_archive: {
         Row: {
           accepted_in: string | null
+          applicant_code: string | null
           bocconi_id: string | null
           communication: string | null
           details: NonNullable<Json>
@@ -600,9 +628,13 @@ export type Database = {
           operations_interest: boolean | null
           outcome: string | null
           outcome_source: string | null
+          person_id: string | null
           preferences: string[]
           programme: string | null
           referred_by: string | null
+          register_check: string | null
+          register_semester: string | null
+          register_unlinked: string | null
           round_key: string
           round_label: string
           source: string
@@ -613,6 +645,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accepted_in?: string | null
+          applicant_code?: string | null
           bocconi_id?: string | null
           communication?: string | null
           details?: NonNullable<Json>
@@ -628,9 +661,13 @@ export type Database = {
           operations_interest?: boolean | null
           outcome?: string | null
           outcome_source?: string | null
+          person_id?: string | null
           preferences?: string[]
           programme?: string | null
           referred_by?: string | null
+          register_check?: string | null
+          register_semester?: string | null
+          register_unlinked?: string | null
           round_key: string
           round_label: string
           source?: string
@@ -640,6 +677,7 @@ export type Database = {
         }
         Update: {
           accepted_in?: string | null
+          applicant_code?: string | null
           bocconi_id?: string | null
           communication?: string | null
           details?: NonNullable<Json>
@@ -655,9 +693,13 @@ export type Database = {
           operations_interest?: boolean | null
           outcome?: string | null
           outcome_source?: string | null
+          person_id?: string | null
           preferences?: string[]
           programme?: string | null
           referred_by?: string | null
+          register_check?: string | null
+          register_semester?: string | null
+          register_unlinked?: string | null
           round_key?: string
           round_label?: string
           source?: string
@@ -665,7 +707,63 @@ export type Database = {
           study_year?: string | null
           submitted_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "application_archive_person_fk"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      application_archive_corrections: {
+        Row: {
+          archive_id: string
+          corrected_at: string
+          evidence: string
+          field: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          source: string
+          undone_at: string | null
+          undone_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archive_id: string
+          corrected_at?: string
+          evidence: string
+          field: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          source?: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Update: {
+          archive_id?: string
+          corrected_at?: string
+          evidence?: string
+          field?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          source?: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_archive_corrections_archive_id_fkey"
+            columns: ["archive_id"]
+            isOneToOne: false
+            referencedRelation: "application_archive"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       application_archive_files: {
         Row: {
@@ -5470,6 +5568,25 @@ export type Database = {
         }[]
       }
       alumni_pending_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      applicant_code_first_seen: { Args: { p_code: string }; Returns: string }
+      applicant_code_for: {
+        Args: { p_bocconi: string; p_email: string; p_user: string }
+        Returns: string
+      }
+      applicant_code_to_adopt: { Args: { p_email: string }; Returns: string }
+      applicant_codes_assign: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      applicant_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      application_archive_reconcile: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      application_archive_unlink: {
+        Args: { p_by: string; p_id: string }
+        Returns: Json
+      }
       archive_default_type: { Args: { p_division: string }; Returns: string }
       archive_slugify: {
         Args: { p_date: string; p_title: string }
@@ -5778,6 +5895,7 @@ export type Database = {
       my_report_projects: { Args: Record<PropertyKey, never>; Returns: Json }
       my_role_access: { Args: Record<PropertyKey, never>; Returns: Json }
       my_roster_history: { Args: Record<PropertyKey, never>; Returns: Json }
+      name_key_orders: { Args: { p_name: string }; Returns: string[] }
       network_input: { Args: Record<PropertyKey, never>; Returns: Json }
       network_read: { Args: Record<PropertyKey, never>; Returns: Json }
       network_set_excluded: {
@@ -5817,6 +5935,7 @@ export type Database = {
       }
       people_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       people_overview_for: { Args: { p_uid: string }; Returns: Json }
+      person_by_email: { Args: { p_email: string }; Returns: string }
       person_create: {
         Args: { p_first: string; p_surname: string }
         Returns: string

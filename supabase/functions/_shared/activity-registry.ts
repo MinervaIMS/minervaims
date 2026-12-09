@@ -36,7 +36,7 @@ export const PLACE: Record<string, Place> = {
   'admin-aod': { section: 'Events', subsection: 'Association On Display' },
   'admin-applications': { section: 'Recruiting', subsection: 'Candidates Screening' },
   // Step 125: the rounds before the website's form, under Candidates Screening.
-  'application-archive': { section: 'Recruiting', subsection: 'Earlier Rounds' },
+  'application-archive': { section: 'Recruiting', subsection: 'Past Rounds' },
   // Step 110: Automatic Emails moved to Settings.
   'admin-auto-emails': { section: 'Settings', subsection: 'Automatic Emails' },
   'admin-calendar': { section: 'General', subsection: 'Calendar' },
@@ -145,6 +145,11 @@ export const MUTATES: Record<string, string> = {
   'application-archive:file-url': 'download',
   'application-archive:import': 'create',
   'application-archive:remove-file': 'delete',
+  // Step 125b: the check against the register, "Not the same person", and
+  // the clean-up after an import (automatic, recorded only when it deletes).
+  'application-archive:reconcile': 'update',
+  'application-archive:unlink': 'update',
+  'application-archive:tidy': 'delete',
   'admin-applications:bulk-urls': 'download',
   'admin-interviews:create-slot': 'create',
   'admin-interviews:bulk-create': 'create',
@@ -462,6 +467,8 @@ export const BROWSER_DOWNLOADS: Record<string, string> = {
   'src/components/admin/forms/ExportDialog.tsx': 'export: the answers sheet is recorded; the files zip is recorded by internal-forms:sign',
   'src/components/admin/CandidatesManagement.tsx': 'server: admin-applications:bulk-urls',
   'src/components/admin/recruiting/CandidateProfile.tsx': 'server: admin-applications:sign-url',
+  // Step 125b: a document of a past round, saved under the name Candidates Screening gives it.
+  'src/components/admin/earlier-rounds/ArchiveEntryDialog.tsx': 'server: application-archive:file-url',
   'src/components/admin/CertificateRegister.tsx': 'exempt: previewing a certificate already in the register',
   'src/lib/certificate-api.ts': 'server: membership-certificate:issue',
   'src/lib/rosters-api.ts': 'server: admin-rosters:pdf',

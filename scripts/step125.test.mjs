@@ -217,20 +217,20 @@ ROLLBACK;`);
 });
 
 // ── The functions ───────────────────────────────────────────────────
-test('application-archive: reviewers read, the President, the Vice President and the association account keep', () => {
+test('application-archive: reviewers read a candidate\'s earlier applications; the President, the Vice President and the association account keep the page (Step 125b)', () => {
   const fn = read(FN);
   const lists = (src) => ['FULL_ACCESS', 'REVIEW_ROLES', 'JOINT_INTAKE_HEADS'].map((k) => src.match(new RegExp(`const ${k} = (\\[[^\\]]*\\]);`))?.[1]);
   assert.deepEqual(lists(fn), lists(read('supabase/functions/admin-applications/index.ts')), 'the same reviewers as Candidates Screening');
   assert.match(fn, /Deno\.serve\(audited\('application-archive'/);
-  assert.match(fn, /const canKeep = isAdminEmail \|\| roleNames\.some\(\(r\) => r === 'president' \|\| r === 'vice_president'\);/);
-  assert.match(fn, /\['plan', 'upload-urls', 'import', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
+  assert.match(fn, /const canKeep = isAdminEmail \|\| roleNames\.some\(\(r\) => \(ARCHIVE_KEEPER_ROLES as readonly string\[\]\)\.includes\(r\)\);/);
+  assert.match(fn, /\['list', 'plan', 'upload-urls', 'import', 'reconcile', 'unlink', 'tidy', 'delete', 'remove-file'\]\.includes\(action\) && !canKeep/);
   assert.match(fn, /createSignedUrl\(file\.storage_path, 5 \* 60/);
   assert.match(fn, /createSignedUploadUrl\(path, \{ upsert: true \}\)/);
   assert.match(fn, /const read = readArchiveEntry\(raw\);/);
   assert.match(fn, /if \(objects\.get\(path\) !== f\.bytes\) \{ missing\.push/, 'a document is recorded only once found uploaded at its size');
   assert.match(fn, /upsert\(fresh, \{ onConflict: 'import_key', ignoreDuplicates: true \}\)/, 'an import never overwrites');
   assert.match(fn, /semester_members/, 'an outcome the sheet lacks comes from the register, by email');
-  assert.match(fn, /email: _e, bocconi_id: _b/, 'the list carries no email address or Bocconi ID');
+  assert.match(fn, /if \(!canKeep && !\(await linkedArchiveIds\(supabase\)\)\.has\(id\)\) return json\(\{ error: NOT_LINKED \}, 403\);/, 'a reviewer opens only a candidate\'s own');
   assert.doesNotMatch(fn, /from '\.\.\/(?!_shared\/)/, 'imports only from _shared');
   assert.match(read('supabase/config.toml'), /\[functions\.application-archive\]\s*\n\s*verify_jwt = false/, 'it checks the token itself, like admin-applications');
   const apps = read('supabase/functions/admin-applications/index.ts');
@@ -246,7 +246,7 @@ test('Activity Log: every archive action recorded with its own sentence', async 
   assert.equal(reg.verbFor('application-archive', 'import'), 'create');
   assert.equal(reg.verbFor('application-archive', 'delete'), 'delete');
   assert.equal(reg.verbFor('application-archive', 'remove-file'), 'delete');
-  assert.deepEqual(reg.placeFor('application-archive', 'import'), { section: 'Recruiting', subsection: 'Earlier Rounds' });
+  assert.deepEqual(reg.placeFor('application-archive', 'import'), { section: 'Recruiting', subsection: 'Past Rounds' });
   assert.ok(reg.CLIENT_STORAGE_UPLOADS['application-archive']);
   assert.equal(read('src/lib/activity-sentences.ts'), read('supabase/functions/_shared/activity-sentences.ts'));
   const s = await load('src/lib/activity-sentences.ts', 'sentences');
@@ -259,25 +259,24 @@ test('Activity Log: every archive action recorded with its own sentence', async 
 });
 
 // ── The workspace ───────────────────────────────────────────────────
-test('workspace: Earlier rounds is a page of its own under Candidates Screening, with its permission', async () => {
+test('workspace: Past Rounds is a page of the menu with its own rows (Step 125b)', async () => {
   const nav = read('src/lib/workspace-nav.ts');
-  assert.match(nav, /\{ key: 'applications-archive', slug: 'earlier-rounds', label: 'Earlier Rounds', allowed: \(p\) => p\.can\('applications-archive'\), hidden: true, parent: 'applications-screening' \}/);
+  assert.match(nav, /\{ key: 'applications-archive', slug: 'past-rounds', label: 'Past Rounds', allowed: \(p\) => p\.can\('applications-archive'\) \}/);
+  assert.match(nav, /\{ sectionKey: 'applications', slug: 'earlier-rounds', key: 'applications-archive' \}/);
   const ws = read('src/pages/MinervaWorkspace.tsx');
   assert.match(ws, /case 'applications-archive':\s*\/\/[^\n]*\n\s*return <EarlierRounds \/>;/);
   const matrix = await load('src/lib/access/matrix.ts', 'matrix');
-  assert.equal(matrix.SHARED_RESOURCES['applications-archive'], 'applications-screening');
-  for (const role of ['president', 'head_of_division', 'team_leader', 'portfolio_manager', 'analyst', 'alumni', 'candidate']) {
-    assert.equal(matrix.resolveLevel([role], 'applications-archive'), matrix.resolveLevel([role], 'applications-screening'), role);
-  }
+  assert.equal(matrix.SHARED_RESOURCES['applications-archive'], undefined);
   const keepers = matrix.SPECIAL_RULES.find((s) => s.rule === 'archive_keepers');
   assert.deepEqual(keepers.roles, ['president', 'vice_president']);
+  assert.equal(keepers.resource, 'applications-archive');
   const ra = read('src/lib/access/role-access.ts');
-  assert.match(ra, /'applications-archive': 'Recruiting > Earlier Rounds',/);
-  assert.match(ra, /'applications-archive': 'Follows Candidates Screening\.',/);
+  assert.match(ra, /'applications-archive': 'Recruiting > Past Rounds',/);
   const mobile = await load('src/lib/mobile-policy.ts', 'mobile');
   assert.equal(mobile.mobilePolicyFor('applications-archive'), 'full');
   const page = read('src/components/admin/earlier-rounds/EarlierRounds.tsx');
-  assert.match(page, /\{canKeep && !isMobile && \(/, 'importing is a computer\'s, for the keepers');
+  assert.match(page, /\{!isMobile && \(/, 'importing is a computer\'s');
+  assert.match(page, /actions=\{canKeep \? <>/, 'for the keepers');
   assert.match(page, /RegisterPage|RegisterFrame/);
   assert.match(page, /RecordList/);
   const win = read('src/components/admin/earlier-rounds/ArchiveEntryDialog.tsx');
@@ -296,7 +295,8 @@ test('Candidates Screening: Applied before counts the earlier rounds, each one p
   assert.match(card, /data-archive-application/);
   assert.match(card, /Applying again is read as a positive sign of genuine commitment; an earlier outcome does not affect this one\./);
   const screening = read('src/components/admin/CandidatesManagement.tsx');
-  assert.match(screening, /<Link to=\{workspacePath\('applications', 'applications-archive'\)\}>/);
+  // Step 125b: no button to the page; the page is the President's and the Vice President's.
+  assert.doesNotMatch(screening, /data-earlier-rounds/);
   assert.match(screening, /archive=\{detail\.archive_history\}/);
   assert.match(screening, /onOpenArchive=\{setArchiveOpen\}/);
   assert.match(screening, /<ArchiveEntryDialog id=\{archiveOpen\}/);
@@ -307,7 +307,7 @@ test('Candidates Screening: Applied before counts the earlier rounds, each one p
 test('help panel, manual, How To Use and AGENTS say what changed', async () => {
   const guide = await load('src/lib/workspace-guide.ts', 'guide');
   const entry = guide.GUIDE.find((g) => g.key === 'applications-archive');
-  assert.ok(entry, 'a help entry for Earlier rounds');
+  assert.ok(entry, 'a help entry for Past Rounds');
   for (const id of ['register', 'outcome', 'notes', 'documents', 'import', 'deletion']) assert.ok(entry.topics.some((t) => t.id === id), id);
   const keys = read('src/lib/workspace-guide-keys.ts');
   assert.match(keys, /'applications-archive'/);
@@ -317,6 +317,7 @@ test('help panel, manual, How To Use and AGENTS say what changed', async () => {
   assert.ok(manual.PAGE_DETAIL['applications-archive']);
   const how = read('src/components/admin/HowToUse.tsx');
   assert.match(how, /Earlier rounds \(Step 125\)/);
+  assert.match(how, /Past Rounds \(Step 125b\)/);
   assert.match(how, /Your tickets open as a deck \(Step 125\)/);
   assert.match(how, /Privacy Policy \(Step 125\)/);
   const agents = read('AGENTS.md');

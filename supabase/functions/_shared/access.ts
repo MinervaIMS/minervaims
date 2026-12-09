@@ -87,6 +87,8 @@ export const MATRIX: Record<string, Grants> = {
     'applications-website': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage',
     'applications-calls': 'manage',
     'applications-joiners': 'view', 'applications-form': 'manage',
+    // Step 125b: Recruiting > Past Rounds.
+    'applications-archive': 'manage',
     'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage',
     'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view',
     'people-members': 'manage', 'people-invites': 'manage', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage',
@@ -217,7 +219,8 @@ const DENY: Record<string, string[]> = {
   // Forms holds members' and guests' answers, files and payments: it is run by
   // the President, the Vice President and Operations, and an advisor's
   // read-everything grant does not reach it.
-  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms'],
+  // Step 125b: Past Rounds is the President's and the Vice President's page.
+  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms', 'applications-archive'],
 };
 
 // Legacy division-baked head roles, and the retired silent advisor.

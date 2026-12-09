@@ -259,7 +259,7 @@ export const WORKSPACE_SHARE_SECTIONS: WorkspaceShareSection[] = [
   { slug: 'career', label: 'Career', card: 'ws-career', subs: [['cv-and-cover-letter', 'CV & Cover Letter'], ['linkedin', 'LinkedIn'], ['ib-questions', 'IB Questions'], ['brainteasers', 'Brainteasers'], ['gpa-converter', 'GPA Converter'], ['gmat-resources', 'GMAT Resources'], ['smart-tracker', 'Smart Tracker']] },
   { slug: 'calendar', label: 'Calendar', card: 'ws-calendar', subs: [] },
   { slug: 'reports', label: 'Reports', card: 'ws-reports', subs: [['archive', 'Report Archive'], ['templates', 'Templates & Repositories'], ['fund-performances', 'Fund Performances'], ['upload', 'Upload Report']] },
-  { slug: 'applications', label: 'Recruiting', card: 'ws-recruiting', subs: [['screening', 'Candidates Screening'], ['technical-interviews', 'Technical Interviews'], ['phone-interviews', 'Phone Interviews'], ['offers', 'Offers'], ['application-setup', 'Application Setup'], ['applicant-preview', 'Applicant Preview'], ['earlier-rounds', 'Earlier Rounds']] },
+  { slug: 'applications', label: 'Recruiting', card: 'ws-recruiting', subs: [['screening', 'Candidates Screening'], ['technical-interviews', 'Technical Interviews'], ['phone-interviews', 'Phone Interviews'], ['offers', 'Offers'], ['application-setup', 'Application Setup'], ['applicant-preview', 'Applicant Preview'], ['past-rounds', 'Past Rounds']] },
   { slug: 'events', label: 'Events', card: 'ws-events', subs: [['my-events', 'My Events'], ['registration-forms', 'Registration Forms'], ['attendance', 'Attendance'], ['archive', 'Event Archive'], ['association-on-display', 'Association On Display'], ['create', 'Create Event']] },
   { slug: 'people', label: 'People', card: 'ws-people', subs: [['members', 'Members'], ['alumni', 'Alumni'], ['time-machine', 'Time Machine'], ['network', 'Network']] },
   { slug: 'social-media', label: 'Social Media', card: 'ws-social-media', subs: [['editorial-calendar', 'Editorial Calendar'], ['social-templates', 'Social Templates'], ['graphics', 'MIMS Graphics'], ['design-system', 'Design System'], ['ads-and-spending', 'Ads & Spending']] },
@@ -282,6 +282,8 @@ export const WORKSPACE_SHARE_MOVED: { path: string; label: string; card: string;
   { path: '/workspace/website/automatic-emails', label: 'Emails', card: 'ws-settings', section: 'Settings' },
   { path: '/workspace/people/invites', label: 'Invites', card: 'ws-settings', section: 'Settings' },
   { path: '/workspace/reports/division-pages', label: 'Division Pages', card: 'ws-website', section: 'Website' },
+  // Step 125b: Earlier Rounds became Past Rounds.
+  { path: '/workspace/applications/earlier-rounds', label: 'Past Rounds', card: 'ws-recruiting', section: 'Recruiting' },
 ];
 
 /** The applicant's own pages: the same section address, other pages. */

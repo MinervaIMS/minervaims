@@ -21,8 +21,15 @@
 // 15): a round ends when the next one starts, on 15 January or 15 August
 // (application-rounds.ts), so an application of Fall 2023 is kept until
 // 15 January 2028 and one of Spring 2024 until 15 August 2028. Nothing is
-// deleted by itself: the Earlier Rounds page lists what is due, and the
+// deleted by itself: the Past Rounds page lists what is due, and the
 // President, the Vice President or the association account deletes it.
+//
+// Step 125b: Recruiting > Past Rounds is the President's, the Vice
+// President's and the association account's page (ARCHIVE_KEEPER_ROLES).
+// Every reviewer of Candidates Screening still reads, from a candidate's
+// window, the earlier applications of that candidate (and only theirs).
+// Lookups by key go to the data API in groups of ARCHIVE_LOOKUP_CHUNK,
+// because the values travel in the address and a long one is refused.
 // =====================================================================
 
 export const ARCHIVE_BUCKET = 'application-archive';
@@ -31,6 +38,32 @@ export const ARCHIVE_FILE_MAX = 10 * 1024 * 1024;
 /** How many entries one import request may carry, and how many uploads one request prepares. */
 export const ARCHIVE_IMPORT_CHUNK = 150;
 export const ARCHIVE_UPLOAD_CHUNK = 25;
+/**
+ * How many keys one lookup may carry. The data API puts them in the
+ * address, and an address of more than a few thousand characters is
+ * refused: an import of 150 applications asked for 300 documents at once
+ * and its save failed (Step 125b).
+ */
+export const ARCHIVE_LOOKUP_CHUNK = 50;
+
+/** The roles that keep Past Rounds, with the association account: read it, import, check it against the register, delete. */
+export const ARCHIVE_KEEPER_ROLES = ['admin', 'president', 'vice_president'] as const;
+/** The roles that read the internal codes, as in People > Time Machine (show_codes, migration 20261025090000). */
+export const CODE_ROLES = ['admin', 'president', 'vice_president', 'head_of_asset_management', 'head_of_operations'] as const;
+
+/** A list in groups of `size`, for lookups that carry their keys in the address. */
+export function chunked<T>(list: readonly T[], size: number = ARCHIVE_LOOKUP_CHUNK): T[][] {
+  const out: T[][] = [];
+  const step = Math.max(1, Math.floor(size));
+  for (let i = 0; i < list.length; i += step) out.push(list.slice(i, i + step));
+  return out;
+}
+
+/** A round's place in time: Spring before Fall of the same year ('2024-fall' after '2024-spring'). */
+export function roundOrdinal(key: string): number {
+  const m = /^(\d{4})-(spring|fall)$/.exec(String(key ?? ''));
+  return m ? Number(m[1]) * 2 + (m[2] === 'fall' ? 1 : 0) : 0;
+}
 
 export const ARCHIVE_DIVISIONS = ['equity', 'investment', 'macro', 'portfolio', 'quant'] as const;
 export const ARCHIVE_KINDS = ['cv', 'cover_letter', 'answer'] as const;
@@ -90,6 +123,12 @@ export interface ArchiveEntryIn {
   notes: ArchiveNote[];
   details: Record<string, string | number | boolean>;
   files: ArchiveFileIn[];
+  /**
+   * A name the package corrected, with its evidence (Step 125b): an
+   * application already kept under `was` takes the new name, and the
+   * change is recorded beside it.
+   */
+  rename: { was: string; evidence: string } | null;
 }
 
 const ROUND_KEY = /^(\d{4})-(spring|fall)$/;
@@ -226,6 +265,8 @@ export function readArchiveEntry(raw: unknown): { entry: ArchiveEntryIn } | { er
       if (!files.some((x) => x.sha256 === read.sha256)) files.push(read);
     }
   }
+  const nameWas = text(r.name_was, 160);
+  const nameEvidence = text(r.name_evidence, 300);
   return {
     entry: {
       import_key: importKey,
@@ -249,6 +290,7 @@ export function readArchiveEntry(raw: unknown): { entry: ArchiveEntryIn } | { er
       notes,
       details,
       files,
+      rename: nameWas && nameEvidence && nameWas !== fullName ? { was: nameWas, evidence: nameEvidence } : null,
     },
   };
 }
@@ -282,10 +324,7 @@ export interface ArchiveMatch {
   accepted_in: string | null;
 }
 
-const archiveSort = (key: string) => {
-  const [y, s] = String(key).split('-');
-  return Number(y) * 2 + (s === 'fall' ? 1 : 0);
-};
+const archiveSort = roundOrdinal;
 
 /**
  * For each live application, the same person's earlier applications in

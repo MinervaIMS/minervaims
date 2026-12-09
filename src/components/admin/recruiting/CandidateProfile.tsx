@@ -267,6 +267,8 @@ export function CandidateProfile({
               <Info label="Email" value={app.email} />
               <Info label="Phone" value={app.phone} />
               <Info label="Bocconi ID" value={app.bocconi_id} />
+              {/* Step 125b: the applicant's code, sent only to the roles that read codes. */}
+              {app.applicant_code && <Info label="Code" value={app.applicant_code} />}
               <Info label="Submitted" value={`${longDate(app.created_at)}, ${hhmm(app.created_at)}`} />
               <Info label="LinkedIn address" value={app.linkedin_url || '-'} link={linkedIn || undefined} />
               {app.interview_division && (
