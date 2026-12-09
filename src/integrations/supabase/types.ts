@@ -5620,6 +5620,11 @@ export type Database = {
         Returns: Json
       }
       applicant_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      application_archive_complete: { Args: { p_rows: Json }; Returns: number }
+      application_archive_detach: {
+        Args: { p_by: string; p_rows: Json }
+        Returns: Json
+      }
       application_archive_reconcile: {
         Args: Record<PropertyKey, never>
         Returns: Json

@@ -335,9 +335,10 @@ test('the window reads any part alone, and refuses an older edition', async () =
 test('application-archive: the plan decides, the editions are checked, nothing comes back', () => {
   const fn = read(FN);
   assert.equal((fn.match(/if \(!editionAccepted\(body\.edition\)\) return json\(\{ error: ARCHIVE_OLD_EDITION, old_edition: true \}, 409\);/g) ?? []).length, 3, 'plan, upload-urls and import');
-  assert.match(fn, /const plan = planImportChunk\(entries, \{ existing, recorded, deleted, removed, objects, pathOf \}\);/);
+  // Step 126b: told whether the package is the newest edition, the only one that changes or removes.
+  assert.match(fn, /const plan = planImportChunk\(entries, \{ existing, recorded, deleted, removed, objects, pathOf, latest \}\);/);
   // Step 126: the plan also says what was attached, for the applications already kept.
-  assert.match(fn, /const summary = summarisePackage\(entries, \{ kept, deleted, removed, attachedOf \}\);/);
+  assert.match(fn, /const summary = summarisePackage\(entries, \{ kept, deleted, removed, attachedOf, valuesOf, latest: editionIsLatest\(body\.edition\) \}\);/);
   assert.match(fn, /\.select\('archive_id, file_key, kind'\)/, 'the plan knows the kind of each document kept');
   assert.match(fn, /storage_path: r\.storage_path, kind: r\.kind \}\)\);/, 'and so does the import');
   assert.match(fn, /if \(stored\.has\(w\.key\) \|\| gone\.has\(w\.import_key\) \|\| dropped\.has\(w\.key\)\) continue;/, 'no upload link for what was taken out');

@@ -5,8 +5,8 @@ import { useLatestSession } from '@/hooks/use-latest-session';
 import { friendlyError } from '@/lib/errors';
 import { STATUS_LABELS, signDocumentUrl, statusBadgeClass } from '@/lib/applications-api';
 import {
-  ARCHIVE_KIND_LABELS, ARCHIVE_KINDS, appliedLine, archiveFileUrl, archiveStatus, attachedLine, choiceName,
-  personApplications, type ArchiveKind, type PersonApplication,
+  ARCHIVE_FILE_KIND_LABELS, ARCHIVE_KINDS, appliedLine, archiveFileUrl, archiveStatus, attachedLine, choiceName,
+  personApplications, type ArchiveFileKind, type PersonApplication,
 } from '@/lib/application-archive';
 
 // =====================================================================
@@ -25,6 +25,18 @@ import {
 function names(list: readonly string[]): string {
   if (list.length <= 1) return list[0] ?? '';
   return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+}
+
+/** Each document with its label: "Email", or "Email 2" for the second of a kind (Step 126b). */
+function numbered<T extends { kind: ArchiveFileKind }>(docs: readonly T[]): Array<T & { label: string }> {
+  const total = new Map<ArchiveFileKind, number>();
+  for (const d of docs) total.set(d.kind, (total.get(d.kind) ?? 0) + 1);
+  const seen = new Map<ArchiveFileKind, number>();
+  return docs.map((d) => {
+    const n = (seen.get(d.kind) ?? 0) + 1;
+    seen.set(d.kind, n);
+    return { ...d, label: (total.get(d.kind) ?? 1) > 1 ? `${ARCHIVE_FILE_KIND_LABELS[d.kind]} ${n}` : ARCHIVE_FILE_KIND_LABELS[d.kind] };
+  });
 }
 
 function routeOf(a: PersonApplication): string {
@@ -103,9 +115,9 @@ export function PersonJoining({ personId }: { personId: string }) {
                   ? ARCHIVE_KINDS.filter((k) => !a.documents.some((d) => d.kind === k)).map((k) => attachedLine(k, a.attached?.[k])).filter((l): l is string => !!l)
                   : [];
                 // One way to open every document: the archive's own link, or the website's.
-                const docs: Array<{ key: string; kind: ArchiveKind; sign: () => Promise<string> }> = a.kind === 'archive'
+                const docs: Array<{ key: string; kind: ArchiveFileKind; label: string; sign: () => Promise<string> }> = numbered(a.kind === 'archive'
                   ? a.documents.map((d) => ({ key: d.file_id, kind: d.kind, sign: async () => (await archiveFileUrl(sessionRef.current, d.file_id, 'view')).url }))
-                  : a.documents.map((d) => ({ key: `${a.id}:${d.kind}`, kind: d.kind, sign: () => signDocumentUrl(sessionRef.current, a.id, d.kind, 'preview') }));
+                  : a.documents.map((d) => ({ key: `${a.id}:${d.kind}`, kind: d.kind, sign: () => signDocumentUrl(sessionRef.current, a.id, d.kind, 'preview') })));
                 return (
                   <li key={`${a.kind}-${a.id}`} className="space-y-1.5 px-3 py-2.5" data-person-application={a.kind}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -126,10 +138,10 @@ export function PersonJoining({ personId }: { personId: string }) {
                             onClick={() => void open(d.key, d.sign)}
                             disabled={busy === d.key}
                             className="inline-flex min-h-[2.75rem] items-center gap-1.5 border border-separator px-2.5 text-xs text-foreground hover:border-accent hover:text-accent disabled:opacity-60 lg:min-h-0 lg:py-1"
-                            aria-label={`Open the ${ARCHIVE_KIND_LABELS[d.kind].toLowerCase()} of ${a.round}`}
+                            aria-label={`Open the ${d.label.toLowerCase()} of ${a.round}`}
                           >
                             {busy === d.key ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileText className="h-3.5 w-3.5" aria-hidden="true" />}
-                            {ARCHIVE_KIND_LABELS[d.kind]}
+                            {d.label}
                           </button>
                         ))}
                       </div>

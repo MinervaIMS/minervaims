@@ -126,7 +126,7 @@ export default function EarlierRounds() {
         { value: 'no', label: 'Applied through the form' },
       ],
       kept: [
-        { value: 'corrected', label: 'Corrected from the evidence' },
+        { value: 'corrected', label: 'Corrected or completed from the evidence' },
         { value: 'not_found', label: 'Accepted but on no register' },
         { value: 'due', label: 'Due for deletion' },
         { value: 'soon', label: 'Due within 90 days' },

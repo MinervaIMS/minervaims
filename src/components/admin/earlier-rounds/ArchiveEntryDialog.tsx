@@ -14,9 +14,9 @@ import { ControlCard } from '@/components/admin/recruiting/CandidateStatusContro
 import { Info } from '@/components/admin/recruiting/CandidateProfile';
 import { PersonRecordDialog, type PersonRecordTarget } from '@/components/admin/PersonRecord';
 import {
-  ARCHIVE_KIND_LABELS, ARCHIVE_KINDS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, attachedLine, choiceName, deleteArchiveEntry,
-  getArchiveEntry, isDue, otherLine, registerLine, removeArchiveFile, roundOrdinal, studyYearLabel, unlinkArchiveEntry,
-  type ArchiveCorrection, type ArchiveDetail, type ArchiveFile, type ArchiveKind, type ArchiveNote,
+  ARCHIVE_FILE_KIND_LABELS, ARCHIVE_KINDS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, attachedLine, choiceName, deleteArchiveEntry,
+  documentPanes, getArchiveEntry, isDue, otherLine, registerLine, removeArchiveFile, roundOrdinal, studyYearLabel, unlinkArchiveEntry,
+  type ArchiveCorrection, type ArchiveDetail, type ArchiveFile, type ArchiveFileKind, type ArchiveKind, type ArchiveNote,
 } from '@/lib/application-archive';
 
 // =====================================================================
@@ -31,7 +31,11 @@ import {
 // applications; the reviewers' notes, an Italian note in English with its
 // original one press away; and the documents in the two panes beside
 // them, the CV and the written answer (or the cover letter), each saved
-// under the name Candidates Screening gives a document.
+// under the name Candidates Screening gives a document. Since Step 126b
+// the panes hold every document the application keeps: the CVs in the
+// middle, the written answers, cover letters and the email a referral was
+// sent as on the right, one press apart; and the facts the referral emails
+// completed are listed with the corrections, each with its evidence.
 //
 // Having applied before is read as a positive sign of genuine commitment
 // to the Society, and an earlier outcome does not decide a new one
@@ -47,15 +51,32 @@ import {
 // The person file opens above this window, which stays where it was.
 // =====================================================================
 
-const FIELD_LABELS: Record<ArchiveCorrection['field'], string> = { full_name: 'Name', outcome: 'Outcome', accepted_in: 'Division' };
-const DOWNLOAD_LABELS: Record<ArchiveKind, string> = { cv: 'Download CV', answer: 'Download written answer', cover_letter: 'Download cover letter' };
+const FIELD_LABELS: Record<ArchiveCorrection['field'], string> = {
+  full_name: 'Name', outcome: 'Outcome', accepted_in: 'Division',
+  // Step 126b: the facts the referral emails complete, and a document taken off.
+  email: 'Email', bocconi_id: 'Bocconi ID', study_year: 'Academic year', programme: 'Programme', referred_by: 'Referred by',
+  submitted_at: 'Applied on', linkedin_url: 'LinkedIn', also_referred_by: 'Also referred by', document: 'Document',
+};
+const DOWNLOAD_LABELS: Record<ArchiveFileKind, string> = { cv: 'Download CV', answer: 'Download written answer', cover_letter: 'Download cover letter', email: 'Download email' };
+const PANE_TITLES: Record<ArchiveFileKind, string> = { cv: 'CV preview', answer: 'Submitted work preview', cover_letter: 'Cover letter preview', email: 'Email preview' };
 const OUTCOME_WORDS: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', on_hold: 'On hold' };
 
 function correctionValue(c: ArchiveCorrection, v: string | null): string {
   if (!v) return 'not recorded';
   if (c.field === 'outcome') return OUTCOME_WORDS[v] ?? v;
   if (c.field === 'accepted_in') return choiceName(v);
+  if (c.field === 'submitted_at') return archiveDay(v) || v;
+  if (c.field === 'study_year') return studyYearLabel(v) || v;
   return v;
+}
+
+/** One correction in a sentence: a value that became another, a fact added, or a document taken off. */
+function correctionSentence(c: ArchiveCorrection): string {
+  const label = FIELD_LABELS[c.field] ?? c.field;
+  if (c.field === 'document') return `Document \u201c${c.old_value ?? 'document'}\u201d taken off this application.`;
+  if (!c.old_value) return `${label}: \u201c${correctionValue(c, c.new_value)}\u201d added.`;
+  if (!c.new_value) return `${label}: \u201c${correctionValue(c, c.old_value)}\u201d removed.`;
+  return `${label}: \u201c${correctionValue(c, c.old_value)}\u201d became \u201c${correctionValue(c, c.new_value)}\u201d.`;
 }
 
 const extOf = (name: string) => (name.split('.').pop() ?? 'pdf').toLowerCase();
@@ -109,7 +130,7 @@ function DocumentPane({ title, file, url, loading, empty, savesAs, busy, onDownl
   const pdf = file?.content_type === 'application/pdf';
   return (
     <div className="min-h-[400px]" data-archive-pane>
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
+      <div className="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-2">
         <div className="text-xs uppercase tracking-wider text-muted-foreground">{title}</div>
         {switcher}
       </div>
@@ -130,13 +151,32 @@ function DocumentPane({ title, file, url, loading, empty, savesAs, busy, onDownl
             {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving</> : <><Download className="mr-2 h-4 w-4" />{file ? DOWNLOAD_LABELS[file.kind] : 'Download'}</>}
           </Button>
           {onRemove && file && (
-            <Button type="button" variant="ghost" size="sm" className="h-11 w-11 p-0 text-muted-foreground hover:text-destructive lg:h-8 lg:w-8" disabled={busy} onClick={onRemove} aria-label={`Remove the ${ARCHIVE_KIND_LABELS[file.kind].toLowerCase()}`}>
+            <Button type="button" variant="ghost" size="sm" className="h-11 w-11 p-0 text-muted-foreground hover:text-destructive lg:h-8 lg:w-8" disabled={busy} onClick={onRemove} aria-label={`Remove the ${ARCHIVE_FILE_KIND_LABELS[file.kind].toLowerCase()}`}>
               <Trash2 className="h-4 w-4" />
             </Button>
           )}
         </div>
         {file && <span className="truncate text-[11px] text-muted-foreground" title={savesAs}>{savesAs}</span>}
       </div>
+    </div>
+  );
+}
+
+/** The documents of one pane, one press apart (Step 126b): "Written answer", "Cover letter", "Email", "Email 2". */
+function PaneSwitch({ docs, shown, onShow, label }: {
+  docs: Array<{ file: ArchiveFile; label: string }>;
+  shown: string | null;
+  onShow: (id: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="inline-flex max-w-full flex-wrap border border-separator text-xs" role="group" aria-label={label} data-archive-switch>
+      {docs.map((d) => (
+        <button key={d.file.id} type="button" data-ro aria-pressed={shown === d.file.id} onClick={() => onShow(d.file.id)} title={d.file.file_name}
+          className={`h-11 px-2.5 lg:h-8 ${shown === d.file.id ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-accent'}`}>
+          {d.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -164,7 +204,9 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
   const [personOf, setPersonOf] = useState<PersonRecordTarget | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [signing, setSigning] = useState(false);
-  const [right, setRight] = useState<'answer' | 'cover_letter'>('answer');
+  // Step 126b: the document shown in each pane, by its id (the first of each pane until one is chosen).
+  const [midId, setMidId] = useState<string | null>(null);
+  const [rightId, setRightId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -174,22 +216,26 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     setData(null);
     setUrls({});
     setMoreOpen(false);
+    setMidId(null);
+    setRightId(null);
     getArchiveEntry(sessionRef.current, id)
       .then((r) => {
         if (!live) return;
         setData(r);
-        setRight(r.files.some((f) => f.kind === 'answer') ? 'answer' : 'cover_letter');
       })
       .catch((e) => { if (live) toast({ title: 'The earlier application did not open', description: friendlyError(e), variant: 'destructive' }); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [id, userId, sessionRef, toast, reload]);
 
-  const first = (kind: ArchiveKind) => data?.files.find((f) => f.kind === kind) ?? null;
-  const cv = first('cv');
-  const answer = first('answer');
-  const coverLetter = first('cover_letter');
-  const rightFile = right === 'answer' ? answer ?? coverLetter : coverLetter ?? answer;
+  // Every document the application keeps (Step 126b): the CVs in the
+  // middle pane, the others on the right, each with its label and number.
+  const panes = useMemo(() => documentPanes(data?.files ?? []), [data?.files]);
+  const midDoc = panes.middle.find((d) => d.file.id === midId) ?? panes.middle[0] ?? null;
+  const rightDoc = panes.right.find((d) => d.file.id === rightId) ?? panes.right[0] ?? null;
+  const cv = midDoc?.file ?? null;
+  const rightFile = rightDoc?.file ?? null;
+  const numberOf = (f: ArchiveFile) => [...panes.middle, ...panes.right].find((d) => d.file.id === f.id)?.n ?? 1;
 
   // The previews: a five-minute link for each PDF shown, asked for as the
   // pane needs it (the CV and the document on the right).
@@ -219,7 +265,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
       objectUrl = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = objectUrl;
-      a.download = archiveFileName(data.entry.full_name, f.kind, extOf(f.file_name));
+      a.download = archiveFileName(data.entry.full_name, f.kind, extOf(f.file_name), numberOf(f));
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -235,7 +281,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
     if (!data) return;
     const ok = await confirm({
       title: 'Remove this document?',
-      body: <p>{ARCHIVE_KIND_LABELS[f.kind]} &ldquo;{f.file_name}&rdquo; is deleted from the earlier application of {data.entry.full_name}. Use this for a document attached to the wrong person.</p>,
+      body: <p>{ARCHIVE_FILE_KIND_LABELS[f.kind]} &ldquo;{f.file_name}&rdquo; is deleted from the earlier application of {data.entry.full_name}. Use this for a document attached to the wrong person.</p>,
       action: 'Remove document',
     });
     if (!ok) return;
@@ -423,11 +469,11 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
 
                 {data.corrections.length > 0 && (
                   <section aria-labelledby="archive-corrections" data-archive-corrections>
-                    <h3 id="archive-corrections" className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Corrected from the evidence</h3>
+                    <h3 id="archive-corrections" className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Corrected and completed from the evidence</h3>
                     <ul className="space-y-2 text-sm">
                       {data.corrections.map((c) => (
                         <li key={c.id} className={c.undone_at ? 'text-muted-foreground' : 'text-foreground'}>
-                          <span>{FIELD_LABELS[c.field]}: &ldquo;{correctionValue(c, c.old_value)}&rdquo; became &ldquo;{correctionValue(c, c.new_value)}&rdquo;.</span>
+                          <span>{correctionSentence(c)}</span>
                           <span className="block text-xs text-muted-foreground">
                             {c.evidence}{c.source === 'package' ? ' (the package prepared from the round sheets)' : ''}, {archiveDay(c.corrected_at)}.
                             {c.undone_at ? ` Put back on ${archiveDay(c.undone_at)}.` : ''}
@@ -488,37 +534,35 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                 </div>
               </div>
 
-              {/* Centre and right: the documents, as in the candidate's window. */}
+              {/* Centre and right: the documents, as in the candidate's window. Since
+                  Step 126b every document kept: the CVs in the middle, the others on
+                  the right, one press apart. */}
               <DocumentPane
-                title="CV preview"
+                title={PANE_TITLES.cv}
                 file={cv}
                 url={cv ? urls[cv.id] ?? null : null}
                 loading={signing}
                 empty={lostLine(['cv']) || 'No CV was kept'}
-                savesAs={cv ? archiveFileName(e.full_name, 'cv', extOf(cv.file_name)) : ''}
+                savesAs={cv ? archiveFileName(e.full_name, 'cv', extOf(cv.file_name), midDoc?.n ?? 1) : ''}
                 busy={!!cv && busy === cv.id}
                 onDownload={() => cv && void download(cv)}
                 onRemove={data.can_keep && cv ? () => void removeFile(cv) : undefined}
+                switcher={panes.middle.length > 1 ? (
+                  <PaneSwitch docs={panes.middle} shown={cv?.id ?? null} onShow={setMidId} label="CV shown" />
+                ) : undefined}
               />
               <DocumentPane
-                title={rightFile?.kind === 'cover_letter' ? 'Cover letter preview' : 'Submitted work preview'}
+                title={rightFile ? PANE_TITLES[rightFile.kind] : PANE_TITLES.answer}
                 file={rightFile}
                 url={rightFile ? urls[rightFile.id] ?? null : null}
                 loading={signing}
-                empty={lostLine(['answer', 'cover_letter']) || 'No written answer or cover letter was kept'}
-                savesAs={rightFile ? archiveFileName(e.full_name, rightFile.kind, extOf(rightFile.file_name)) : ''}
+                empty={lostLine(['answer', 'cover_letter']) || 'No written answer, cover letter or email was kept'}
+                savesAs={rightFile ? archiveFileName(e.full_name, rightFile.kind, extOf(rightFile.file_name), rightDoc?.n ?? 1) : ''}
                 busy={!!rightFile && busy === rightFile.id}
                 onDownload={() => rightFile && void download(rightFile)}
                 onRemove={data.can_keep && rightFile ? () => void removeFile(rightFile) : undefined}
-                switcher={answer && coverLetter ? (
-                  <div className="inline-flex border border-separator text-xs" role="group" aria-label="Document shown" data-archive-switch>
-                    {(['answer', 'cover_letter'] as const).map((k) => (
-                      <button key={k} type="button" data-ro aria-pressed={right === k} onClick={() => setRight(k)}
-                        className={`h-8 px-2.5 ${right === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-accent'}`}>
-                        {ARCHIVE_KIND_LABELS[k]}
-                      </button>
-                    ))}
-                  </div>
+                switcher={panes.right.length > 1 ? (
+                  <PaneSwitch docs={panes.right} shown={rightFile?.id ?? null} onShow={setRightId} label="Document shown" />
                 ) : undefined}
               />
             </div>

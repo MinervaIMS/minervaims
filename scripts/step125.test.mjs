@@ -229,7 +229,8 @@ test('application-archive: reviewers read a candidate\'s earlier applications; t
   assert.match(fn, /createSignedUploadUrl\(path, \{ upsert: true \}\)/);
   assert.match(fn, /const read = readArchiveEntry\(raw\);/);
   // Since Step 125c the import is decided by the planner of the shared rules.
-  assert.match(fn, /const plan = planImportChunk\(entries, \{ existing, recorded, deleted, removed, objects, pathOf \}\);/);
+  // Step 126b: told whether the package is the newest edition, the only one that changes or removes.
+  assert.match(fn, /const plan = planImportChunk\(entries, \{ existing, recorded, deleted, removed, objects, pathOf, latest \}\);/);
   assert.match(read(RULES), /if \(path && facts\.objects\.get\(path\) === f\.bytes\) \{\s*plan\.record\.push/, 'a document is recorded only once found uploaded at its size');
   assert.match(fn, /upsert\(fresh, \{ onConflict: 'import_key', ignoreDuplicates: true \}\)/, 'an import never overwrites');
   assert.match(fn, /semester_members/, 'an outcome the sheet lacks comes from the register, by email');
@@ -289,7 +290,8 @@ test('workspace: Past Rounds is a page of the menu with its own rows (Step 125b)
   assert.match(win, /Show the original/);
   assert.match(win, /Having applied before is read as a positive sign of genuine commitment to the Society\. An earlier outcome does not affect the outcome of a new application\./);
   const imp = read('src/lib/application-archive.ts');
-  assert.match(imp, /pkg\?\.kind !== 'mims-application-archive' \|\| pkg\.version !== 1/);
+  // Step 126b: every manifest of the folders chosen is checked, the newest edition speaking for the package.
+  assert.match(imp, /read\?\.kind !== 'mims-application-archive' \|\| read\.version !== 1/);
   assert.match(imp, /\(await sha256Of\(d\.local\)\) !== d\.file\.sha256/, 'every document checked against its checksum');
 });
 

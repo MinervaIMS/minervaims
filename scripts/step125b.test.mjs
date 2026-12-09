@@ -234,10 +234,11 @@ test('the window is the candidate\'s: details, outcome and register side by side
   assert.match(win, /<div className="grid grid-cols-1 gap-6 xl:grid-cols-3">/);
   assert.match(win, /import \{ Info \} from '@\/components\/admin\/recruiting\/CandidateProfile';/);
   assert.match(win, /import \{ ControlCard \} from '@\/components\/admin\/recruiting\/CandidateStatusControl';/);
-  assert.match(win, /title="CV preview"/);
-  assert.match(win, /'Cover letter preview' : 'Submitted work preview'/);
+  // Step 126b: every document kept, the CVs in the middle and the others on the right, each pane titled by its kind.
+  assert.match(win, /title=\{PANE_TITLES\.cv\}/);
+  assert.match(win, /const PANE_TITLES: Record<ArchiveFileKind, string> = \{ cv: 'CV preview', answer: 'Submitted work preview', cover_letter: 'Cover letter preview', email: 'Email preview' \};/);
   assert.match(win, /<iframe title=\{title\} src=\{url\} className="h-\[72vh\] w-full border border-separator" \/>/);
-  assert.match(win, /a\.download = archiveFileName\(data\.entry\.full_name, f\.kind, extOf\(f\.file_name\)\);/);
+  assert.match(win, /a\.download = archiveFileName\(data\.entry\.full_name, f\.kind, extOf\(f\.file_name\), numberOf\(f\)\);/);
   assert.match(win, /\{moreOpen \? 'Hide extra details' : 'Show more details'\}/);
   assert.match(win, /<ControlCard label="Member register">/);
   assert.match(win, /\{data\.can_keep && e\.person_id && \(/, 'Not the same person, for the keepers');

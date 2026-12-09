@@ -30,11 +30,27 @@ import { STATUS_LABELS, applyDivisionLabel, type ApplicationStatus } from '@/lib
 // its checksum and uploaded through a one-time link, then the
 // applications, then the check against the register. Nothing of the
 // package is ever kept in the browser or in the code.
+//
+// Step 126b: an application also keeps the email a referral was sent as
+// (a document of its own kind), the window shows every document an
+// application keeps, the package completes from those emails the facts
+// the round sheets left out (each with its evidence, only where the value
+// is still the one it knew), and takes off a document it had attached to
+// the wrong application. Only the newest edition changes or removes
+// anything; an older one adds what is missing.
 // =====================================================================
 
+/** The documents a round's form took (what `attached` records). */
 export type ArchiveKind = 'cv' | 'cover_letter' | 'answer';
 export const ARCHIVE_KINDS: ArchiveKind[] = ['cv', 'cover_letter', 'answer'];
 export const ARCHIVE_KIND_LABELS: Record<ArchiveKind, string> = { cv: 'CV', cover_letter: 'Cover letter', answer: 'Written answer' };
+/** Every kind of document an application keeps (Step 126b): the form's three, and the email a referral was sent as. */
+export type ArchiveFileKind = ArchiveKind | 'email';
+export const ARCHIVE_FILE_KINDS: ArchiveFileKind[] = ['cv', 'cover_letter', 'answer', 'email'];
+export const ARCHIVE_FILE_KIND_LABELS: Record<ArchiveFileKind, string> = { ...ARCHIVE_KIND_LABELS, email: 'Email' };
+/** The facts the package completes from the referral emails (the server's ARCHIVE_COMPLETABLE). */
+export type ArchiveCompletable = 'email' | 'bocconi_id' | 'study_year' | 'programme' | 'referred_by' | 'submitted_at' | 'linkedin_url' | 'also_referred_by';
+export const ARCHIVE_COMPLETABLE: ArchiveCompletable[] = ['email', 'bocconi_id', 'study_year', 'programme', 'referred_by', 'submitted_at', 'linkedin_url', 'also_referred_by'];
 
 /**
  * What became of a document the applicant attached to the round's form
@@ -95,7 +111,7 @@ export interface ArchiveListEntry {
   corrections?: number;
   note_count: number;
   translated: boolean;
-  files: Record<ArchiveKind, number>;
+  files: Partial<Record<ArchiveFileKind, number>>;
   others: ArchiveOther[];
 }
 
@@ -120,7 +136,8 @@ export interface ArchiveEntry extends Omit<ArchiveListEntry, 'has_email' | 'note
 /** A value the check against the register, or the package, changed: kept beside the application. */
 export interface ArchiveCorrection {
   id: string;
-  field: 'full_name' | 'outcome' | 'accepted_in';
+  /** Since Step 126b also a fact the referral emails completed, or a document taken off the wrong application. */
+  field: 'full_name' | 'outcome' | 'accepted_in' | ArchiveCompletable | 'document';
   old_value: string | null;
   new_value: string | null;
   evidence: string;
@@ -131,7 +148,7 @@ export interface ArchiveCorrection {
 
 export interface ArchiveFile {
   id: string;
-  kind: ArchiveKind;
+  kind: ArchiveFileKind;
   file_name: string;
   size_bytes: number;
   content_type: string;
@@ -217,15 +234,47 @@ export function registerLine(a: { register_check?: string | null; register_semes
   }
 }
 
-/** The name a downloaded document is saved under: "CV_Name_Surname", as in Candidates Screening. */
-export function archiveFileName(fullName: string, kind: ArchiveKind, ext: string): string {
+const FILE_PREFIX: Record<ArchiveFileKind, string> = { cv: 'CV', cover_letter: 'CL', answer: 'WA', email: 'EM' };
+
+/**
+ * The name a downloaded document is saved under: "CV_Name_Surname", as in
+ * Candidates Screening; the second of a kind "CV_Name_Surname_2" (Step 126b).
+ */
+export function archiveFileName(fullName: string, kind: ArchiveFileKind, ext: string, n = 1): string {
   const who = (fullName || '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^A-Za-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '') || 'applicant';
-  const prefix = kind === 'cv' ? 'CV' : kind === 'cover_letter' ? 'CL' : 'WA';
-  return `${prefix}_${who}.${(ext || 'pdf').toLowerCase()}`;
+  return `${FILE_PREFIX[kind] ?? 'DOC'}_${who}${n > 1 ? `_${n}` : ''}.${(ext || 'pdf').toLowerCase()}`;
+}
+
+/** The order the window shows documents in: the CVs, then the written answers, cover letters and emails. */
+const KIND_ORDER: Record<ArchiveFileKind, number> = { cv: 0, answer: 1, cover_letter: 2, email: 3 };
+
+/**
+ * Every document of an application, as the window shows them (Step 126b):
+ * the CVs in the middle pane, every other document on the right, each with
+ * its label ("Email", or "Email 2" for the second of a kind) and its number
+ * within its kind, for the name it is saved under.
+ */
+export function documentPanes<T extends { id: string; kind: ArchiveFileKind; added_at?: string | null; file_name?: string }>(files: readonly T[]): {
+  middle: Array<{ file: T; label: string; n: number }>;
+  right: Array<{ file: T; label: string; n: number }>;
+} {
+  const sorted = [...files].sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)
+    || String(a.added_at ?? '').localeCompare(String(b.added_at ?? ''))
+    || String(a.file_name ?? '').localeCompare(String(b.file_name ?? '')));
+  const total = new Map<ArchiveFileKind, number>();
+  for (const f of sorted) total.set(f.kind, (total.get(f.kind) ?? 0) + 1);
+  const seen = new Map<ArchiveFileKind, number>();
+  const labelled = sorted.map((file) => {
+    const n = (seen.get(file.kind) ?? 0) + 1;
+    seen.set(file.kind, n);
+    const label = (total.get(file.kind) ?? 1) > 1 ? `${ARCHIVE_FILE_KIND_LABELS[file.kind]} ${n}` : ARCHIVE_FILE_KIND_LABELS[file.kind];
+    return { file, label, n };
+  });
+  return { middle: labelled.filter((d) => d.file.kind === 'cv'), right: labelled.filter((d) => d.file.kind !== 'cv') };
 }
 
 /** What became of an earlier application, in a few words. */
@@ -363,7 +412,7 @@ export interface PersonArchiveApplication {
   outcome_source: string | null;
   accepted_in: string | null;
   attached: ArchiveAttached | null;
-  documents: Array<{ kind: ArchiveKind; file_id: string; file_name: string; content_type: string | null }>;
+  documents: Array<{ kind: ArchiveFileKind; file_id: string; file_name: string; content_type: string | null }>;
 }
 export interface PersonWebsiteApplication {
   kind: 'website';
@@ -404,7 +453,7 @@ export function appliedLine(n: number): string {
 // own copy of it is kept (never before), and never adds back what was
 // deleted on request or removed by hand. A document of a part not chosen
 // is never a failure: it waits for that part.
-export interface PackageFile { id: string; kind: ArchiveKind; path: string; name: string; bytes: number; sha256: string; part?: number }
+export interface PackageFile { id: string; kind: ArchiveFileKind; path: string; name: string; bytes: number; sha256: string; part?: number }
 export interface PackageEntry {
   import_key: string;
   round: string;
@@ -415,6 +464,14 @@ export interface PackageEntry {
   files: PackageFile[];
   /** Step 126: what the applicant attached to the round's form, and what became of each. */
   attached?: ArchiveAttached | null;
+  /**
+   * Step 126b: the facts it completes (the new value is the entry's own),
+   * each with the value it knew before and its evidence; `clear` for an
+   * address shown to be wrong, which the entry no longer carries.
+   */
+  complete?: Array<{ field: ArchiveCompletable; was: string | null; evidence: string; clear?: boolean }>;
+  /** Step 126b: documents it had attached to this application by mistake, by checksum. */
+  detach?: Array<{ sha256: string; name: string; evidence: string }>;
   [field: string]: unknown;
 }
 export interface PackageRound { key: string; label: string; applications: number; files: number; keep_until: string }
@@ -432,7 +489,9 @@ export interface ArchivePackage {
 
 /** The oldest edition an import accepts: the server's ARCHIVE_EDITION_MIN (a test keeps them equal). */
 export const ARCHIVE_EDITION_MIN = '125c';
-export const ARCHIVE_OLD_EDITION = 'This is an older edition of the package. Use the newest one, edition 125c (folders named MIMS-Past-Rounds-125c-part-1, -part-2 and -part-3): each of its parts can be imported on its own.';
+/** The newest edition, the only one whose import changes or removes anything: the server's ARCHIVE_EDITION_LATEST. */
+export const ARCHIVE_EDITION_LATEST = '126b';
+export const ARCHIVE_OLD_EDITION = 'This edition of the package is too old to import. Use the parts of edition 125c or later (folders named MIMS-Past-Rounds-125c-part-1 to -part-3, MIMS-Past-Rounds-126-part-4 and MIMS-Past-Rounds-126b-part-5): each part can be imported on its own.';
 
 /** An edition's place in time, as the server's editionRank: '125' (none) < '125b' < '125c'. */
 export function editionRank(edition: unknown): number {
@@ -444,6 +503,11 @@ export function editionRank(edition: unknown): number {
 
 export function editionAccepted(edition: unknown): boolean {
   return editionRank(edition) >= editionRank(ARCHIVE_EDITION_MIN);
+}
+
+/** Is it the newest edition (or a later one)? */
+export function editionIsLatest(edition: unknown): boolean {
+  return editionRank(edition) >= editionRank(ARCHIVE_EDITION_LATEST);
 }
 
 export interface ReadPackage {
@@ -465,7 +529,7 @@ const extOf = (p: string) => (p.split('.').pop() ?? '').toLowerCase();
 export const fileKeyOf = (importKey: string, sha256: string) => `${importKey}:${sha256}`;
 
 /** Said when the folders chosen hold no manifest. */
-export const NO_MANIFEST = 'No manifest.json in the folders chosen. Every part of the newest package (edition 125c) holds one: choose the folder of any part, for example MIMS-Past-Rounds-125c-part-1.';
+export const NO_MANIFEST = 'No manifest.json in the folders chosen. Every part of the package holds one: choose the folder of any part, for example MIMS-Past-Rounds-126b-part-5.';
 
 /**
  * Reads the package from the files of one or more folders: its manifest
@@ -474,17 +538,24 @@ export const NO_MANIFEST = 'No manifest.json in the folders chosen. Every part o
  */
 export async function readPackage(files: ArrayLike<File>): Promise<ReadPackage> {
   const list = Array.from(files);
-  const manifest = list.find((f) => f.name === 'manifest.json');
-  if (!manifest) throw new Error(NO_MANIFEST);
-  let pkg: ArchivePackage;
-  try {
-    pkg = JSON.parse(await manifest.text()) as ArchivePackage;
-  } catch {
-    throw new Error('The manifest could not be read. Unzip that part again and choose its folder.');
+  const manifests = list.filter((f) => f.name === 'manifest.json');
+  if (!manifests.length) throw new Error(NO_MANIFEST);
+  // Folders of parts of different editions chosen together: the newest
+  // manifest speaks for the package (Step 126b), so its corrections apply.
+  let pkg: ArchivePackage | null = null;
+  for (const manifest of manifests) {
+    let read: ArchivePackage;
+    try {
+      read = JSON.parse(await manifest.text()) as ArchivePackage;
+    } catch {
+      throw new Error('The manifest could not be read. Unzip that part again and choose its folder.');
+    }
+    if (read?.kind !== 'mims-application-archive' || read.version !== 1 || !Array.isArray(read.applications)) {
+      throw new Error('This is not a package of past applications.');
+    }
+    if (!pkg || editionRank(read.edition) > editionRank(pkg.edition)) pkg = read;
   }
-  if (pkg?.kind !== 'mims-application-archive' || pkg.version !== 1 || !Array.isArray(pkg.applications)) {
-    throw new Error('This is not a package of past applications.');
-  }
+  if (!pkg) throw new Error(NO_MANIFEST);
   if (!editionAccepted(pkg.edition)) throw new Error(ARCHIVE_OLD_EDITION);
   const byName = new Map<string, File>();
   for (const f of list) if (/^f\d{4,6}\.(pdf|docx|doc)$/i.test(f.name) && !byName.has(f.name)) byName.set(f.name, f);
@@ -530,7 +601,23 @@ export interface ArchivePlan {
   unlisted?: number;
   /** Applications already kept whose record of what was attached the import writes (Step 126). */
   attached_new?: number;
+  /** Facts of applications already kept that the import completes from the referral emails (Step 126b). */
+  completed_new?: number;
+  /** Facts left alone because they were changed since the package was prepared (Step 126b). */
+  complete_skipped?: number;
+  /** Documents the import takes off the application they were attached to by mistake (Step 126b). */
+  detach_new?: number;
+  /** An edition older than the newest: it adds what is missing and changes nothing (Step 126b). */
+  older_edition?: boolean;
   refused: number;
+}
+
+/** The value an entry of the package gives a fact it completes (as the server's factOf). */
+export function completedValue(a: PackageEntry, field: ArchiveCompletable): string | null {
+  const raw = field === 'also_referred_by'
+    ? (a.details && typeof a.details === 'object' ? (a.details as Record<string, unknown>).also_referred_by : null)
+    : a[field];
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
 }
 
 /** What the import would do, asked of the server before anything is written. */
@@ -540,6 +627,10 @@ export async function planImport(session: SessionSource, pkg: ArchivePackage): P
     full_name: typeof a.full_name === 'string' ? a.full_name : '', name_was: typeof a.name_was === 'string' ? a.name_was : '',
     files: (a.files ?? []).map((f) => ({ sha256: f.sha256, part: f.part ?? null, kind: f.kind })),
     attached: a.attached ?? null,
+    // Step 126b: the facts it completes (with the new value, the entry's own) and the documents it takes off.
+    complete: (a.complete ?? []).map((c) => ({ field: c.field, was: c.was ?? null, value: completedValue(a, c.field), clear: c.clear === true }))
+      .filter((c) => c.value !== null || (c.clear && c.field === 'email' && c.was !== null)),
+    detach: (a.detach ?? []).map((d) => d.sha256),
   }));
   return call(session, { action: 'plan', edition: pkg.edition ?? null, entries });
 }
@@ -567,7 +658,8 @@ export function replaceCount(plan: ArchivePlan, read: Pick<ReadPackage, 'partCou
 /** Is there anything for an import of the folders chosen to do? */
 export function planHasWork(plan: ArchivePlan, read?: Pick<ReadPackage, 'partCount' | 'partsChosen'>): boolean {
   const docs = read ? partRows(plan, read).some((p) => p.chosen && p.to_add > 0) : plan.files_new > 0;
-  return plan.entries_new > 0 || docs || (plan.names_corrected ?? 0) > 0 || (plan.replace ?? 0) > 0 || (plan.attached_new ?? 0) > 0;
+  return plan.entries_new > 0 || docs || (plan.names_corrected ?? 0) > 0 || (plan.replace ?? 0) > 0 || (plan.attached_new ?? 0) > 0
+    || (plan.completed_new ?? 0) > 0 || (plan.detach_new ?? 0) > 0;
 }
 
 /**
@@ -600,6 +692,10 @@ export interface ImportResult {
   refused_deleted: number;
   /** Applications already kept whose record of what was attached was written (Step 126). */
   attached: number;
+  /** Facts completed from the referral emails (Step 126b). */
+  completed: number;
+  /** Documents taken off the application they were attached to by mistake (Step 126b). */
+  detached: number;
   missing: string[]; refused: string[];
   /** Documents of the folders chosen that did not make it: a real failure, worth a second run. */
   failed: string[];
@@ -657,7 +753,7 @@ export async function runImport(
   }
   // 2. The applications, a hundred and fifty at a time, each with every
   // document the package lists for it (so the server knows the whole set).
-  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, replaced: 0, elsewhere: 0, refused_deleted: 0, attached: 0, missing: [], refused: [], failed, check: null, removed: 0 };
+  const total: ImportResult = { added: 0, already: 0, renamed: 0, files_added: 0, files_missing: 0, replaced: 0, elsewhere: 0, refused_deleted: 0, attached: 0, completed: 0, detached: 0, missing: [], refused: [], failed, check: null, removed: 0 };
   const failedKeys = new Set<string>();
   onProgress({ phase: 'save', done: 0, total: pkg.applications.length });
   for (let i = 0; i < pkg.applications.length; i += 150) {
@@ -672,6 +768,8 @@ export async function runImport(
     total.files_added += r.files_added ?? 0;
     total.replaced += r.replaced ?? 0;
     total.attached += r.attached ?? 0;
+    total.completed += r.completed ?? 0;
+    total.detached += r.detached ?? 0;
     total.refused_deleted += r.refused_deleted ?? 0;
     total.refused.push(...(r.refused ?? []));
     // A document not found: in a part not chosen (it waits), or one of the

@@ -43,6 +43,19 @@
 // never added again. An edition older than ARCHIVE_EDITION_MIN is
 // refused, so an old copy of the package on a computer cannot bring
 // back what a newer one replaced.
+//
+// Step 126b: THE REFERRAL EMAILS. An application keeps a fourth kind of
+// document, the email it was sent as ('email', ARCHIVE_FILE_KINDS), and
+// the package completes, from those emails, the facts the round sheets
+// left out (an address, a Bocconi ID, the year and programme, the
+// referee's full name, the day it was sent: ARCHIVE_COMPLETABLE), each
+// only where the stored value is still the one the package knew, with its
+// evidence kept beside the application. A document the package attached
+// to the wrong application is taken off it (`detach`: its row saved in
+// data_backup, its key kept so that no import attaches it there again).
+// Only the newest edition (ARCHIVE_EDITION_LATEST) changes or removes
+// anything: an older one may still add what is missing, never take back
+// what a newer one wrote.
 // =====================================================================
 
 export const ARCHIVE_BUCKET = 'application-archive';
@@ -79,7 +92,30 @@ export function roundOrdinal(key: string): number {
 }
 
 export const ARCHIVE_DIVISIONS = ['equity', 'investment', 'macro', 'portfolio', 'quant'] as const;
+/** The documents a round's form took: what `attached` records. */
 export const ARCHIVE_KINDS = ['cv', 'cover_letter', 'answer'] as const;
+/**
+ * Every kind of document an application keeps (Step 126b): the form's
+ * three, and the email a referral was sent as.
+ */
+export const ARCHIVE_FILE_KINDS = ['cv', 'cover_letter', 'answer', 'email'] as const;
+/**
+ * The facts the package may complete on an application (Step 126b), from
+ * the emails a referral was sent as: never a name (renamed with its own
+ * evidence), an outcome or a division (the check against the register).
+ */
+export const ARCHIVE_COMPLETABLE = ['email', 'bocconi_id', 'study_year', 'programme', 'referred_by', 'submitted_at', 'linkedin_url', 'also_referred_by'] as const;
+/**
+ * The facts the package may clear when the value recorded is shown to be
+ * wrong (Step 126b): an address, so that a wrong one links nobody.
+ */
+export const ARCHIVE_CLEARABLE = ['email'] as const;
+/**
+ * The Society's own address (OWNER_EMAIL in access.ts, a test keeps them
+ * equal): a round sheet once recorded it as an applicant's. It is never an
+ * applicant's, so it is never read as one and never links two applications.
+ */
+export const SOCIETY_ADDRESS = 'as.minerva@unibocconi.it';
 export const ARCHIVE_STAGES = ['not_contacted', 'contacted', 'interview_scheduled', 'interviewed', 'on_hold'] as const;
 export const ARCHIVE_OUTCOMES = ['accepted', 'rejected', 'on_hold'] as const;
 /** The documents the forms took, by extension. */
@@ -94,8 +130,15 @@ export const ARCHIVE_MANIFEST_VERSION = 1;
 
 /** The oldest edition of the package an import accepts (Step 125c: every part carries the manifest). */
 export const ARCHIVE_EDITION_MIN = '125c';
-/** Said when an older edition is chosen. */
-export const ARCHIVE_OLD_EDITION = 'This is an older edition of the package. Use the newest one, edition 125c (folders named MIMS-Past-Rounds-125c-part-1, -part-2 and -part-3): each of its parts can be imported on its own.';
+/**
+ * The newest edition (Step 126b): the only one whose import changes or
+ * removes anything (names and facts completed, what was attached, copies
+ * replaced, documents taken off the wrong application). An older edition
+ * of 125c on adds only what is missing.
+ */
+export const ARCHIVE_EDITION_LATEST = '126b';
+/** Said when an edition older than ARCHIVE_EDITION_MIN is chosen. */
+export const ARCHIVE_OLD_EDITION = 'This edition of the package is too old to import. Use the parts of edition 125c or later (folders named MIMS-Past-Rounds-125c-part-1 to -part-3, MIMS-Past-Rounds-126-part-4 and MIMS-Past-Rounds-126b-part-5): each part can be imported on its own.';
 
 /**
  * An edition's place in time: the first package carried none ('125'),
@@ -113,7 +156,14 @@ export function editionAccepted(edition: unknown): boolean {
   return editionRank(edition) >= editionRank(ARCHIVE_EDITION_MIN);
 }
 
+/** Is it the newest edition (or a later one), whose import may change and remove? */
+export function editionIsLatest(edition: unknown): boolean {
+  return editionRank(edition) >= editionRank(ARCHIVE_EDITION_LATEST);
+}
+
 export type ArchiveKind = typeof ARCHIVE_KINDS[number];
+export type ArchiveFileKind = typeof ARCHIVE_FILE_KINDS[number];
+export type ArchiveCompletable = typeof ARCHIVE_COMPLETABLE[number];
 
 /**
  * What became of a document the applicant attached to the round's form
@@ -155,7 +205,7 @@ export interface ArchiveNote {
 }
 
 export interface ArchiveFileIn {
-  kind: ArchiveKind;
+  kind: ArchiveFileKind;
   name: string;
   bytes: number;
   sha256: string;
@@ -194,6 +244,70 @@ export interface ArchiveEntryIn {
   rename: { was: string; evidence: string } | null;
   /** Step 126: what the applicant attached, when the package says (edition 126 on). */
   attached: ArchiveAttached | null;
+  /**
+   * Step 126b: the facts the package completes, each with the value it
+   * knew before (`was`) and its evidence; the new value is the entry's own.
+   */
+  complete: ArchiveCompletion[];
+  /** Step 126b: documents the package had attached to this application by mistake, by checksum. */
+  detach: ArchiveDetach[];
+}
+
+/** One fact the package completes (Step 126b), or clears (`value` null) when the value recorded is shown to be wrong. */
+export interface ArchiveCompletion {
+  field: ArchiveCompletable;
+  was: string | null;
+  value: string | null;
+  evidence: string;
+}
+
+/** One document to take off an application it was attached to by mistake (Step 126b). */
+export interface ArchiveDetach {
+  sha256: string;
+  name: string;
+  evidence: string;
+}
+
+/** A fact of an application as stored, in the words the package compares (Step 126b). */
+export type ArchiveValues = Partial<Record<ArchiveCompletable, string | null>>;
+
+/** The stored facts of a row of application_archive, read for the comparison. */
+export function archiveValuesOf(row: Record<string, unknown>): ArchiveValues {
+  const out: ArchiveValues = {};
+  for (const field of ARCHIVE_COMPLETABLE) {
+    if (field === 'also_referred_by') {
+      const d = row.details && typeof row.details === 'object' && !Array.isArray(row.details) ? (row.details as Record<string, unknown>) : {};
+      const v = d.also_referred_by;
+      out[field] = v === true ? 'true' : typeof v === 'string' && v.trim() ? v.trim() : null;
+    } else {
+      const v = row[field];
+      out[field] = v === null || v === undefined || String(v).trim() === '' ? null : String(v);
+    }
+  }
+  return out;
+}
+
+/** Do two values of a fact say the same thing? A day as the same instant, an address in any case. */
+export function sameFact(field: ArchiveCompletable, a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = a === undefined || a === null || String(a).trim() === '' ? null : String(a).trim();
+  const y = b === undefined || b === null || String(b).trim() === '' ? null : String(b).trim();
+  if (x === null || y === null) return x === y;
+  if (field === 'submitted_at') {
+    const tx = Date.parse(x), ty = Date.parse(y);
+    return !Number.isNaN(tx) && tx === ty;
+  }
+  if (field === 'email') return x.toLowerCase() === y.toLowerCase();
+  return x.replace(/\s+/g, ' ') === y.replace(/\s+/g, ' ');
+}
+
+/** The value the entry gives a fact it completes. */
+function factOf(e: Omit<ArchiveEntryIn, 'complete' | 'detach'>, field: ArchiveCompletable): string | null {
+  if (field === 'also_referred_by') {
+    const v = e.details.also_referred_by;
+    return typeof v === 'string' && v.trim() ? v.trim() : null;
+  }
+  const v = (e as unknown as Record<string, unknown>)[field];
+  return typeof v === 'string' && v.trim() ? v : null;
 }
 
 const ROUND_KEY = /^(\d{4})-(spring|fall)$/;
@@ -224,7 +338,7 @@ export function isDue(keepUntilDay: string, today: string): boolean {
 export function archiveKeys(a: { email?: string | null; bocconi_id?: string | null }): string[] {
   const keys: string[] = [];
   const email = String(a.email ?? '').trim().toLowerCase();
-  if (email.includes('@')) keys.push(`e:${email}`);
+  if (email.includes('@') && email !== SOCIETY_ADDRESS) keys.push(`e:${email}`);
   const id = String(a.bocconi_id ?? '').replace(/\D/g, '');
   if (id.length >= 5) keys.push(`b:${id}`);
   return keys;
@@ -267,7 +381,7 @@ function readFile(raw: unknown): ArchiveFileIn | string {
   if (!raw || typeof raw !== 'object') return 'a document without its details';
   const f = raw as Record<string, unknown>;
   const kind = String(f.kind ?? '');
-  if (!(ARCHIVE_KINDS as readonly string[]).includes(kind)) return 'a document of an unknown kind';
+  if (!(ARCHIVE_FILE_KINDS as readonly string[]).includes(kind)) return 'a document of an unknown kind';
   const sha = String(f.sha256 ?? '').toLowerCase();
   if (!SHA256.test(sha)) return 'a document without its checksum';
   const bytes = Number(f.bytes);
@@ -276,7 +390,45 @@ function readFile(raw: unknown): ArchiveFileIn | string {
   const ext = String(f.ext ?? name.split('.').pop() ?? '').toLowerCase();
   if (!ARCHIVE_TYPES[ext]) return 'a document that is not a PDF or a Word file';
   const part = Number(f.part);
-  return { kind: kind as ArchiveKind, name, bytes, sha256: sha, ext, part: Number.isInteger(part) && part >= 1 && part <= 50 ? part : null };
+  return { kind: kind as ArchiveFileKind, name, bytes, sha256: sha, ext, part: Number.isInteger(part) && part >= 1 && part <= 50 ? part : null };
+}
+
+/** The package's completions of one entry, kept only where the entry gives the new value and it differs from `was`. */
+function readCompletions(raw: unknown, e: Omit<ArchiveEntryIn, 'complete' | 'detach'>): ArchiveCompletion[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ArchiveCompletion[] = [];
+  for (const c of raw.slice(0, ARCHIVE_COMPLETABLE.length)) {
+    if (!c || typeof c !== 'object') continue;
+    const r = c as Record<string, unknown>;
+    const field = String(r.field ?? '') as ArchiveCompletable;
+    if (!(ARCHIVE_COMPLETABLE as readonly string[]).includes(field) || out.some((x) => x.field === field)) continue;
+    const evidence = text(r.evidence, 300);
+    const value = factOf(e, field);
+    const was = r.was === null || r.was === undefined ? null : text(String(r.was), 300);
+    // A value cleared only where the package says so, for an address, and only one recorded.
+    const clears = !value && r.clear === true && (ARCHIVE_CLEARABLE as readonly string[]).includes(field) && !!was;
+    if (!evidence || (!value && !clears)) continue;
+    if (sameFact(field, was, value)) continue;
+    out.push({ field, was, value: value ?? null, evidence });
+  }
+  return out;
+}
+
+/** The documents the package takes off one entry, by checksum, each with its evidence. */
+function readDetach(raw: unknown): ArchiveDetach[] | string {
+  if (!Array.isArray(raw)) return [];
+  if (raw.length > 12) return 'more than twelve documents to take off';
+  const out: ArchiveDetach[] = [];
+  for (const d of raw) {
+    if (!d || typeof d !== 'object') return 'a document to take off without its details';
+    const r = d as Record<string, unknown>;
+    const sha = String(r.sha256 ?? '').toLowerCase();
+    if (!SHA256.test(sha)) return 'a document to take off without its checksum';
+    const evidence = text(r.evidence, 300);
+    if (!evidence) return 'a document to take off without its evidence';
+    if (!out.some((x) => x.sha256 === sha)) out.push({ sha256: sha, name: text(r.name, 200) ?? 'document', evidence });
+  }
+  return out;
 }
 
 /**
@@ -299,7 +451,7 @@ export function readArchiveEntry(raw: unknown): { entry: ArchiveEntryIn } | { er
   const source = r.source === 'referral' ? 'referral' : 'form';
   if (source !== km[2]) return { error: 'An application whose source does not match its key.' };
   const emailRaw = text(r.email, 254)?.toLowerCase() ?? null;
-  const email = emailRaw && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(emailRaw) ? emailRaw : null;
+  const email = emailRaw && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(emailRaw) && emailRaw !== SOCIETY_ADDRESS ? emailRaw : null;
   const idDigits = String(r.bocconi_id ?? '').replace(/\D/g, '');
   const bocconi = idDigits.length >= 5 && idDigits.length <= 9 ? idDigits : null;
   const linkedin = text(r.linkedin_url, 300);
@@ -333,33 +485,36 @@ export function readArchiveEntry(raw: unknown): { entry: ArchiveEntryIn } | { er
   }
   const nameWas = text(r.name_was, 160);
   const nameEvidence = text(r.name_evidence, 300);
-  return {
-    entry: {
-      import_key: importKey,
-      round_key: roundKey,
-      round_label: roundLabel,
-      source,
-      referred_by: text(r.referred_by, 120),
-      submitted_at: submitted && !Number.isNaN(Date.parse(submitted)) ? new Date(submitted).toISOString() : null,
-      full_name: fullName,
-      email,
-      bocconi_id: bocconi,
-      linkedin_url: linkedin && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(linkedin) ? linkedin : null,
-      study_year: text(r.study_year, 60),
-      programme: text(r.programme, 120),
-      preferences: prefs,
-      operations_interest: typeof r.operations_interest === 'boolean' ? r.operations_interest : null,
-      stage,
-      outcome,
-      accepted_in: acceptedIn,
-      communication: text(r.communication, 60),
-      notes,
-      details,
-      files,
-      rename: nameWas && nameEvidence && nameWas !== fullName ? { was: nameWas, evidence: nameEvidence } : null,
-      attached: readAttached(r.attached),
-    },
+  const detach = readDetach(r.detach);
+  if (typeof detach === 'string') return { error: `An application with ${detach}.` };
+  // A document the package both lists and takes off is a package in error: it stays as it is.
+  if (detach.some((d) => files.some((f) => f.sha256 === d.sha256))) return { error: 'An application that both lists a document and takes it off.' };
+  const base: Omit<ArchiveEntryIn, 'complete' | 'detach'> = {
+    import_key: importKey,
+    round_key: roundKey,
+    round_label: roundLabel,
+    source,
+    referred_by: text(r.referred_by, 120),
+    submitted_at: submitted && !Number.isNaN(Date.parse(submitted)) ? new Date(submitted).toISOString() : null,
+    full_name: fullName,
+    email,
+    bocconi_id: bocconi,
+    linkedin_url: linkedin && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(linkedin) ? linkedin : null,
+    study_year: text(r.study_year, 60),
+    programme: text(r.programme, 120),
+    preferences: prefs,
+    operations_interest: typeof r.operations_interest === 'boolean' ? r.operations_interest : null,
+    stage,
+    outcome,
+    accepted_in: acceptedIn,
+    communication: text(r.communication, 60),
+    notes,
+    details,
+    files,
+    rename: nameWas && nameEvidence && nameWas !== fullName ? { was: nameWas, evidence: nameEvidence } : null,
+    attached: readAttached(r.attached),
   };
+  return { entry: { ...base, complete: readCompletions(r.complete, base), detach } };
 }
 
 // ── The same person in the live rounds ──────────────────────────────
@@ -469,7 +624,11 @@ export interface PersonWebsiteRow {
   round_key: string; round: string;
 }
 
-const addressOf = (v: unknown) => String(v ?? '').trim().toLowerCase();
+/** An address as a key of the person: never the Society's own (Step 126b). */
+const addressOf = (v: unknown) => {
+  const a = String(v ?? '').trim().toLowerCase();
+  return a === SOCIETY_ADDRESS ? '' : a;
+};
 
 /**
  * Is this application of a past round the person's? Their link from the
@@ -536,14 +695,23 @@ export interface RecordedFile {
   archive_id: string;
   file_key: string;
   storage_path: string;
-  /** cv, cover_letter or answer. */
+  /** cv, cover_letter, answer or (Step 126b) email. */
   kind: string;
 }
 
 /** What the database and the bucket hold for one group of the import. */
 export interface ImportFacts {
-  /** The applications already kept, by import key (with what they record as attached, Step 126). */
-  existing: ReadonlyMap<string, { id: string; full_name: string; attached?: ArchiveAttached | null }>;
+  /**
+   * The applications already kept, by import key (with what they record
+   * as attached, Step 126, and the facts the package may complete, Step 126b).
+   */
+  existing: ReadonlyMap<string, { id: string; full_name: string; attached?: ArchiveAttached | null; values?: ArchiveValues }>;
+  /**
+   * Is the package the newest edition (Step 126b, editionIsLatest)? Only
+   * the newest changes or removes anything; an older one adds only what
+   * is missing. Absent means the newest.
+   */
+  latest?: boolean;
   /** The documents recorded for those applications. */
   recorded: readonly RecordedFile[];
   /** Applications deleted for good (on request): never added again. */
@@ -589,6 +757,21 @@ export interface ImportChunkPlan {
    * and changes nothing.
    */
   attach: Array<{ import_key: string; id: string; attached: ArchiveAttached }>;
+  /**
+   * Facts the package completes on applications already kept (Step 126b),
+   * only where the stored value is still the one the package knew; `was`
+   * is the value as stored, for the database to check again.
+   */
+  complete: Array<{ import_key: string; id: string; field: ArchiveCompletable; was: string | null; value: string | null; evidence: string }>;
+  /** Facts left alone because someone changed them since the package was prepared. */
+  completeSkipped: number;
+  /**
+   * Documents taken off the application they were attached to by mistake
+   * (Step 126b): `recorded` when the archive holds it there (its row is
+   * then saved, removed and its object deleted), otherwise only its key is
+   * kept, so that no import attaches it there later.
+   */
+  detach: Array<{ import_key: string; id: string | null; file_key: string; name: string; evidence: string; recorded: boolean }>;
 }
 
 /**
@@ -600,7 +783,12 @@ export interface ImportChunkPlan {
  * Run on the same group twice, the second run decides nothing new.
  */
 export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: ImportFacts): ImportChunkPlan {
-  const plan: ImportChunkPlan = { insert: [], kept: 0, refusedDeleted: [], rename: [], record: [], already: 0, missing: [], replace: [], waiting: 0, skippedRemoved: 0, attach: [] };
+  const plan: ImportChunkPlan = {
+    insert: [], kept: 0, refusedDeleted: [], rename: [], record: [], already: 0, missing: [], replace: [], waiting: 0, skippedRemoved: 0,
+    attach: [], complete: [], completeSkipped: 0, detach: [],
+  };
+  // Step 126b: only the newest edition changes or removes anything.
+  const latest = facts.latest !== false;
   const byApplication = new Map<string, RecordedFile[]>();
   for (const r of facts.recorded) (byApplication.get(r.archive_id) ?? byApplication.set(r.archive_id, []).get(r.archive_id)!).push(r);
   const seen = new Set<string>();
@@ -612,15 +800,39 @@ export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: Impor
     if (!kept) plan.insert.push(e);
     else {
       plan.kept += 1;
-      if (e.rename && kept.full_name === e.rename.was && e.full_name !== kept.full_name) {
+      // A name is corrected by the newest edition only, so that an earlier
+      // part imported again never puts back a name a newer one corrected.
+      if (latest && e.rename && kept.full_name === e.rename.was && e.full_name !== kept.full_name) {
         plan.rename.push({ import_key: e.import_key, id: kept.id, was: e.rename.was, name: e.full_name, evidence: e.rename.evidence });
       }
-      if (e.attached && !sameAttached(e.attached, kept.attached ?? null)) {
+      if (latest && e.attached && !sameAttached(e.attached, kept.attached ?? null)) {
         plan.attach.push({ import_key: e.import_key, id: kept.id, attached: e.attached });
+      }
+      // A fact completed only where the stored value is still the one the
+      // package knew: a value the register check or a person wrote since stays.
+      if (latest && kept.values) {
+        for (const c of e.complete ?? []) {
+          const stored = kept.values[c.field] ?? null;
+          if (sameFact(c.field, stored, c.value)) continue;
+          if (sameFact(c.field, stored, c.was)) {
+            plan.complete.push({ import_key: e.import_key, id: kept.id, field: c.field, was: stored, value: c.value, evidence: c.evidence });
+          } else plan.completeSkipped += 1;
+        }
       }
     }
     const recordedHere = kept ? byApplication.get(kept.id) ?? [] : [];
     const recordedKeys = new Set(recordedHere.map((r) => r.file_key));
+    // Documents attached here by mistake: taken off, and kept off for good.
+    const detached = new Set<string>();
+    if (latest) {
+      for (const d of e.detach ?? []) {
+        const key = fileKeyOf(e.import_key, d.sha256);
+        detached.add(key);
+        const recorded = recordedKeys.has(key);
+        if (!recorded && facts.removed.has(key)) continue;
+        plan.detach.push({ import_key: e.import_key, id: kept?.id ?? null, file_key: key, name: d.name, evidence: d.evidence, recorded });
+      }
+    }
     const listed = new Map<string, string>();
     // The documents of this application kept once this group is done.
     const keptAfter = new Set<string>();
@@ -636,9 +848,10 @@ export function planImportChunk(entries: readonly ArchiveEntryIn[], facts: Impor
       } else plan.missing.push({ import_key: e.import_key, round_label: e.round_label, file: f, file_key: key });
     }
     for (const r of recordedHere) {
-      if (listed.has(r.file_key)) continue;
-      // An earlier copy goes only once the package's own copy of it is kept.
-      const replaced = [...listed].some(([key, kind]) => kind === r.kind && keptAfter.has(key));
+      if (listed.has(r.file_key) || detached.has(r.file_key)) continue;
+      // An earlier copy goes only once the package's own copy of it is kept,
+      // and only by the newest edition: an older one never removes.
+      const replaced = latest && [...listed].some(([key, kind]) => kind === r.kind && keptAfter.has(key));
       if (replaced) plan.replace.push(r); else plan.waiting += 1;
     }
   }
@@ -652,6 +865,10 @@ export interface PackageEntryKeys {
   files: Array<{ sha256: string; part: number | null; kind: string }>;
   /** Step 126: what the applicant attached, when the package says. */
   attached?: ArchiveAttached | null;
+  /** Step 126b: the facts the package completes, with the value it knew before and the new one. */
+  complete?: Array<{ field: ArchiveCompletable; was: string | null; value: string | null }>;
+  /** Step 126b: the documents it takes off this application, by checksum. */
+  detach?: string[];
 }
 
 /** Where the package stands, part by part and round by round. */
@@ -671,6 +888,14 @@ export interface PackageSummary {
   unlisted: number;
   /** Applications already kept whose record of what was attached the import writes (Step 126). */
   attached_new: number;
+  /** Facts of applications already kept that the import completes (Step 126b). */
+  completed_new: number;
+  /** Facts left alone because they were changed since the package was prepared (Step 126b). */
+  complete_skipped: number;
+  /** Documents the import takes off the application they were attached to by mistake (Step 126b). */
+  detach_new: number;
+  /** An edition older than the newest: it adds what is missing and changes nothing (Step 126b). */
+  older_edition: boolean;
 }
 
 /**
@@ -683,12 +908,18 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
   kept: ReadonlyMap<string, ReadonlyArray<{ key: string; kind: string }>>;
   /** What each application kept records as attached (Step 126); absent before the Step 126 migration. */
   attachedOf?: ReadonlyMap<string, ArchiveAttached | null>;
+  /** The facts each application kept holds (Step 126b), by import key. */
+  valuesOf?: ReadonlyMap<string, ArchiveValues>;
+  /** Is the package the newest edition (Step 126b)? Absent means the newest. */
+  latest?: boolean;
   deleted: ReadonlySet<string>;
   removed: ReadonlySet<string>;
 }): PackageSummary {
+  const latest = facts.latest !== false;
   const rounds = new Map<string, PackageSummary['rounds'][number]>();
   const parts = new Map<number, PackageSummary['parts'][number]>();
   let entriesNew = 0, files = 0, filesNew = 0, deleted = 0, replace = 0, unlisted = 0, attachedNew = 0;
+  let completedNew = 0, completeSkipped = 0, detachNew = 0;
   for (const e of entries) {
     const label = roundLabelOf(e.round);
     if (!label) continue;
@@ -699,7 +930,19 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
     const recordedFiles = facts.kept.get(e.key) ?? [];
     const recorded = new Set(recordedFiles.map((x) => x.key));
     if (!facts.kept.has(e.key)) { r.add += 1; entriesNew += 1; }
-    else if (e.attached && !sameAttached(e.attached, facts.attachedOf?.get(e.key) ?? null)) attachedNew += 1;
+    else if (latest) {
+      if (e.attached && !sameAttached(e.attached, facts.attachedOf?.get(e.key) ?? null)) attachedNew += 1;
+      const values = facts.valuesOf?.get(e.key);
+      if (values) {
+        for (const c of e.complete ?? []) {
+          const stored = values[c.field] ?? null;
+          if (sameFact(c.field, stored, c.value)) continue;
+          if (sameFact(c.field, stored, c.was)) completedNew += 1; else completeSkipped += 1;
+        }
+      }
+    }
+    const detached = new Set(latest ? (e.detach ?? []).map((sha) => fileKeyOf(e.key, sha)) : []);
+    for (const key of detached) if (recorded.has(key)) detachNew += 1;
     const listed = new Map<string, { kind: string; part: number }>();
     for (const f of e.files) {
       const key = fileKeyOf(e.key, f.sha256);
@@ -716,9 +959,10 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
       else { p.to_add += 1; filesNew += 1; r.files_new += 1; }
     }
     for (const x of recordedFiles) {
-      if (listed.has(x.key)) continue;
+      if (listed.has(x.key) || detached.has(x.key)) continue;
       const same = [...listed].filter(([key, f]) => f.kind === x.kind && !facts.removed.has(key));
-      if (same.some(([key]) => recorded.has(key))) replace += 1;
+      if (!latest) unlisted += 1;
+      else if (same.some(([key]) => recorded.has(key))) replace += 1;
       else if (same.length) parts.get(same[0][1].part)!.replaces += 1;
       else unlisted += 1;
     }
@@ -734,5 +978,9 @@ export function summarisePackage(entries: readonly PackageEntryKeys[], facts: {
     replace,
     unlisted,
     attached_new: attachedNew,
+    completed_new: completedNew,
+    complete_skipped: completeSkipped,
+    detach_new: detachNew,
+    older_edition: !latest,
   };
 }
