@@ -4255,6 +4255,7 @@ export type Database = {
           division: number
           interview: number
           officer: number
+          referral: number
           report: number
           run_id: string
           weight: number
@@ -4267,6 +4268,7 @@ export type Database = {
           division?: number
           interview?: number
           officer?: number
+          referral?: number
           report?: number
           run_id: string
           weight: number
@@ -4278,6 +4280,7 @@ export type Database = {
           division?: number
           interview?: number
           officer?: number
+          referral?: number
           report?: number
           run_id?: string
           weight?: number
@@ -5897,6 +5900,8 @@ export type Database = {
         }[]
       }
       member_benefits: { Args: Record<PropertyKey, never>; Returns: Json }
+      member_directory: { Args: Record<PropertyKey, never>; Returns: Json }
+      member_directory_reader: { Args: { _user_id: string }; Returns: boolean }
       member_division_read: {
         Args: {
           _division: Database["public"]["Enums"]["org_division"]
@@ -5932,6 +5937,7 @@ export type Database = {
         }
         Returns: number
       }
+      my_circle: { Args: Record<PropertyKey, never>; Returns: Json }
       my_event_registrations: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -59,7 +59,7 @@ const NX = {"groups":[["officers",null,["p","v"]],["lead",null,["p","h1"]],["lea
 
 test('the engine matches NetworkX with hubs, the direct ties and the divisions as the groups', async () => {
   const { analyseNetwork, TIE_WEIGHTS } = await load(ENGINE, 'engine');
-  assert.deepEqual({ ...TIE_WEIGHTS }, { officers: 1.5, lead: 1.25, report: 1, board: 1, direct: 1, division: 0.5, interview: 0.5, president: 0.1, vice: 0.05 });
+  assert.deepEqual({ ...TIE_WEIGHTS }, { officers: 1.5, lead: 1.25, report: 1, board: 1, direct: 1, division: 0.5, interview: 0.5, president: 0.1, vice: 0.05, referral: 0.75 });
   const groups = NX.groups.map(([kind, hub, members], i) => ({ kind, key: `g${i}`, semester: '2026-fall', members, ...(hub ? { hub } : {}) }));
   const r = analyseNetwork(groups, { ties: true, divisions: NX.divisions });
   const w = Object.fromEntries(r.tieList.map((t) => [`${t.a}-${t.b}`, t.weight]));
@@ -126,7 +126,8 @@ test('the function: no button, light requests, the rest chained to the next tick
 test('the page: one position, divisions, a search to add, every semester, no button', async () => {
   const page = code('src/components/admin/people/PeopleNetwork.tsx');
   assert.match(page, /const \[picked, setPicked\] = useState<string\[\]>\(\[\]\);/, 'nobody is chosen for the reader');
-  assert.equal((page.match(/<PersonSearch/g) || []).length, 2, 'on the map and in Over time');
+  // On the map, on the map opened on the whole screen (Step 127) and in Over time.
+  assert.equal((page.match(/<PersonSearch/g) || []).length, 3, 'on the map, on the full-screen map and in Over time');
   assert.match(page, /data-network-trend-empty/);
   assert.match(page, /data-network-moving-up/);
   assert.match(page, /\{allSemesters\.map\(\(p\) => \{/);
@@ -308,7 +309,8 @@ test('help, manual, How To Use and the rules describe Step 112', () => {
   assert.match(guide, /Joined, Time in Minerva, Reports and the person record/);
   const manual = read('src/lib/workspace-manual.ts');
   assert.match(manual, /title: 'See who is well connected in the network of the Society'/);
-  assert.match(manual, /Overall position \(People, Network\)/);
+  // Step 127: Network Analysis.
+  assert.match(manual, /Overall position \(People, Network Analysis\)/);
   assert.doesNotMatch(manual, /Status, Mediation, Coalition building/);
   const how = read('src/components/admin/HowToUse.tsx');
   assert.match(how, /'People, Network is simpler:/);

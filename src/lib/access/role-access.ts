@@ -14,12 +14,23 @@
 //     application, and a member's pages come with being a member.
 //   * FIXED PAGES, the same for every role whatever is set: My Profile
 //     (with its Membership and Commitment pages) and the Dashboard, which
-//     the commitment and fee emails link to; How to use; Users and the
-//     Activity Log, the machinery that decides who may do what; the
-//     applicant's own pages; and, in this step, Recruiting's selection
-//     pages (Candidates Screening, Interview Calendar, Phone Calls,
-//     Offers), whose access follows each role's division and the
-//     selection's own rules on the server.
+//     the commitment and fee emails link to; How to use; Users, Invites,
+//     the Activity Log and Declarations, the machinery that decides who
+//     may do what and the records people sign; the applicant's own pages;
+//     Offers, which are the President's; and Past Rounds, the President's
+//     and the Vice President's (Privacy Policy, section 15).
+//   * STEP 127: RECRUITING OPENS. Candidates Screening, Technical
+//     Interviews and Phone Interviews can be changed for a role (Media &
+//     Communication and Operations analysts helping in a round, say): View
+//     reads the candidates and leaves notes, Full also moves them and
+//     books, within the role's own division's intake. Their functions
+//     apply the change (_shared/recruiting-access.ts). People > Members
+//     opens too: every member reads the directory (Step 127), and Full
+//     manages the register. Invites closes: it gives accounts access.
+//   * A CHANGE COUNTS ONLY ON A PAGE THAT CAN BE CHANGED. A change saved
+//     on a page that has since been locked stays in the history but is no
+//     longer applied, on any layer (`changesFromRows` here, EDITABLE_PAGES
+//     in _shared/access.ts, ws_page_rule in the database).
 //   * ROLE PERMISSIONS ITSELF can be shown to a role (View) or hidden,
 //     never Full: only the President and the association account change
 //     permissions.
@@ -66,15 +77,17 @@ export const PAGE_RULES: Record<ResourceKey, PageRule> = {
   'career-gpa': 'any', 'career-brainteasers': 'any', 'career-gmat': 'any', 'career-ib': 'any',
   'reports-archive': 'hide', 'reports-upload': 'hide', 'reports-templates': 'any', 'reports-funds': 'any',
   'applications-website': 'any', 'applications-form': 'any',
+  // Step 127: the selection pages, applied on the server by their functions.
+  'applications-screening': 'any', 'applications-interview-calendar': 'any', 'applications-calls': 'any',
   'events-mine': 'any', 'events-create': 'any', 'events-forms': 'any', 'events-attendance': 'any',
   'events-archive': 'any', 'events-alumni-calls': 'any', 'events-on-display': 'any',
-  'people-members': 'hide', 'people-alumni': 'any', 'people-rosters': 'hide', 'people-network': 'any',
+  'people-members': 'any', 'people-alumni': 'any', 'people-rosters': 'hide', 'people-network': 'any',
   'smm-editorial': 'any', 'smm-ig': 'any', 'smm-li': 'any', 'smm-other': 'any', 'smm-graphics': 'any',
   'smm-brand': 'any', 'smm-ads': 'any',
   'ops-fee': 'any', 'ops-treasury': 'any', 'ops-forms': 'any', 'ops-external': 'any', 'ops-docs': 'any',
   'website-pages': 'hide', 'reports-divisions': 'hide', 'website-readings': 'any', 'website-testimonials': 'any',
   'website-partnerships': 'any', 'website-history': 'any', 'website-faqs': 'any',
-  'people-invites': 'any', 'settings-roles': 'view_max', 'ops-auto-emails': 'any', 'ops-newsletter': 'hide',
+  'settings-roles': 'view_max', 'ops-auto-emails': 'any', 'ops-newsletter': 'hide',
   'settings-certificates': 'any',
 };
 
@@ -97,6 +110,9 @@ export const PAGE_NAMES: Record<ResourceKey, string> = {
   'reports-funds': 'Reports > Fund Performances',
   'applications-website': 'Recruiting > Application Setup, Dates and Divisions',
   'applications-form': 'Recruiting > Application Setup, Division Questions',
+  'applications-screening': 'Recruiting > Candidates Screening',
+  'applications-interview-calendar': 'Recruiting > Technical Interviews',
+  'applications-calls': 'Recruiting > Phone Interviews',
   'events-mine': 'Events > My Events',
   'events-create': 'Events > Create Event',
   'events-forms': 'Events > Registration Forms',
@@ -107,7 +123,7 @@ export const PAGE_NAMES: Record<ResourceKey, string> = {
   'people-members': 'People > Members',
   'people-alumni': 'People > Alumni',
   'people-rosters': 'People > Time Machine',
-  'people-network': 'People > Network',
+  'people-network': 'People > Network Analysis',
   'smm-editorial': 'Media & Communication > Editorial Calendar',
   'smm-ig': 'Media & Communication > Social Templates, Instagram',
   'smm-li': 'Media & Communication > Social Templates, LinkedIn',
@@ -127,7 +143,6 @@ export const PAGE_NAMES: Record<ResourceKey, string> = {
   'website-partnerships': 'Website > Partnerships',
   'website-history': 'Website > History',
   'website-faqs': 'Website > FAQs',
-  'people-invites': 'Settings > Invites',
   'settings-roles': 'Settings > Role Permissions',
   'ops-auto-emails': 'Settings > Emails, Automatic Emails',
   'ops-newsletter': 'Settings > Emails, Newsletter',
@@ -139,14 +154,13 @@ export const FIXED_NAMES: Record<ResourceKey, string> = {
   'my-role': 'General > My Profile',
   dashboard: 'General > Dashboard',
   welcome: 'General > How To Use',
-  'applications-screening': 'Recruiting > Candidates Screening',
-  'applications-interview-calendar': 'Recruiting > Technical Interviews',
-  'applications-calls': 'Recruiting > Phone Interviews',
   'applications-joiners': 'Recruiting > Offers',
   'applications-preview': 'Recruiting > Applicant Preview',
   'applications-archive': 'Recruiting > Past Rounds',
   'settings-users': 'Settings > Users',
+  'people-invites': 'Settings > Invites',
   'settings-activity': 'Settings > Activity Log',
+  'settings-declarations': 'Settings > Declarations',
 };
 
 /** An applicant's own pages: not listed when changing a member role. */
@@ -165,10 +179,9 @@ export const FIXED_REASONS: Record<ResourceKey, string> = {
   dashboard: 'Everyone keeps the Dashboard.',
   welcome: 'Everyone keeps the guide.',
   'settings-users': 'Accounts stay with the roles that manage them today.',
+  'people-invites': 'An invitation gives an account access: it stays with the roles that send them today.',
   'settings-activity': 'The audit trail stays with the roles that read it today.',
-  'applications-screening': 'Follows each role\'s division and the selection\'s rules.',
-  'applications-interview-calendar': 'Follows each role\'s division and the selection\'s rules.',
-  'applications-calls': 'Follows the selection\'s rules.',
+  'settings-declarations': 'The signed declarations stay with the roles that keep them today.',
   'applications-joiners': 'Offers are the President\'s.',
   'applications-preview': 'Follows Candidates Screening.',
   'applications-archive': 'The President\'s and the Vice President\'s: the applications of the rounds before the website (Privacy Policy, section 15).',
@@ -180,8 +193,10 @@ export const FIXED_REASONS: Record<ResourceKey, string> = {
 
 /** Pages that hold people's personal or financial data, marked in the editor. */
 export const SENSITIVE_PAGES: ResourceKey[] = [
-  'people-members', 'people-rosters', 'people-alumni', 'people-invites', 'ops-fee', 'ops-treasury', 'ops-forms',
+  'people-members', 'people-rosters', 'people-alumni', 'ops-fee', 'ops-treasury', 'ops-forms',
   'events-attendance', 'events-forms', 'ops-auto-emails', 'ops-newsletter',
+  // Step 127: the candidates' applications, documents and notes.
+  'applications-screening', 'applications-interview-calendar', 'applications-calls',
 ];
 
 export function isLockedRole(role: AppRole | string): boolean {
@@ -219,6 +234,8 @@ export function changesFromRows(rows: readonly { role: string; resource: string;
   const out: AccessChanges = {};
   for (const r of rows ?? []) {
     if (!r || !EDIT_LEVELS.includes(r.level as AccessLevel)) continue;
+    // Step 127: a change counts only on a page that can still be changed.
+    if (!PAGE_RULES[r.resource as ResourceKey]) continue;
     const role = normalizeRole(r.role as AppRole);
     (out[role] ??= {})[r.resource] = r.level as AccessLevel;
   }

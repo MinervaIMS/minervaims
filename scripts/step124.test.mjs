@@ -37,6 +37,8 @@ const PG = process.env.MIMS_PG;
 const psql = (args, input) => execFileSync('psql', [PG, '-v', 'ON_ERROR_STOP=1', ...args], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
 const EM_DASH = String.fromCharCode(0x2014);
 const MIGRATION = 'supabase/migrations/20270122090000_step124_role_access.sql';
+// Step 127 redefines the page rules and labels and adds the recruiting pages' defaults.
+const ROLE_127 = 'supabase/migrations/20270305090100_step127_role_access_open.sql';
 const sqlCase = (sql, fn) => {
   const i = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
   assert.ok(i > 0, `${fn} is defined`);
@@ -51,7 +53,14 @@ test('the defaults the database keeps are the code\'s table, row for row, and no
   const from = sql.indexOf('WITH v(role, resource, level) AS (VALUES');
   const to = sql.indexOf('), gone AS (', from);
   assert.ok(from > 0 && to > from);
-  const seeded = [...sql.slice(from, to).matchAll(/\('([a-z_]+)', '([a-z-]+)', '([a-z]+)'\)/g)].map((m) => `${m[1]}|${m[2]}|${m[3]}`).sort();
+  const rowsOf = (text) => [...text.matchAll(/\('([a-z_]+)', '([a-z-]+)', '([a-z]+)'\)/g)].map((m) => [`${m[1]}|${m[2]}`, m[3]]);
+  // Step 127 adds the recruiting pages' rows; a page no longer editable keeps its rows, unread.
+  const s127 = read(ROLE_127);
+  const added = s127.slice(s127.indexOf('INSERT INTO public.role_access_defaults'), s127.indexOf('ON CONFLICT (role, resource) DO UPDATE SET level = EXCLUDED.level;'));
+  assert.ok(added.length > 100, 'Step 127 seeds the recruiting pages');
+  const rows = new Map([...rowsOf(sql.slice(from, to)), ...rowsOf(added)]);
+  const seeded = [...rows].filter(([k]) => R.PAGE_RULES[k.split('|')[1]]).map(([k, l]) => `${k}|${l}`).sort();
+  for (const [k] of rowsOf(added)) assert.match(k, /\|applications-(screening|interview-calendar|calls)$/, k);
   const expected = [];
   for (const role of R.EDITABLE_ROLES) {
     for (const res of Object.keys(R.PAGE_RULES)) {
@@ -68,19 +77,21 @@ test('the database checks the same rules: editable roles, page rules, labels', a
   const R = await load('src/lib/access/role-access.ts', 'role-access');
   const L = await load('src/lib/roles.ts', 'roles');
   const sql = read(MIGRATION);
-  // The page rules.
-  const rule = sqlCase(sql, 'ws_page_rule');
+  // The page rules and labels as Step 127 last wrote them.
+  const rule = sqlCase(read(ROLE_127), 'ws_page_rule');
   const byRule = {};
   for (const m of rule.matchAll(/WHEN p_resource IN \(([^)]*)\) THEN '([a-z_]+)'/g)) byRule[m[2]] = [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1]).sort();
   const codeRules = {};
   for (const [k, v] of Object.entries(R.PAGE_RULES)) (codeRules[v] ??= []).push(k);
   for (const k of Object.keys(codeRules)) codeRules[k].sort();
   assert.deepEqual(byRule, codeRules);
-  assert.deepEqual(byRule.hide, ['ops-newsletter', 'people-members', 'people-rosters', 'reports-archive', 'reports-divisions', 'reports-upload', 'website-pages']);
+  // Step 127: People > Members can be given any level.
+  assert.deepEqual(byRule.hide, ['ops-newsletter', 'people-rosters', 'reports-archive', 'reports-divisions', 'reports-upload', 'website-pages']);
   assert.deepEqual(byRule.view_max, ['settings-roles']);
   // The page and role names the history and the Activity Log say.
-  const labels = Object.fromEntries([...sqlCase(sql, 'ws_page_label').matchAll(/WHEN '([a-z-]+)' THEN '([^']+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(labels, R.PAGE_NAMES);
+  const labels = Object.fromEntries([...sqlCase(read(ROLE_127), 'ws_page_label').matchAll(/WHEN '([a-z-]+)' THEN '([^']+)'/g)].map((m) => [m[1], m[2]]));
+  // Step 127: Invites is locked, but keeps its name for the changes already in the history.
+  assert.deepEqual(labels, { ...R.PAGE_NAMES, 'people-invites': R.FIXED_NAMES['people-invites'] });
   for (const k of Object.keys(R.PAGE_RULES)) assert.ok(R.PAGE_NAMES[k], `${k} has a name`);
   const roles = Object.fromEntries([...sqlCase(sql, 'ws_role_label').matchAll(/WHEN '([a-z_]+)' THEN '([^']+)'/g)].map((m) => [m[1], m[2]]));
   assert.deepEqual(Object.keys(roles), R.EDITABLE_ROLES);
@@ -115,7 +126,8 @@ test('what a cell offers: any level, View at most, only down to hidden, nothing 
         assert.ok(offered.includes('none'));
       }
     }
-    for (const fixed of ['my-role', 'my-membership', 'my-commitment', 'dashboard', 'welcome', 'settings-users', 'settings-activity', 'applications-screening', 'applications-interview-calendar', 'applications-calls', 'applications-joiners']) {
+    // Step 127: the recruiting pages open; Invites and Declarations join the locked ones.
+    for (const fixed of ['my-role', 'my-membership', 'my-commitment', 'dashboard', 'welcome', 'settings-users', 'settings-activity', 'people-invites', 'settings-declarations', 'applications-joiners', 'applications-archive']) {
       assert.deepEqual(R.allowedLevels(role, fixed), [], `${fixed} is fixed`);
     }
   }
@@ -483,7 +495,8 @@ test('pages 1 to 7: spacing, the light, the band, fewer words, the email kind, t
   assert.match(header, /\{overlayMounted && \(/);
   // 7. My Events: the title alone, and no count.
   const mine = read('src/components/admin/events/MyEvents.tsx');
-  assert.match(mine, /<EmptyState icon=\{<CalendarCheck className="h-5 w-5" \/>\} title="Nothing open for registration right now" \/>/);
+  // Step 127: in the body font (`quiet`).
+  assert.match(mine, /<EmptyState icon=\{<CalendarCheck className="h-5 w-5" \/>\} title="Nothing open for registration right now" quiet \/>/);
   assert.doesNotMatch(mine, /data-ticket-count/);
 });
 
@@ -598,7 +611,9 @@ test('the story: the role of the semester alone, with a warm word for it', async
 test('the story card: on Membership, no description, Share on Instagram where files can be shared', () => {
   const card = read('src/components/admin/profile/SemesterStoryCard.tsx');
   assert.doesNotMatch(card, /night sky over Milan|in a short story/i, 'no description on the card');
-  assert.match(card, /<Download className=/, 'the download icon stays');
+  // Step 127: the Instagram mark on its share button, and rounded like the cards around it.
+  assert.match(card, /<Instagram className=/, 'the Instagram icon');
+  assert.match(card, /className="semester-story-card relative overflow-hidden rounded-2xl /);
   assert.match(card, /stories\.label/);
   const share = read('src/components/admin/motion/useStoryShare.ts');
   assert.match(share, /const label = shareable \? 'Share on Instagram' : 'Download Instagram stories';/);
@@ -654,12 +669,14 @@ test('Career inside Minerva: chapters first to now, their reports, a line to rem
   assert.equal(chapters[0].semesters, 2, 'consecutive semesters in one role are one chapter');
   assert.equal(J.chapterSpan(chapters[0]), 'Spring 2023 to Fall 2023');
   assert.ok(chapters[4].current && !chapters[3].current);
-  assert.equal(chapters[0].memory, 'Where it all began.');
+  // Step 127: more personal, naming the division and how long.
+  assert.equal(chapters[0].memory, 'Where it all began: 2 semesters in Equity Research.');
   assert.equal(chapters[1].memory, 'The day you managed your own team.');
-  assert.equal(chapters[2].memory, 'And then, coordinating the whole division.');
+  assert.equal(chapters[2].memory, 'And then, leading Equity Research.');
+  assert.equal(chapters[3].memory, 'Steering the Society, side by side with the President.');
   assert.equal(chapters[4].memory, 'Leading the Society you once joined.');
   assert.deepEqual(chapters[0].reports.map((x) => x.id), ['a']);
-  assert.equal(chapters[0].firstReportId, 'a', 'remember your first report');
+  assert.equal(chapters[0].firstReportId, 'a', 'the first report is still known (Step 127: no longer labelled)');
   assert.deepEqual(chapters[1].reports.map((x) => x.id), ['b'], 'a report in the chapter of its semester');
   assert.deepEqual(chapters[4].reports.map((x) => x.id), ['c', 'd'], 'and one with no date in the last');
   assert.equal(J.journeyHeadline(chapters), 'From Equity Research Analyst to President');
@@ -670,7 +687,11 @@ test('Career inside Minerva: chapters first to now, their reports, a line to rem
   const one = J.journeyChapters([g('2026-fall', 'Media Analyst', 'media', true)]);
   assert.equal(J.journeyHeadline(one), 'Media Analyst');
   assert.equal(one[0].memory, "Telling the Society's story.");
-  assert.equal(J.chapterMemory([{ role: 'Head of Macro Research', division: 'macro' }], 0, 1), 'Coordinating the whole division.', 'no "And then" at the start');
+  assert.equal(J.chapterMemory([{ role: 'Head of Macro Research', division: 'macro' }], 0, 1), 'Leading Macro Research.', 'no "And then" at the start');
+  // Step 127: the Head of Asset Management oversees the research, the reports and the funds of
+  // every division, and helps the Heads; two published reports or more are counted.
+  assert.equal(J.chapterMemory([{ role: 'Head of Asset Management', division: 'board' }], 2, 4, { semesters: 1, reports: 3 }),
+    'The research of every division and every fund in your care, and a hand for every Head who needs one, with 3 reports to show for it.');
 });
 
 test('Career inside Minerva: one card, its motion once a session, nothing under reduced motion', () => {
@@ -679,7 +700,9 @@ test('Career inside Minerva: one card, its motion once a session, nothing under 
   assert.match(card, /useState\(\(\) => !PLAYED && !prefersLessMotion\(\)\)/);
   assert.match(card, /className="career-journey overflow-hidden rounded-2xl/);
   for (const cls of ['cj-step', 'cj-seg', 'cj-dot']) assert.match(card, new RegExp(`className=\\{?["\`][^"\`]*${cls}[^"\`]*["\`]\\}?[\\s\\S]{0,260}data-motion`), cls);
-  assert.match(card, /Remember your first report\./);
+  // Step 127: no figures row and no "Remember your first report."; titles in the body font.
+  assert.doesNotMatch(card, /Remember your first report/);
+  assert.doesNotMatch(card, /<Figure /);
   assert.doesNotMatch(card, /New role|localStorage|sessionStorage/);
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('CAREER INSIDE MINERVA (Step 124'));

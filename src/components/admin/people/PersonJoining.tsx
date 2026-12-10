@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, FileX, Handshake, Loader2 } from 'lucide-react';
+import { Eraser, FileText, FileX, Handshake, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useLatestSession } from '@/hooks/use-latest-session';
 import { friendlyError } from '@/lib/errors';
@@ -8,6 +8,7 @@ import {
   ARCHIVE_FILE_KIND_LABELS, ARCHIVE_KINDS, appliedLine, archiveFileUrl, archiveStatus, attachedLine, choiceName,
   personApplications, type ArchiveFileKind, type PersonApplication,
 } from '@/lib/application-archive';
+import { EraseOnRequestDialog } from '@/components/admin/earlier-rounds/EraseOnRequest';
 
 // =====================================================================
 // THE PERSON FILE: JOINING MINERVA (Step 126)
@@ -19,6 +20,12 @@ import {
 // President, the Vice President and the association account only: the
 // `application-archive` function (`person`) refuses anybody else, and the
 // record shows this section only to the readers of Past Rounds.
+//
+// ERASE ON REQUEST (Step 127). Recruiting > Past Rounds deletes nothing:
+// an application of a past round is erased only when its person asks
+// (Privacy Policy, section 15: earlier deletion on request), here, with
+// the day the request was received, which the Activity Log keeps. Its key
+// is kept so that no import brings it back.
 // =====================================================================
 
 /** "Anna Rossi", "Anna Rossi and Marco Bianchi". */
@@ -83,6 +90,9 @@ export function PersonJoining({ personId }: { personId: string }) {
   };
 
   const apps = data?.applications ?? [];
+
+  // Erase on request (Step 127): which application; the window asks the day the request arrived.
+  const [erasing, setErasing] = useState<PersonApplication | null>(null);
 
   return (
     <section data-person-joining>
@@ -159,6 +169,18 @@ export function PersonJoining({ personId }: { personId: string }) {
                     {docs.length === 0 && lost.length === 0 && (
                       <p className="text-xs text-muted-foreground">No document kept.</p>
                     )}
+                    {a.kind === 'archive' && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setErasing(a)}
+                          className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline lg:min-h-0"
+                          data-erase-on-request
+                        >
+                          <Eraser className="h-3.5 w-3.5" aria-hidden="true" />Erase on request
+                        </button>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -166,6 +188,15 @@ export function PersonJoining({ personId }: { personId: string }) {
           )}
         </>
       )}
+
+      <EraseOnRequestDialog
+        target={erasing ? { id: erasing.id, round: erasing.round } : null}
+        onClose={() => setErasing(null)}
+        onErased={(id) => {
+          setData((d) => (d ? { ...d, applications: d.applications.filter((x) => !(x.kind === 'archive' && x.id === id)) } : d));
+          setErasing(null);
+        }}
+      />
     </section>
   );
 }

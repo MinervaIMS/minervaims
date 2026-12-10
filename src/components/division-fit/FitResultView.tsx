@@ -1,14 +1,16 @@
 import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, RotateCcw } from 'lucide-react';
-import type { FitPlace, FitResult } from '@/lib/division-fit';
+import { Compass, RotateCcw } from 'lucide-react';
+import { fitPlaceTitle, type FitPlace, type FitResult } from '@/lib/division-fit';
 
 // =====================================================================
 // THE RESULT, REVEALED (Step 118, lighter since Step 119). The first
 // choice arrives as a card with a small burst from its badge, its
 // description and the way to apply with it; a second choice, when there
 // is one, follows with its description alone. Less is more: no score, no
-// count of the answers that pointed there and no label of strength.
+// count of the answers that pointed there and no label of strength. Since
+// Step 127 each place reads "... at Minerva", and no button carries an
+// arrow (arrows are not in the Society's design language).
 // =====================================================================
 
 /** A dozen fixed directions for the burst, so it looks the same every time. */
@@ -22,7 +24,7 @@ function SecondChoice({ place }: { place: FitPlace }) {
   return (
     <div className="df-rise border-t border-separator/80 pt-6" style={{ animationDelay: '600ms' }} data-fit-second>
       <p className="font-body text-xs uppercase tracking-wider text-muted-foreground">Your second choice</p>
-      <h3 className="mt-2 font-serif text-xl text-accent">{place.name}</h3>
+      <h3 className="mt-2 font-serif text-xl text-accent">{fitPlaceTitle(place.name)}</h3>
       <p className="mt-2 font-body text-sm leading-relaxed text-foreground">{place.description}</p>
       <Link to={place.href} className="mt-3 inline-flex items-center gap-1.5 font-body text-sm text-accent underline underline-offset-4">
         Read about {place.name}
@@ -56,7 +58,7 @@ export function FitResultView({ result, headingRef, onRestart }: Props) {
           then choose the division you’d most like to join. We’d love to meet you.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link to="/join" className="cta-link-invert df-cta inline-flex items-center gap-2">Read about the divisions <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/join" className="cta-link-invert df-cta inline-flex items-center gap-2">Read about the divisions</Link>
           <button type="button" className="inline-flex items-center gap-2 px-3 py-3 font-body text-sm text-accent underline-offset-4 hover:underline" onClick={onRestart}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" /> Take the test again
           </button>
@@ -86,13 +88,13 @@ export function FitResultView({ result, headingRef, onRestart }: Props) {
           </span>
           <div className="min-w-0">
             <p className="font-body text-xs uppercase tracking-wider text-accent">Your first choice</p>
-            <p className="mt-1 font-serif text-[1.375rem] leading-tight text-accent sm:text-[1.5rem]" aria-hidden="true">{first.name}</p>
+            <p className="mt-1 font-serif text-[1.375rem] leading-tight text-accent sm:text-[1.5rem]" aria-hidden="true">{fitPlaceTitle(first.name)}</p>
           </div>
         </div>
         <p className="mt-4 font-body leading-relaxed text-foreground">{first.description}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link to={`/apply?fit=${first.id}`} className="cta-link-invert df-cta inline-flex items-center gap-2" data-fit-apply>
-            Apply with this choice <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Apply with this choice
           </Link>
           <Link to={first.href} className="py-2 font-body text-sm text-accent underline underline-offset-4 sm:px-3 sm:py-3">Read about {first.name}</Link>
         </div>

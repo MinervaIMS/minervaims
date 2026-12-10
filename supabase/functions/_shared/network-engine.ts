@@ -26,7 +26,8 @@
 //               112): President with Vice-President 1.5, either of them
 //               with another Board member 1.25, a report together 1, two
 //               other Board members 1, Media & Operations with the
-//               President or Vice-President when it has no head 1, the
+//               President or Vice-President when it has no head 1, a
+//               successful referral 0.75 (Step 127), the
 //               same division 0.5, interviewer and new joiner 0.5, the
 //               President with a member 0.1, the Vice-President with a
 //               member 0.05. The weights add up, so a pair who shared
@@ -85,8 +86,11 @@
  *   vice       the Vice-President of a semester (the hub) with its members
  *   direct     the President or the Vice-President (the hub) with the
  *              members of Media & Operations, in a semester it has no head
+ * and, since Step 127:
+ *   referral   a successful referral: the member who referred and the
+ *              person referred, who joined the Society in that round (a pair)
  */
-export type GroupKind = 'report' | 'board' | 'officers' | 'lead' | 'division' | 'interview' | 'direct' | 'president' | 'vice';
+export type GroupKind = 'report' | 'board' | 'officers' | 'lead' | 'division' | 'interview' | 'direct' | 'president' | 'vice' | 'referral';
 
 /** How much one shared group adds to the tie between two of its people, by kind (Steps 111 and 112). */
 export const TIE_WEIGHTS: Readonly<Record<GroupKind, number>> = Object.freeze({
@@ -95,6 +99,7 @@ export const TIE_WEIGHTS: Readonly<Record<GroupKind, number>> = Object.freeze({
   report: 1,
   board: 1,
   direct: 1,
+  referral: 0.75,
   division: 0.5,
   interview: 0.5,
   president: 0.1,
@@ -121,11 +126,12 @@ export interface NetworkGroup {
 
 /**
  * How many groups of each kind two people shared: reports, Boards (the
- * three tiers together, one per semester), divisions, interviews, and the
+ * three tiers together, one per semester), divisions, interviews, the
  * semesters one was President or Vice-President while the other was a
- * member (`officer`, Step 112).
+ * member (`officer`, Step 112), and the successful referrals between them
+ * (`referral`, Step 127).
  */
-export interface TieCounts { report: number; board: number; division: number; interview: number; officer: number }
+export interface TieCounts { report: number; board: number; division: number; interview: number; officer: number; referral: number }
 
 export interface NetworkTie extends TieCounts { a: string; b: string; weight: number }
 
@@ -233,7 +239,7 @@ interface Graph {
   strength: Float64Array;
 }
 
-const KINDS: GroupKind[] = ['report', 'board', 'officers', 'lead', 'division', 'interview', 'direct', 'president', 'vice'];
+const KINDS: GroupKind[] = ['report', 'board', 'officers', 'lead', 'division', 'interview', 'direct', 'president', 'vice', 'referral'];
 
 function byText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -251,14 +257,14 @@ function buildGraph(groups: NetworkGroup[], weights: Readonly<Record<GroupKind, 
   const ids = [...idSet].sort(byText);
   const index = new Map(ids.map((id, i) => [id, i]));
   const n = ids.length;
-  const membership: TieCounts[] = ids.map(() => ({ report: 0, board: 0, division: 0, interview: 0, officer: 0 }));
+  const membership: TieCounts[] = ids.map(() => ({ report: 0, board: 0, division: 0, interview: 0, officer: 0, referral: 0 }));
   // A person's Boards are the semesters they sat on one, whichever tiers they were in.
   const boardTerms: Set<string>[] = ids.map(() => new Set());
   const acc = new Map<number, { w: number; c: TieCounts }>();
   const add = (i: number, j: number, inc: number, count: keyof TieCounts) => {
     const key = i < j ? i * n + j : j * n + i;
     let e = acc.get(key);
-    if (!e) { e = { w: 0, c: { report: 0, board: 0, division: 0, interview: 0, officer: 0 } }; acc.set(key, e); }
+    if (!e) { e = { w: 0, c: { report: 0, board: 0, division: 0, interview: 0, officer: 0, referral: 0 } }; acc.set(key, e); }
     e.w += inc;
     e.c[count] += 1;
   };
@@ -825,6 +831,7 @@ export function analyseNetwork(groups: NetworkGroup[], options: AnalyseOptions =
       division: used.filter((gr) => gr.kind === 'division').length,
       interview: used.filter((gr) => gr.kind === 'interview').length,
       officer: used.filter((gr) => OFFICER_KINDS.has(gr.kind)).length,
+      referral: used.filter((gr) => gr.kind === 'referral').length,
     },
     scores,
   };

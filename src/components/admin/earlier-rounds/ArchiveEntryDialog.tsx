@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronLeft, ChevronRight, Download, ExternalLink, FileX, History, IdCard, Languages, Loader2, MessageSquare, Trash2, UserX } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, ExternalLink, FileX, History, IdCard, Languages, Loader2, MessageSquare, Trash2, UserX } from 'lucide-react';
 import { useLatestSession } from '@/hooks/use-latest-session';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyError } from '@/lib/errors';
@@ -13,8 +13,9 @@ import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
 import { Info } from '@/components/admin/recruiting/CandidateProfile';
 import { PersonRecordDialog, type PersonRecordTarget } from '@/components/admin/PersonRecord';
+import { EraseOnRequestDialog, type EraseTarget } from '@/components/admin/earlier-rounds/EraseOnRequest';
 import {
-  ARCHIVE_FILE_KIND_LABELS, ARCHIVE_KINDS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, attachedLine, choiceName, deleteArchiveEntry,
+  ARCHIVE_FILE_KIND_LABELS, ARCHIVE_KINDS, STAGE_LABELS, archiveDay, archiveFileName, archiveFileUrl, archiveStatus, attachedLine, choiceName,
   documentPanes, getArchiveEntry, isDue, otherLine, registerLine, removeArchiveFile, roundOrdinal, studyYearLabel, unlinkArchiveEntry,
   type ArchiveCorrection, type ArchiveDetail, type ArchiveFile, type ArchiveFileKind, type ArchiveKind, type ArchiveNote,
 } from '@/lib/application-archive';
@@ -42,9 +43,11 @@ import {
 // (Privacy Policy, section 7): the window says so where a reviewer reads.
 //
 // The President, the Vice President and the association account may also
-// say a link to the register is wrong (Not the same person), remove a
-// document attached by mistake and delete the application (a request for
-// deletion, or the end of its four years). Since Step 126 they open the
+// say a link to the register is wrong (Not the same person) and remove a
+// document attached by mistake. Since Step 127 the window has no Delete:
+// an application is erased only on its person's request, with the date the
+// request was received (Erase on request), from the person file, or here
+// for an applicant who never joined and so has no person file. Since Step 126 they open the
 // person file of an application linked to its person (Open the person
 // file, beside the code too): every application, the referral, the
 // documents, the career, the reports and the company now, in one record.
@@ -202,6 +205,8 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
   const [busy, setBusy] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [personOf, setPersonOf] = useState<PersonRecordTarget | null>(null);
+  // Step 127: an applicant with no person file is erased on request from here.
+  const [erasing, setErasing] = useState<EraseTarget | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [signing, setSigning] = useState(false);
   // Step 126b: the document shown in each pane, by its id (the first of each pane until one is chosen).
@@ -315,28 +320,6 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
       onChanged?.();
     } catch (err) {
       toast({ title: 'Nothing was changed', description: friendlyError(err), variant: 'destructive' });
-    } finally { setBusy(null); }
-  };
-
-  const remove = async () => {
-    if (!data) return;
-    const ok = await confirm({
-      title: 'Delete this earlier application?',
-      body: <>
-        <p>The {data.entry.round_label} application of {data.entry.full_name} is deleted for good, with its {data.files.length === 1 ? 'document' : `${data.files.length} documents`} and its notes.</p>
-        <p>Use this for a request for deletion, or once its four years are over.</p>
-      </>,
-      action: 'Delete application',
-    });
-    if (!ok) return;
-    setBusy('entry');
-    try {
-      await deleteArchiveEntry(sessionRef.current, data.entry.id);
-      toast({ title: 'Earlier application deleted' });
-      onDeleted?.(data.entry.id);
-      onClose();
-    } catch (e) {
-      toast({ title: 'The application was not deleted', description: friendlyError(e), variant: 'destructive' });
     } finally { setBusy(null); }
   };
 
@@ -526,10 +509,22 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                       ? `Its four years ended on ${archiveDay(e.keep_until)}: due for deletion.`
                       : `Kept until ${archiveDay(e.keep_until)} (Privacy Policy, section 15).`}
                   </span>
-                  {data.can_keep && (
-                    <Button type="button" variant="outline" size="sm" className="h-11 border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground lg:h-8" disabled={busy === 'entry'} onClick={() => void remove()}>
-                      {busy === 'entry' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}<span className="ml-1.5">Delete application</span>
-                    </Button>
+                  {/* Step 127: no Delete here. An application of a past round
+                      is erased only on its person's request, with the date it
+                      was received: from the person file when there is one, and
+                      here for an applicant who never joined (no person file). */}
+                  {data.can_keep && !e.person_id && (
+                    <button
+                      type="button"
+                      onClick={() => setErasing({ id: e.id, round: e.round_label })}
+                      className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline lg:min-h-0"
+                      data-erase-on-request
+                    >
+                      <Eraser className="h-3.5 w-3.5" aria-hidden="true" />Erase on request
+                    </button>
+                  )}
+                  {data.can_keep && e.person_id && (
+                    <span className="text-xs text-muted-foreground" data-erase-in-person-file>Erase on request from the person file.</span>
                   )}
                 </div>
               </div>
@@ -571,6 +566,11 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
       </Dialog>
       {dialog}
       <PersonRecordDialog target={personOf} onClose={() => setPersonOf(null)} />
+      <EraseOnRequestDialog
+        target={erasing}
+        onClose={() => setErasing(null)}
+        onErased={(erased) => { setErasing(null); onDeleted?.(erased); onClose(); }}
+      />
     </>
   );
 }

@@ -14,8 +14,8 @@ import type { NetworkPerson, NetworkTieRow, RankMap } from '@/lib/people-network
 /**
  * The weight of each kind of tie, as the engine applies it (TIE_WEIGHTS in
  * `_shared/network-engine.ts`: officers, lead, report, board, direct,
- * division, interview, president, vice). Shown on the page; the tests keep
- * the two the same.
+ * referral, division, interview, president, vice). Shown on the page; the
+ * tests keep the two the same.
  */
 export const TIE_TABLE: { label: string; weight: string }[] = [
   { label: 'President and Vice-President of the same semester', weight: '1.5' },
@@ -23,6 +23,7 @@ export const TIE_TABLE: { label: string; weight: string }[] = [
   { label: 'A report written together', weight: '1' },
   { label: 'Two heads on the same Board, same semester', weight: '1' },
   { label: 'Media & Operations with the President or the Vice-President, in a semester it has no head', weight: '1' },
+  { label: 'A successful referral: the member who referred and the person referred, who joined', weight: '0.75' },
   { label: 'The same division, same semester', weight: '0.5' },
   { label: 'Interviewer and new joiner: the head of the division a member joined, in the semester they got in', weight: '0.5' },
   { label: 'The President with every member of their semester', weight: '0.1' },
@@ -79,6 +80,12 @@ export function positionIn(ranks: RankMap | undefined, node: string): number | n
   return r ? r[0] : null;
 }
 
+/** A semester's place in time, for ordering: "2019-fall" after "2019-spring"; unknown last. */
+export function semesterOrder(key: string | null | undefined): number {
+  const m = /^(\d{4})-(spring|fall)$/.exec(key ?? '');
+  return m ? Number(m[1]) * 2 + (m[2] === 'fall' ? 1 : 0) : Number.MAX_SAFE_INTEGER;
+}
+
 /** "Fall 2019" from "2019-fall". */
 export function semesterName(key: string | null | undefined): string {
   const m = /^(\d{4})-(spring|fall)$/.exec(key ?? '');
@@ -122,24 +129,26 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 }
 
-/** "13 reports, 3 Boards, 5 semesters in a division". */
-export function groupsLine(g: { report: number; board: number; division: number }): string {
+/** "13 reports, 3 Boards, 5 semesters in a division, 1 successful referral". */
+export function groupsLine(g: { report: number; board: number; division: number; referral?: number }): string {
   const parts: string[] = [];
   if (g.report) parts.push(plural(g.report, 'report'));
   if (g.board) parts.push(plural(g.board, 'Board'));
   if (g.division) parts.push(plural(g.division, 'semester') + ' in a division');
+  if (g.referral) parts.push(plural(g.referral, 'successful referral'));
   return parts.join(', ') || 'No shared groups';
 }
 
 /** What two people share: "2 reports together, 1 Board together, 3 semesters in the same division". */
 export function sharedLine(t: NetworkTieRow): string {
-  const [, , , report, board, division, interview, officer] = t;
+  const [, , , report, board, division, interview, officer, referral] = t;
   const parts: string[] = [];
   if (report) parts.push(plural(report, 'report') + ' together');
   if (board) parts.push(`${plural(board, 'Board')} together`);
   if (division) parts.push(`${plural(division, 'semester')} in the same division`);
   if (interview) parts.push('head and new joiner of the division');
   if (officer && !board) parts.push(`${plural(officer, 'semester')} with one of them as President or Vice-President`);
+  if (referral) parts.push('one referred the other, who joined');
   return parts.join(', ');
 }
 

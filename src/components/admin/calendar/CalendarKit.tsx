@@ -246,11 +246,15 @@ export function MonthGrid({
 }
 
 /** An empty state that says why it is empty and what to do next. */
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon, title, children, action, quiet = false }: {
+  icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode;
+  /** Step 127: the title in the body font, smaller (My Events' "Nothing open for registration right now"). */
+  quiet?: boolean;
+}) {
   return (
     <div className="border border-dashed border-separator px-5 py-8 text-center font-body">
       {icon && <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center bg-accent/5 text-accent">{icon}</div>}
-      <p className="font-serif text-lg text-foreground">{title}</p>
+      <p className={quiet ? 'font-body text-[15px] text-muted-foreground' : 'font-serif text-lg text-foreground'}>{title}</p>
       {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>

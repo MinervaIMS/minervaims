@@ -75,7 +75,8 @@ test('the engine matches NetworkX on a network of every kind of tie, each with i
   // the interviewer (a head) with a new joiner of their division 0.5.
   // Step 112 adds three kinds (scripts/step112.test.mjs): a headless Media & Operations analyst
   // with the President and the Vice-President 1, and every member with them 0.1 and 0.05.
-  assert.deepEqual({ ...TIE_WEIGHTS }, { officers: 1.5, lead: 1.25, report: 1, board: 1, direct: 1, division: 0.5, interview: 0.5, president: 0.1, vice: 0.05 });
+  // Step 127 adds a successful referral at 0.75 (scripts/step127.test.mjs).
+  assert.deepEqual({ ...TIE_WEIGHTS }, { officers: 1.5, lead: 1.25, report: 1, board: 1, direct: 1, division: 0.5, interview: 0.5, president: 0.1, vice: 0.05, referral: 0.75 });
   const groups = NX.groups.groups.map(([kind, m], i) => ({ kind, key: `g${i}`, semester: '2025-fall', members: m }));
   const r = analyseNetwork(groups, { ties: true });
   const w = Object.fromEntries(r.tieList.map((t) => [`${t.a}-${t.b}`, t.weight]));
@@ -99,8 +100,8 @@ test('the engine matches NetworkX on a network of every kind of tie, each with i
   assert.deepEqual(tie('d', 'e'), [1, 0, 0, 1, 1]);
   // Boards are counted per semester: the President sat on one Board, in two tiers' groups.
   const by = Object.fromEntries(r.scores.map((x) => [x.id, x.groups]));
-  assert.deepEqual(by.i, { report: 1, board: 1, division: 0, interview: 0, officer: 0 });
-  assert.deepEqual(by.d, { report: 0, board: 1, division: 1, interview: 2, officer: 0 });
+  assert.deepEqual(by.i, { report: 1, board: 1, division: 0, interview: 0, officer: 0, referral: 0 });
+  assert.deepEqual(by.d, { report: 0, board: 1, division: 1, interview: 2, officer: 0, referral: 0 });
   assert.equal(r.groups.board, 1);
 });
 
@@ -119,7 +120,7 @@ test('the same data always gives the same result, in whatever order it arrives',
   // Until a semester: only its groups and the earlier ones.
   const spring = analyseNetwork(groups, { until: '2025-spring' });
   // (a report, and the spring Board: its officers and three lead pairs, one Board.)
-  assert.deepEqual(spring.groups, { report: 1, board: 1, division: 0, interview: 0, officer: 0 });
+  assert.deepEqual(spring.groups, { report: 1, board: 1, division: 0, interview: 0, officer: 0, referral: 0 });
   // Every person tied has a place on the map, inside the square.
   for (const s of a.scores) if (s.degree) assert.ok(s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1);
   // Ranks: the overall one reads the three together; ties share a rank.
@@ -226,15 +227,18 @@ test('who opens it: the Board, alumni and advisors; the President and the Vice-P
   assert.match(matrix, /advisor: \{ '\*': 'view', 'my-role': 'manage' \},/);
   void permissionsForRoles;
   // In the navigation after the Time Machine, drawn by the workspace, open on a phone.
-  assert.match(read('src/lib/workspace-nav.ts'), /\{ key: 'people-rosters', slug: 'time-machine'[^\n]*\n\s+\{ key: 'people-network', slug: 'network', label: 'Network', allowed: \(p\) => p\.can\('people-network'\) \},/);
+  // Step 127: renamed Network Analysis, at the same address.
+  assert.match(read('src/lib/workspace-nav.ts'), /\{ key: 'people-rosters', slug: 'time-machine'[^\n]*\n\s+\{ key: 'people-network', slug: 'network', label: 'Network Analysis', allowed: \(p\) => p\.can\('people-network'\) \},/);
   assert.match(read('src/pages/MinervaWorkspace.tsx'), /case 'people-network':\s+return <PeopleNetwork \/>;/);
   assert.match(read('src/lib/mobile-policy.ts'), /'people-network',/);
-  assert.match(read('src/lib/seo/share-cards.ts'), /\['network', 'Network'\]/);
+  assert.match(read('src/lib/seo/share-cards.ts'), /\['network', 'Network Analysis'\]/);
 });
 
 test("the page: read controls keep working for readers; the colours are the design system's", () => {
   const page = read('src/components/admin/people/PeopleNetwork.tsx');
-  assert.match(page, /<div className="mb-6" data-ro>\s+<Segmented<View>/);
+  // Step 127: the two pages are tabs, open to readers.
+  assert.match(page, /role="tablist" aria-label="Network Analysis"[^>]*data-network-tabs/);
+  assert.match(page, /role="tab" data-tab=\{v\.value\} data-ro/);
   assert.match(page, /<Input data-ro value=\{query\}/);
   assert.match(page, /onLeaveOut=\{data\.canManage \? /);
   assert.match(page, /<RegisterFrame>/);
@@ -252,13 +256,14 @@ test("the page: read controls keep working for readers; the colours are the desi
   for (const label of ['Zoom in', 'Zoom out', 'Show the whole network']) assert.ok(map.includes(`aria-label="${label}"`), label);
   assert.match(map, /addEventListener\('wheel', [^)]*\{ passive: false \}\)/);
   assert.match(map, /if \(!e\.ctrlKey\) return;/);
-  // Everyone or this semester's members; a division lit up on the map (Step 112: the
-  // strong-ties switch and the sortable measures are gone, one position remains).
-  assert.match(page, /\{ value: 'all', label: 'Everyone' \},\s+\{ value: 'now', label: 'In the Society now' \},/);
-  assert.match(page, /\.filter\(\(p\) => who === 'all' \|\| p\.is_current\)/);
-  assert.doesNotMatch(page, /strongOnly|aria-sort/);
-  assert.match(page, /colourOf=\{\(p\) => divisionColour\(p\.division\)\} focus=\{focus\}/);
-  assert.match(page, /onShowOnMap=\{\(i\) => \{ setOpen\(null\); setSelected\(i\); setFocus\(null\); setView\('map'\); setReveal\(\(n\) => n \+ 1\); \}\}/);
+  // In the Society now or a former member, filtered from the header row; a division lit up
+  // on the map (Step 112: one position remains; Step 127: the columns sort from the header).
+  assert.match(page, /\{ value: 'now', label: 'In the Society now' \},\s+\{ value: 'past', label: 'Former members' \},/);
+  assert.match(page, /\.filter\(\(p\) => !presence\.length \|\| presence\.includes\(p\.is_current \? 'now' : 'past'\)\)/);
+  assert.doesNotMatch(page, /strongOnly/);
+  assert.match(page, /aria-sort=\{sortState\(sort, 'position'\)\}/);
+  assert.match(page, /colourOf: \(p: NetworkPerson\) => divisionColour\(p\.division\), focus,/);
+  assert.match(page, /onShowOnMap=\{\(i\) => \{ setOpen\(null\); setSelected\(i\); setFocus\(null\); setView\('people'\); setReveal\(\(n\) => n \+ 1\); \}\}/);
 });
 
 test('the weights shown on the page are the weights the engine applies', async () => {
@@ -271,18 +276,19 @@ test('the weights shown on the page are the weights the engine applies', async (
     'A report written together': TIE_WEIGHTS.report,
     'Two heads on the same Board, same semester': TIE_WEIGHTS.board,
     'Media & Operations with the President or the Vice-President, in a semester it has no head': TIE_WEIGHTS.direct,
+    'A successful referral: the member who referred and the person referred, who joined': TIE_WEIGHTS.referral,
     'The same division, same semester': TIE_WEIGHTS.division,
     'Interviewer and new joiner: the head of the division a member joined, in the semester they got in': TIE_WEIGHTS.interview,
     'The President with every member of their semester': TIE_WEIGHTS.president,
     'The Vice-President with every member of their semester': TIE_WEIGHTS.vice,
   });
   const panel = read('src/components/admin/people/network/PersonPanel.tsx');
-  assert.match(panel, /a report or two heads on the same Board 1, the President and the Vice-President 1\.5, a head with either of them 1\.25, a semester in the same division 0\.5, a head and a new joiner of their division 0\.5\./);
+  assert.match(panel, /a report or two heads on the same Board 1, the President and the Vice-President 1\.5, a head with either of them 1\.25, a successful referral 0\.75, a semester in the same division 0\.5, a head and a new joiner of their division 0\.5\./);
   assert.match(read('src/components/admin/people/PeopleNetwork.tsx'), /\{TIE_TABLE\.map\(\(t\) =>/);
 });
 
 test('help, manual, How To Use, tour and the Privacy Policy describe it', () => {
-  assert.match(read('src/lib/workspace-guide.ts'), /key: 'people-network', section: 'People', label: 'Network',/);
+  assert.match(read('src/lib/workspace-guide.ts'), /key: 'people-network', section: 'People', label: 'Network Analysis',/);
   assert.match(read('src/lib/workspace-guide-keys.ts'), /'people-network'/);
   const manual = read('src/lib/workspace-manual.ts');
   assert.match(manual, /'people-network': \{\s+detail: \[/);
@@ -290,7 +296,7 @@ test('help, manual, How To Use, tour and the Privacy Policy describe it', () => 
   assert.match(read('src/components/admin/HowToUse.tsx'), /'People, Network is simpler:/);
   assert.match(read('src/lib/workspace-tours.ts'), /onPage\('people', 'people-network', \{/);
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
-  assert.match(policy, /<strong>Analysis of the community\.<\/strong> To understand how the Society&apos;s community of members and alumni develops over time, the Workspace analyses the records it already keeps about participation in the Society&apos;s activities and computes statistical indicators of how people are connected, updated regularly\. The results are visible only to persons the association authorises, are never published, and no decision about anyone is taken by automated means on their basis\. The legal basis is the association&apos;s legitimate interest in understanding and strengthening its community, article 6\(1\)\(f\) GDPR\. Anyone may object at any time \(section 17\) and is then left out of the analysis\./);
+  assert.match(policy, /<strong>Analysis of the community\.<\/strong> To understand how the Society&apos;s community of members and alumni develops over time, the Workspace analyses the records it already keeps about participation in the Society&apos;s activities, including which member referred a person who then joined the Society, and computes statistical indicators of how people are connected, updated regularly\. The results are visible only to persons the association authorises, are never published, and no decision about anyone is taken by automated means on their basis\. The legal basis is the association&apos;s legitimate interest in understanding and strengthening its community, article 6\(1\)\(f\) GDPR\. Anyone may object at any time \(section 17\) and is then left out of the analysis\./);
   // Updated since (Step 117: the retention of the partner codes revealed).
   assert.match(policy, /lastUpdated="[A-Z][a-z]+ \d{1,2}(st|nd|rd|th), 20\d\d"/);
 });

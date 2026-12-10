@@ -59,7 +59,8 @@ function headline(f: MyFee): string {
 function sentence(f: MyFee): string {
   const s = feeState(f);
   const amount = feeAmountLabel(f.amount);
-  if (s === 'paid') return f.paidAt ? `Your payment${amount ? ` of ${amount}` : ''} was recorded on ${longDate(f.paidAt)}. Thank you for supporting the Society.` : `Your payment${amount ? ` of ${amount}` : ''} is recorded. Thank you for supporting the Society.`;
+  // Step 127: a paid fee says that it went through and was recorded, not how much it was.
+  if (s === 'paid') return f.paidAt ? `Your payment went through and was recorded on ${longDate(f.paidAt)}. Thank you for supporting the Society.` : 'Your payment went through and is recorded. Thank you for supporting the Society.';
   if (s === 'exempt') return 'You are exempt from the fee for this collection. Nothing is owed.';
   if (s === 'unpaid') return 'This collection is closed and no payment was recorded for you. If you did pay, please contact the Head of Operations or the Vice President.';
   const next = nextDeadline(f);

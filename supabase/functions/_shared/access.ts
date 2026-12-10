@@ -272,11 +272,31 @@ let changesReadAt = 0;
 let changesReading: Promise<void> | null = null;
 const CHANGES_TTL_MS = 20_000;
 
+/**
+ * The pages Settings > Role Permissions can change (the keys of PAGE_RULES
+ * in src/lib/access/role-access.ts, kept equal by scripts/step127.test.mjs).
+ * Step 127: a change counts only on one of them, so a change saved on a
+ * page that has since been locked (Invites) stays in the history but is no
+ * longer applied, as in the workspace and in the database (ws_page_rule).
+ */
+export const EDITABLE_PAGES: readonly string[] = [
+  'applications-calls', 'applications-form', 'applications-interview-calendar', 'applications-screening',
+  'applications-website', 'calendar', 'career-brainteasers', 'career-cl', 'career-cv', 'career-gmat',
+  'career-gpa', 'career-ib', 'career-linkedin', 'career-smart', 'events-alumni-calls', 'events-archive',
+  'events-attendance', 'events-create', 'events-forms', 'events-mine', 'events-on-display', 'ops-auto-emails',
+  'ops-docs', 'ops-external', 'ops-fee', 'ops-forms', 'ops-newsletter', 'ops-treasury', 'people-alumni',
+  'people-members', 'people-network', 'people-rosters', 'reports-archive', 'reports-divisions', 'reports-funds',
+  'reports-templates', 'reports-upload', 'settings-certificates', 'settings-roles', 'smm-ads', 'smm-brand',
+  'smm-editorial', 'smm-graphics', 'smm-ig', 'smm-li', 'smm-other', 'website-faqs', 'website-history',
+  'website-pages', 'website-partnerships', 'website-readings', 'website-testimonials',
+];
+
 /** Put the changes in place (from rows of public.role_access_changes). */
 export function setAccessChanges(rows: { role: string; resource: string; level: string }[] | null | undefined): void {
   const next: Record<string, Record<string, Level>> = {};
   for (const r of rows ?? []) {
     if (!r || !['none', 'view', 'manage'].includes(r.level)) continue;
+    if (!EDITABLE_PAGES.includes(r.resource)) continue;
     const role = normalizeRole(r.role);
     (next[role] ??= {})[r.resource] = r.level as Level;
   }

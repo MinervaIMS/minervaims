@@ -8,6 +8,7 @@ import { notifyStaff, type StaffRecipient } from '../_shared/staff-notify.ts';
 import { intakeLabel, intakeOf } from '../_shared/recruiting.ts';
 import { readJsonObject, UNREADABLE_BODY, isIsoDate, isClockTime, type LooseBody } from '../_shared/request-body.ts';
 import { lockRefusal, readApplicationLock } from '../_shared/application-lock.ts';
+import { pageChange } from '../_shared/recruiting-access.ts';
 
 // =====================================================================
 // recruiting-calls: the phone call (Step 97).
@@ -119,7 +120,16 @@ Deno.serve(audited('recruiting-calls', async (req, audit) => {
     const { data: roleRows } = await supabase.from('user_roles').select('role, division').eq('user_id', user.id);
     const roles = (roleRows || []).map((r: any) => r.role as string);
     audit.actor(user, roles);
-    const isCaller = user.email === ADMIN_EMAIL || roles.some((r: string) => CALLER_ROLES.includes(r));
+    // Step 127: the President's changes to Phone Interviews (Settings > Role
+    // Permissions). An unchanged role is answered from CALLER_ROLES as
+    // before; a role set to Full runs the calls, one set to View reads them
+    // (the overview) and changes nothing, a hidden one has none of it.
+    const CALLS = 'applications-calls';
+    const isCaller = user.email === ADMIN_EMAIL || roles.some((r: string) => {
+      const c = pageChange(r, CALLS);
+      return c ? c === 'manage' : CALLER_ROLES.includes(r);
+    });
+    const readsCalls = isCaller || roles.some((r: string) => pageChange(r, CALLS) === 'view');
 
     const parsed = await readJsonObject(req);
     if (!parsed) return json({ error: UNREADABLE_BODY }, 400);
@@ -160,7 +170,10 @@ Deno.serve(audited('recruiting-calls', async (req, audit) => {
     // =================================================================
     // STAFF ACTIONS
     // =================================================================
-    if (['overview', 'create-slots', 'update-slot', 'delete-slot', 'invite', 'record-outcome'].includes(action)) {
+    if (action === 'overview' && !readsCalls) {
+      return json({ error: 'The phone call is run by the President and the Vice President.' }, 403);
+    }
+    if (['create-slots', 'update-slot', 'delete-slot', 'invite', 'record-outcome'].includes(action)) {
       if (!isCaller) return json({ error: 'The phone call is run by the President and the Vice President.' }, 403);
     }
 

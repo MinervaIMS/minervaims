@@ -8,8 +8,15 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { callFunction, friendlyError, invokeFunction } from '@/lib/errors';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLatestSession } from '@/hooks/use-latest-session';
 import { useAccess } from '@/hooks/useAccess';
-import { Loader2, Clock, ChevronDown, ChevronRight, Trash2, Search, ShieldCheck, Pencil, Save } from 'lucide-react';
+import { Loader2, Clock, ChevronDown, ChevronRight, Trash2, Search, ShieldCheck, Pencil, Save, User as UserIcon } from 'lucide-react';
+import MembersManagement from '@/components/admin/MembersManagement';
+import { MemberEmailsDialog, type MemberEmailsTarget } from '@/components/admin/people/MemberEmailsDialog';
+import { memberEmailRegister, type MemberEmail } from '@/lib/ops-api';
+import { MEMBERSHIP_STATUS_LABELS } from '@/lib/members-api';
+import { currentSemester } from '@/lib/semester';
+import linkedinIcon from '@/assets/linkedin-icon.png';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { HelpDot } from '@/components/admin/help/HelpSystem';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
@@ -40,7 +47,12 @@ interface UserRow {
   role: AppRole;              // normalised (canonical) role
   division: OrgDivision | null;
   role_id: string;
+  /** Step 127: the account's member record, when it has one (by account, then by address). */
+  member: { id: string; photo_url: string | null; phone: string | null; membership_status: string | null; linkedin_url: string | null } | null;
 }
+
+/** A member record as admin-users lists it beside the accounts (Step 127). */
+interface MemberLink { id: string; user_id: string | null; email: string | null; photo_url: string | null; phone: string | null; membership_status: string | null; linkedin_url: string | null }
 
 // Roles that can be granted from this page. Assigning here writes the
 // person's MEMBER PROFILE (People > Members): one email, one user, one role.
@@ -82,8 +94,20 @@ const UserManagement = () => {
   const [deletingAll, setDeletingAll] = useState(false);
   const { toast } = useToast();
   const { user: currentUser, session } = useAuth();
-  const { canManage } = useAccess();
+  // Step 127: the email counts load once per signed-in user (Step 126 rule).
+  const { sessionRef, userId } = useLatestSession();
+  const { canManage, canView } = useAccess();
   const canEdit = canManage('settings-users');
+
+  // =================================================================
+  // STEP 127: THE AUTOMATIC EMAILS EACH PERSON RECEIVED this semester,
+  // moved here from People > Members (Step 110, Step 115): for the roles
+  // that read the Sent Emails register, by member record, every address
+  // they are known by, with no row limit (`member_emails`).
+  // =================================================================
+  const seesEmails = canView('ops-auto-emails');
+  const [emailsOf, setEmailsOf] = useState<Record<string, { received: number; items: MemberEmail[] }> | null>(null);
+  const [emailListOf, setEmailListOf] = useState<MemberEmailsTarget | null>(null);
 
   // =================================================================
   // THE REGISTER IS READ THROUGH THE FUNCTION, NOT OFF THE TABLES.
@@ -108,9 +132,17 @@ const UserManagement = () => {
         profiles: { id: string; email: string; full_name: string | null; created_at: string }[];
         roles: { id: string; user_id: string; role: string; division: string | null }[];
         applicantIds: string[];
+        members?: MemberLink[];
       }>('admin-users', { body: { action: 'list' }, session });
       const profiles = data.profiles;
       const roles = data.roles;
+      // Each account's member record: by the account first, then by its address.
+      const byUser = new Map<string, MemberLink>();
+      const byEmail = new Map<string, MemberLink>();
+      for (const m of data.members ?? []) {
+        if (m.user_id) byUser.set(m.user_id, m);
+        if (m.email) byEmail.set(m.email.trim().toLowerCase(), m);
+      }
       // Applicants live in Recruiting → Candidates, not here.
       const applicantIds = new Set(data.applicantIds || []);
 
@@ -125,6 +157,10 @@ const UserManagement = () => {
           role: normalizeRole(rawRole),
           division: assignmentDivision({ role: rawRole, division: rawDiv }),
           role_id: ur?.id || '',
+          member: (() => {
+            const m = byUser.get(profile.id) ?? byEmail.get((profile.email || '').trim().toLowerCase());
+            return m ? { id: m.id, photo_url: m.photo_url, phone: m.phone, membership_status: m.membership_status, linkedin_url: m.linkedin_url } : null;
+          })(),
         };
       }).filter((u) => {
         const roleStr = String(u.role);
@@ -259,6 +295,22 @@ const UserManagement = () => {
     }
   };
   const approvedUsers = useMemo(() => users.filter((u) => !PENDING_ROLES.includes(u.role)), [users]);
+  const memberIds = useMemo(() => approvedUsers.map((u) => u.member?.id).filter((id): id is string => !!id), [approvedUsers]);
+  useEffect(() => {
+    if (!seesEmails || !memberIds.length) return;
+    let live = true;
+    memberEmailRegister(sessionRef.current, memberIds, new Date(`${currentSemester().start}T00:00:00`).toISOString())
+      .then((r) => { if (live) setEmailsOf(r); })
+      .catch(() => { if (live) setEmailsOf(null); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seesEmails, memberIds.join(','), userId]);
+  const emailsFor = (u: UserRow) => (u.member ? emailsOf?.[u.member.id] ?? { received: 0, items: [] } : null);
+  const openEmails = (u: UserRow) => {
+    const e = emailsFor(u);
+    if (!u.member || !e) return;
+    setEmailListOf({ memberId: u.member.id, name: u.full_name || u.email, semester: currentSemester().label, registerEmail: u.email, items: e.items });
+  };
 
   const roleOptions = useMemo(() => {
     const present = [...new Set(approvedUsers.map((u) => u.role))];
@@ -426,12 +478,26 @@ const UserManagement = () => {
             {filteredApproved.map((u) => (
               <RecordCard
                 key={u.id}
-                title={<>{u.full_name || '-'} {u.id === currentUser?.id && <span className="text-xs text-muted-foreground">(you)</span>}</>}
+                title={(
+                  <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden bg-muted" aria-hidden="true">
+                      {u.member?.photo_url ? <img src={u.member.photo_url} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                    </span>
+                    <span>{u.full_name || '-'} {u.id === currentUser?.id && <span className="text-xs text-muted-foreground">(you)</span>}</span>
+                  </span>
+                )}
                 meta={u.email}
                 lines={(
                   <div>
                     {roleLabel(u.role, u.division)}
                     {u.division && <span className="text-muted-foreground"> · {divisionLabels[u.division] ?? u.division}</span>}
+                    {u.member?.phone && <div className="text-xs text-muted-foreground">{u.member.phone}</div>}
+                    {u.member?.membership_status && <div className="text-xs text-muted-foreground">{MEMBERSHIP_STATUS_LABELS[u.member.membership_status as keyof typeof MEMBERSHIP_STATUS_LABELS] ?? u.member.membership_status}</div>}
+                    {seesEmails && emailsOf && emailsFor(u) && (
+                      <button type="button" data-ro className="min-h-11 text-xs underline decoration-dotted underline-offset-4" onClick={() => openEmails(u)}>
+                        {emailsFor(u)!.received} automatic emails received this semester
+                      </button>
+                    )}
                   </div>
                 )}
                 actions={canEdit ? <div className="w-full">{rowActions(u)}</div> : undefined}
@@ -442,10 +508,15 @@ const UserManagement = () => {
             <table className="w-full text-left font-body text-sm">
               <thead className={REGISTER_HEAD}>
                 <tr>
+                  <th className="px-3 py-2 font-normal"><span className="sr-only">Photo</span></th>
                   <th className="px-3 py-2 font-normal">Name</th>
                   <th className="px-3 py-2 font-normal">Email</th>
+                  <th className="px-3 py-2 font-normal">Phone</th>
                   <th className="px-3 py-2 font-normal"><ColumnFilter label="Role" options={roleOptions} selected={roleFilter} onChange={setRoleFilter} /></th>
                   <th className="px-3 py-2 font-normal"><ColumnFilter label="Division" options={divisionOptions} selected={divFilter} onChange={setDivFilter} /></th>
+                  <th className="px-3 py-2 font-normal text-center">In</th>
+                  <th className="px-3 py-2 font-normal">Membership</th>
+                  {seesEmails && <th className="px-3 py-2 font-normal whitespace-nowrap" title={`Automatic emails received since ${currentSemester().label} began`}>Emails</th>}
                   <th className="px-3 py-2 font-normal text-right">{canEdit ? 'Actions' : ' '}</th>
                 </tr>
               </thead>
@@ -454,12 +525,43 @@ const UserManagement = () => {
                   const isSelf = u.id === currentUser?.id;
                   return (
                     <tr key={u.id} className="border-t border-separator align-middle">
+                      <td className="px-3 py-2">
+                        <div className="flex h-9 w-9 items-center justify-center overflow-hidden bg-muted">
+                          {u.member?.photo_url ? <img src={u.member.photo_url} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-4 w-4 text-muted-foreground" />}
+                        </div>
+                      </td>
                       <td className="px-3 py-2 text-foreground whitespace-nowrap">
                         {u.full_name || '-'} {isSelf && <span className="text-xs text-muted-foreground">(you)</span>}
                       </td>
-                      <td className="px-3 py-2 text-muted-foreground">{u.email}</td>
-                      <td className="px-3 py-2 whitespace-nowrap text-foreground">{roleLabel(u.role, u.division)}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{u.division ? (divisionLabels[u.division] ?? u.division) : '-'}</td>
+                      {/* Step 127: ten columns fit a computer's pane: a long address is
+                          shortened (the whole of it on hover), a role and a division may
+                          take two lines. */}
+                      <td className="max-w-[13rem] truncate px-3 py-2 text-muted-foreground" title={u.email}>{u.email}</td>
+                      <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{u.member?.phone || '-'}</td>
+                      <td className="min-w-[8.5rem] px-3 py-2 text-foreground">{roleLabel(u.role, u.division)}</td>
+                      <td className="min-w-[7rem] px-3 py-2">{u.division ? (divisionLabels[u.division] ?? u.division) : '-'}</td>
+                      <td className="px-3 py-2 text-center">
+                        {u.member?.linkedin_url ? (
+                          <a href={u.member.linkedin_url} target="_blank" rel="noopener noreferrer" title="Open LinkedIn profile" className="inline-flex">
+                            <img src={linkedinIcon} alt="LinkedIn" width={18} height={18} className="h-[1.15rem] w-[1.15rem] shrink-0 object-contain opacity-80" />
+                          </a>
+                        ) : <span className="text-muted-foreground">-</span>}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">{u.member?.membership_status ? (MEMBERSHIP_STATUS_LABELS[u.member.membership_status as keyof typeof MEMBERSHIP_STATUS_LABELS] ?? u.member.membership_status) : '-'}</td>
+                      {seesEmails && (
+                        <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">
+                          {emailsOf && emailsFor(u) ? (
+                            <button
+                              type="button" data-ro
+                              onClick={() => openEmails(u)}
+                              className="rounded-sm underline decoration-dotted underline-offset-4 hover:text-accent hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-label={`Automatic emails received by ${u.full_name || u.email} this semester: ${emailsFor(u)!.received}. Show which.`}
+                            >
+                              <span className="text-foreground">{emailsFor(u)!.received}</span>
+                            </button>
+                          ) : '-'}
+                        </td>
+                      )}
                       <td className="px-3 py-2 text-right">{rowActions(u)}</td>
                     </tr>
                   );
@@ -470,6 +572,17 @@ const UserManagement = () => {
           </>
         )}
       </div>
+
+      {/* STEP 127: THE ADVISORS AND ALUMNI ON THE REGISTER, no longer in
+          People > Members: the same page and edit window, with Add
+          advisor, for the readers of People > Members. */}
+      {canView('people-members') && (
+        <section className="border-t border-separator pt-6" data-users-advisors>
+          <MembersManagement scope="advisors" />
+        </section>
+      )}
+
+      <MemberEmailsDialog target={emailListOf} onClose={() => setEmailListOf(null)} />
 
       {/* Change-role dialog (also used to assign a pending account). */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

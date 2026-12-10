@@ -36,6 +36,15 @@ const AT_A_GLANCE = [
 // Newest first. Kept to what a person would actually notice: a change
 // nobody can see from a page does not belong in a manual about pages.
 const RECENT_IMPROVEMENTS = [
+  'People, Members is the member directory (Step 127): every member now sees every current member, in every division, with the details members share with one another (name, photograph, division, role, telephone, email address, LinkedIn and the semester they joined). The rest of each record is for the Board of Directors and Operations. Advisors and alumni moved to Settings, Users.',
+  'Settings, Users shows more (Step 127): each row has the photograph, the email address, the telephone, the role, the division, LinkedIn and the membership status; the Emails column moved here from People, Members; and the advisors and alumni of the register are listed under the users, with Add advisor.',
+  'Network Analysis (Step 127): People, Network is now Network Analysis, in two tabs, Well connected and Over time, with How it works as a button always beside them. Well connected opens on the map, which can fill the screen, then the list, which every heading orders and the funnels narrow. A successful referral now ties the member who referred and the person who joined (0.75).',
+  'Role Permissions opens wider (Step 127): Candidates Screening, Technical Interviews and Phone Interviews can now be changed for a role (to let analysts help in a round, say), and People, Members can be given any level. Invites and Declarations are locked, with Users, the Activity Log, Offers and Past Rounds.',
+  'Membership feels more like yours (Step 127): the welcome card is drawn on the night sky over Milan, with a line written from your own path and three of your figures taking turns (your days with Minerva, the people you worked with and more). The benefits are compact with their logos large, the fee says your payment went through without the amount, the story card is rounded with the Instagram mark, and Career inside Minerva is closer together, with more personal lines.',
+  'Candidates Screening (Step 127): tick the candidates whose CVs or answers you want, and Download takes only them; the header box ticks every row showing.',
+  'Past Rounds (Step 127): the window has no Delete. An application of a past round is erased only when its person asks, with Erase on request and the day the request arrived, from the person file, or from the window for an applicant who never joined.',
+  'My Events and the person record (Step 127): My Events has a button under the table for earlier semesters and no totals above it; a person\'s record opens with their name, the LinkedIn icon, the role and the code, then four figures in one strip, and the old Profile section is gone.',
+  'On the website (Step 127): Division Fit asks What division in Minerva suits you best?, has a Back button and no ticks or arrows, and names its result Investment Research at Minerva and so on; the lion asks Which division in Minerva is yours?; a report page shows Cite this report under the report and its buttons; and the history timeline moves sideways on a phone again.',
   'Past Rounds, part 5 (Step 126b): an application of the past rounds now keeps the email a referral was sent as, and its window shows every document it keeps, the CVs in the middle and the written answers, cover letters and emails on the right, one press apart. The newest part of the package completes, from the referral emails, the details the round sheets left out (the address, the Bocconi ID, the year and programme, the referee\'s full name, the day it was sent) and takes off a document attached to the wrong application, each change listed in the window with its evidence; an earlier part imported again only adds what is missing.',
   'The person file (Step 126): a person\'s record, opened from People, Members, Alumni or the Time Machine, or from an application in Recruiting, Past Rounds (Open the person file, or the code), now reads as their path: Joining Minerva, Career in Minerva, Reports and After Minerva with the company they are at now. For the President, the Vice President and the association account, Joining Minerva says who referred them, how many times they applied and each application, in the past rounds and on the website, with its outcome and its documents.',
   'Re-app. and Referral (Step 126): in Candidates Screening and Past Rounds one mark, a clock with an arrow, in the Re-app. column beside Priority, now shows a person who applied in another round, earlier or later, in place of Applied before and Applied again; the (?) beside it explains it. Past Rounds has a Referral column too. The tables no longer show the email address and the code under the name: both are in the window, under Show more details.',
@@ -409,7 +418,7 @@ export default function HowToUse() {
     const readOnly = manual.flatMap((s) => s.entries.filter((e) => !e.canManage).map((e) => e.label));
     if (managed.length) push(`**Full interact** (you can create, edit, delete and publish): ${managed.join(', ')}.`, '');
     if (readOnly.length) push(`**Interact only** (you can read and use light actions, but not change anything): ${readOnly.join(', ')}.`, '');
-    if (roleFacts.scoped) push('**Division scoping.** On the report pages and in the members register you see your own division. Reports, templates and archives are limited the same way.', '');
+    if (roleFacts.scoped) push('**Division scoping.** On the report pages you see your own division; reports, templates and archives are limited the same way. In People, Members you see every member, with the details members share (Step 127).', '');
     if (roleFacts.crossDivision) push('**Cross-division view.** On the report pages you can look beyond your own division.', '');
     if (roleFacts.specials.length) {
       push('**Rules that apply specifically to your role:**', '');
@@ -645,7 +654,7 @@ export default function HowToUse() {
               {' '}Of those, {manual.flatMap((sec) => sec.entries).filter((e) => e.canManage).length} are yours to change and the rest are yours to read.
             </p>
             {roleFacts.scoped && (
-              <p>On the report pages and in the members register you see your own division.</p>
+              <p>On the report pages you see your own division. In People, Members you see every member, with the details members share (Step 127).</p>
             )}
             {roleFacts.crossDivision && (
               <p>On the report pages you can look beyond your own division.</p>

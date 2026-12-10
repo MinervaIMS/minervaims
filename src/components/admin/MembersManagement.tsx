@@ -18,15 +18,13 @@ import {
   type AppRole, type OrgDivision,
 } from '@/lib/roles';
 import { divisionHasTeams, teamsFor, teamFieldLabel } from '@/lib/division-teams';
-import { MEMBERS_DIVISION_VIEW_ROLES } from '@/lib/access/matrix';
+import { readsMembersInFull } from '@/lib/access/matrix';
 import { downloadCSV } from '@/lib/download-utils';
 import { commitmentOverview, type CommitmentCampaign, type CommitmentRequestRow } from '@/lib/declarations-api';
 import { CommitmentBoard, CommitmentPill, COMMITMENT_LABELS, type CommitmentKey } from '@/components/admin/CommitmentBoard';
 import { memberEventAttendance, type HeldEvent } from '@/lib/events-api';
 import { attendanceCells, attendanceHeaders, type RegisterAttendance } from '@/lib/members-register-attendance';
 import { MemberEventsDialog, type MemberEventsTarget } from '@/components/admin/events/MemberEventsDialog';
-import { MemberEmailsDialog, type MemberEmailsTarget } from '@/components/admin/people/MemberEmailsDialog';
-import { memberEmailRegister, type MemberEmail } from '@/lib/ops-api';
 import { currentSemester } from '@/lib/semester';
 import { MEMBER_ORDERS, keepMemberOrder, orderMembers, readMemberOrder, type MemberOrder } from '@/lib/members-order';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
@@ -50,7 +48,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
-  listMembers, saveMember, deleteMember, moveMemberToAlumni, uploadMemberPhoto,
+  listMembers, memberDirectory, saveMember, deleteMember, moveMemberToAlumni, uploadMemberPhoto,
   MEMBERSHIP_STATUS_LABELS,
   type MemberRow, type MemberInput,
 } from '@/lib/members-api';
@@ -78,8 +76,17 @@ const EMPTY: MemberInput = {
   fee_status: 'unpaid', is_public: true,
 };
 
-export default function MembersManagement() {
-  const { session } = useAuth();
+/** The roles kept out of People > Members since Step 127: they are on Settings > Users. */
+const ADVISOR_ROLES: AppRole[] = ['advisor', 'alumni'];
+
+/**
+ * People > Members, and since Step 127 also the advisors' and alumni's
+ * register on Settings > Users (`scope="advisors"`): the same page, the
+ * same edit window, each showing its own people.
+ */
+export default function MembersManagement({ scope = 'members' }: { scope?: 'members' | 'advisors' } = {}) {
+  const { session, roles: heldRoles, accessChanges } = useAuth();
+  const advisorsScope = scope === 'advisors';
   const access = useAccess();
   const { toast } = useToast();
   const canEdit = access.canEdit('people-members');
@@ -142,40 +149,24 @@ export default function MembersManagement() {
   const canAssignRoles = access.isFullAccess;
   // Removing a member's photo is reserved for the executive level.
   const canRemovePhoto = ['admin', 'president', 'vice_president'].includes(normalizeRole(access.primaryRole ?? 'member'));
-  // Portfolio managers, team leaders, senior analysts and analysts consult
-  // the register in a limited form: only their own division's people, names
-  // and LinkedIn (no phone or email columns). The database enforces the same
-  // row limit via RLS, so this is presentation on top of a hard rule.
-  const limitedToOwnDivision =
-    !!access.primaryRole &&
-    MEMBERS_DIVISION_VIEW_ROLES.includes(normalizeRole(access.primaryRole)) &&
-    !!access.allowedDivisions?.length;
-  const limitedDivisions = limitedToOwnDivision ? access.allowedDivisions! : null;
+  // =====================================================================
+  // STEP 127: THE DIRECTORY. Every member reads every member of every
+  // division, with the fields public inside the Society: name, photograph,
+  // division, role, telephone, email, LinkedIn and the semester they
+  // joined (`member_directory()`). The whole record, with participation,
+  // membership status and visibility on the website, is read only by the
+  // Board of Directors and Operations (`readsMembersInFull`, the
+  // database's members_full_read). Privacy Policy, section 8.
+  // =====================================================================
+  const fullRead = access.isFullAccess || readsMembersInFull((heldRoles ?? []).map((r) => r.role), accessChanges);
+  const directoryOnly = !fullRead;
+  const [sinceOf, setSinceOf] = useState<Record<string, string | null>>({});
 
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // STEP 110: THE AUTOMATIC EMAILS EACH MEMBER HAS RECEIVED this semester,
-  // beside Events, for the roles that read the Sent Emails register (and
-  // that see the members' addresses). The number opens the list.
-  // Step 115: asked by member, so every address a member is known by
-  // counts (event registrations, the account), with no row limit.
-  const seesEmails = !limitedToOwnDivision && access.canView('ops-auto-emails');
-  const [emailsOf, setEmailsOf] = useState<Record<string, { received: number; items: MemberEmail[] }> | null>(null);
-  const [emailListOf, setEmailListOf] = useState<MemberEmailsTarget | null>(null);
-  useEffect(() => {
-    if (!seesEmails || !members.length) return;
-    let live = true;
-    memberEmailRegister(session, members.map((m) => m.id), new Date(`${currentSemester().start}T00:00:00`).toISOString())
-      .then((r) => { if (live) setEmailsOf(r); })
-      .catch(() => { if (live) setEmailsOf(null); });
-    return () => { live = false; };
-  }, [seesEmails, members, session]);
-  const emailsFor = (m: MemberRow) => emailsOf?.[m.id] ?? { received: 0, items: [] };
-  const openEmails = (m: MemberRow) => setEmailListOf({
-    memberId: m.id, name: `${m.first_name} ${m.surname}`.trim(), semester: currentSemester().label,
-    registerEmail: m.email, items: emailsFor(m).items,
-  });
+  // STEP 110's count of the automatic emails each member received moved to
+  // Settings > Users in Step 127, where the accounts are.
   const [search, setSearch] = useState('');
   const [divFilter, setDivFilter] = useState<string[]>([]);
   const [roleFilter, setRoleFilter] = useState<string[]>([]);
@@ -205,13 +196,25 @@ export default function MembersManagement() {
   // semesters and their frozen registers are in People > Time Machine.
   const [overview, setOverview] = useState<PeopleOverview | null>(null);
   const [personOf, setPersonOf] = useState<PersonRecordTarget | null>(null);
-  const seesRecords = overview?.visible === true;
+  const seesRecords = overview?.visible === true && !directoryOnly;
   const overviewOf = (id: string) => (overview?.visible ? overview.members[id] : undefined);
 
   const load = async () => {
     setLoading(true);
     try {
-      setMembers(await listMembers());
+      if (directoryOnly) {
+        // The directory's fields only; the rest of a row stays empty.
+        const dir = await memberDirectory();
+        setSinceOf(Object.fromEntries(dir.map((d) => [d.id, d.since])));
+        setMembers(dir.map((d) => ({
+          id: d.id, user_id: null, first_name: d.first_name, surname: d.surname,
+          phone: d.phone ?? '', email: d.email ?? '', photo_url: d.photo_url ?? '', linkedin_url: d.linkedin_url ?? '',
+          division: d.division, role: d.role, team: null, membership_status: 'active', account_status: 'approved',
+          fee_status: 'unpaid', is_public: false, display_order: 0,
+        }) as unknown as MemberRow));
+      } else {
+        setMembers(await listMembers());
+      }
     } catch (e) {
       toast({ title: 'Failed to load members', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally {
@@ -230,12 +233,13 @@ export default function MembersManagement() {
   const isAdvisor = (m: MemberRow) => normalizeRole(m.role) === 'advisor';
 
   // The base set (before column filters), used to build filter options.
-  // Advisors are part of the roster and appear here alongside members.
+  // Step 127: advisors and alumni are listed on Settings > Users (this
+  // page with scope "advisors"), the members here.
   const base = useMemo(
     () => members
       .filter((m) => normalizeRole(m.role) !== 'admin')
-      .filter((m) => !limitedDivisions || limitedDivisions.includes(m.division)),
-    [members, limitedDivisions],
+      .filter((m) => ADVISOR_ROLES.includes(normalizeRole(m.role)) === advisorsScope),
+    [members, advisorsScope],
   );
 
   const divisionOptions = useMemo(() => {
@@ -259,8 +263,10 @@ export default function MembersManagement() {
   const filterGroups: FilterGroup[] = [
     { key: 'division', label: 'Division', options: divisionOptions, selected: divFilter, onChange: setDivFilter },
     { key: 'role', label: 'Role', options: roleOptions, selected: roleFilter, onChange: setRoleFilter },
-    { key: 'membership', label: 'Membership', options: membershipOptions, selected: membershipFilter, onChange: setMembershipFilter },
-    { key: 'public', label: 'Public', options: VISIBILITY_OPTIONS, selected: visibilityFilter, onChange: setVisibilityFilter },
+    ...(directoryOnly ? [] : [
+      { key: 'membership', label: 'Membership', options: membershipOptions, selected: membershipFilter, onChange: setMembershipFilter },
+      { key: 'public', label: 'Public', options: VISIBILITY_OPTIONS, selected: visibilityFilter, onChange: setVisibilityFilter },
+    ]),
     ...(seesCommitment && commitment?.campaign ? [{ key: 'commitment', label: 'Commitment', options: (Object.keys(COMMITMENT_LABELS) as CommitmentKey[]).map((k) => ({ value: k, label: COMMITMENT_LABELS[k] })), selected: commitmentFilter, onChange: setCommitmentFilter }] : []),
   ];
   const clearAllFilters = () => {
@@ -507,16 +513,20 @@ export default function MembersManagement() {
     <RegisterPage>
       <Pinned>
       <WorkspacePageHeader
-        title="Members"
-        description="The association register: everybody, and the role they hold."
+        title={advisorsScope ? 'Advisors and alumni' : 'Members'}
+        description={advisorsScope
+          ? 'The advisors and alumni on the register: their details, their photo and whether the website shows them.'
+          : directoryOnly
+            ? 'Every member of the Society, with the details members share with one another.'
+            : 'The association register: every member, and the role they hold.'}
         actions={
           <>
-            {!limitedToOwnDivision && (
+            {!directoryOnly && (
               <Button variant="outline" className="font-body h-11 lg:h-10" disabled={rows.length === 0} onClick={exportCsv}>
                 <Download className="h-4 w-4 mr-2" />Download CSV
               </Button>
             )}
-            {canEdit && canAssignRoles && (
+            {canEdit && canAssignRoles && advisorsScope && (
               <Button variant="solid" className="font-body h-11 lg:h-10" onClick={openCreate}>
                 <Plus className="h-4 w-4 mr-2" />Add advisor
               </Button>
@@ -589,7 +599,7 @@ export default function MembersManagement() {
                     <ExpelledTag semester={ov?.expelled} className="ml-1" />
                   </span>
                 )}
-                meta={!limitedToOwnDivision ? m.email || undefined : undefined}
+                meta={m.email || undefined}
                 aside={seesCommitment && commitment?.campaign ? <CommitmentPill status={commitmentOf(m.id)} /> : undefined}
                 lines={(
                   <div>
@@ -602,8 +612,8 @@ export default function MembersManagement() {
                 )}
                 details={(
                   <>
-                    {!limitedToOwnDivision && <Detail label="Phone">{m.phone || '-'}</Detail>}
-                    {!limitedToOwnDivision && <Detail label="Email">{m.email || '-'}</Detail>}
+                    <Detail label="Phone">{m.phone || '-'}</Detail>
+                    <Detail label="Email">{m.email || '-'}</Detail>
                     <Detail label="LinkedIn">
                       {m.linkedin_url
                         ? <a href={m.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">Open the profile<span className="sr-only"> of {m.first_name} {m.surname} (opens in a new tab)</span></a>
@@ -634,15 +644,9 @@ export default function MembersManagement() {
                         </button>
                       </Detail>
                     )}
-                    {seesEmails && emailsOf && (
-                      <Detail label="Emails">
-                        <button type="button" data-ro className="min-h-11 underline decoration-dotted underline-offset-4" onClick={() => openEmails(m)}>
-                          {emailsFor(m).received} received this semester
-                        </button>
-                      </Detail>
-                    )}
-                    <Detail label="Membership">{MEMBERSHIP_STATUS_LABELS[m.membership_status] ?? m.membership_status}</Detail>
-                    <Detail label="Public">{m.is_public ? 'Shown on the public Members page' : 'Hidden from the public website'}</Detail>
+                    {directoryOnly && <Detail label="Since">{sinceOf[m.id] ? semesterLabel(sinceOf[m.id]!) : '-'}</Detail>}
+                    {!directoryOnly && <Detail label="Membership">{MEMBERSHIP_STATUS_LABELS[m.membership_status] ?? m.membership_status}</Detail>}
+                    {!directoryOnly && <Detail label="Public">{m.is_public ? 'Shown on the public Members page' : 'Hidden from the public website'}</Detail>}
                   </>
                 )}
                 actions={canEdit ? memberActions(m, true) : undefined}
@@ -658,9 +662,10 @@ export default function MembersManagement() {
                 <th className={`px-3 py-2 font-normal ${REGISTER_HELD_COLUMN}`}>Name</th>
                 <th className="px-3 py-2 font-normal"><ColumnFilter label="Division" options={divisionOptions} selected={divFilter} onChange={setDivFilter} /></th>
                 <th className="px-3 py-2 font-normal"><ColumnFilter label="Role" options={roleOptions} selected={roleFilter} onChange={setRoleFilter} /></th>
-                {!limitedToOwnDivision && <th className="px-3 py-2 font-normal">Phone</th>}
-                {!limitedToOwnDivision && <th className="px-3 py-2 font-normal">Email</th>}
+                <th className="px-3 py-2 font-normal">Phone</th>
+                <th className="px-3 py-2 font-normal">Email</th>
                 <th className="px-3 py-2 font-normal text-center">In</th>
+                {directoryOnly && <th className="px-3 py-2 font-normal whitespace-nowrap" title="The first semester the Society's records show this person">Since</th>}
                 {seesRecords && (
                   <th className="px-3 py-2 font-normal whitespace-nowrap" title="The first semester the Society's records show this person">
                     <span className="inline-flex items-center gap-1.5">Since <HelpDot page="people-members" topic="record" /></span>
@@ -689,11 +694,8 @@ export default function MembersManagement() {
                     </span>
                   </th>
                 )}
-                {seesEmails && (
-                  <th className="px-3 py-2 font-normal whitespace-nowrap" title={`Automatic emails received since ${currentSemester().label} began`}>Emails</th>
-                )}
-                <th className="px-3 py-2 font-normal"><ColumnFilter label="Membership" options={membershipOptions} selected={membershipFilter} onChange={setMembershipFilter} /></th>
-                <th className="px-3 py-2 font-normal"><ColumnFilter label="Public" options={VISIBILITY_OPTIONS} selected={visibilityFilter} onChange={setVisibilityFilter} /></th>
+                {!directoryOnly && <th className="px-3 py-2 font-normal"><ColumnFilter label="Membership" options={membershipOptions} selected={membershipFilter} onChange={setMembershipFilter} /></th>}
+                {!directoryOnly && <th className="px-3 py-2 font-normal"><ColumnFilter label="Public" options={VISIBILITY_OPTIONS} selected={visibilityFilter} onChange={setVisibilityFilter} /></th>}
                 {seesCommitment && commitment?.campaign && (
                   <th className="px-3 py-2 font-normal" title={`The semester commitment for ${commitment.campaign.semester_label}`}>
                     <ColumnFilter label="Commitment" options={(Object.keys(COMMITMENT_LABELS) as CommitmentKey[]).map((k) => ({ value: k, label: COMMITMENT_LABELS[k] }))} selected={commitmentFilter} onChange={setCommitmentFilter} />
@@ -722,8 +724,8 @@ export default function MembersManagement() {
                   </td>
                   <td className="px-3 py-2">{m.division !== 'none' && m.division !== 'board' ? divisionLabels[m.division] : '-'}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{composeRoleLabel(m.role, m.division)}</td>
-                  {!limitedToOwnDivision && <td className="px-3 py-2 whitespace-nowrap">{m.phone || '-'}</td>}
-                  {!limitedToOwnDivision && <td className="px-3 py-2">{m.email || '-'}</td>}
+                  <td className="px-3 py-2 whitespace-nowrap">{m.phone || '-'}</td>
+                  <td className="px-3 py-2">{m.email || '-'}</td>
                   <td className="px-3 py-2 text-center">
                     {m.linkedin_url ? (
                       <a href={m.linkedin_url} target="_blank" rel="noopener noreferrer" title="Open LinkedIn profile" className="inline-flex">
@@ -731,6 +733,9 @@ export default function MembersManagement() {
                       </a>
                     ) : <span className="text-muted-foreground">-</span>}
                   </td>
+                  {directoryOnly && (
+                    <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{sinceOf[m.id] ? semesterLabel(sinceOf[m.id]!) : '-'}</td>
+                  )}
                   {seesRecords && (
                     <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                       {overviewOf(m.id)?.since ? semesterLabel(overviewOf(m.id)!.since!) : '-'}
@@ -769,24 +774,10 @@ export default function MembersManagement() {
                       ) : '-'}
                     </td>
                   )}
-                  {seesEmails && (
-                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">
-                      {emailsOf ? (
-                        <button
-                          type="button" data-ro
-                          onClick={() => openEmails(m)}
-                          className="rounded-sm underline decoration-dotted underline-offset-4 hover:text-accent hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={`Automatic emails received by ${m.first_name} ${m.surname} this semester: ${emailsFor(m).received}. Show which.`}
-                        >
-                          <span className="text-foreground">{emailsFor(m).received}</span>
-                        </button>
-                      ) : '-'}
-                    </td>
-                  )}
-                  <td className="px-3 py-2">{MEMBERSHIP_STATUS_LABELS[m.membership_status] ?? m.membership_status}</td>
+                  {!directoryOnly && <td className="px-3 py-2">{MEMBERSHIP_STATUS_LABELS[m.membership_status] ?? m.membership_status}</td>}
                   {/* Public visibility as a column of its own, so the register
                       can be read and filtered by who the website shows. */}
-                  <td className="px-3 py-2">
+                  {!directoryOnly && <td className="px-3 py-2">
                     <span
                       className="inline-flex align-middle"
                       title={m.is_public ? 'Shown on the public Members page' : 'Hidden from the public website'}
@@ -795,7 +786,7 @@ export default function MembersManagement() {
                         ? <Eye className="h-4 w-4 text-accent" aria-label="Shown on the public Members page" />
                         : <EyeOff className="h-4 w-4 text-muted-foreground/70" aria-label="Hidden from the public website" />}
                     </span>
-                  </td>
+                  </td>}
                   {seesCommitment && commitment?.campaign && (
                     <td className="px-3 py-2 whitespace-nowrap">
                       <CommitmentPill status={commitmentOf(m.id)} />
@@ -817,7 +808,12 @@ export default function MembersManagement() {
       )}
 
       <Pinned>
-      <p className="font-body text-xs text-muted-foreground mt-3">Ordering is automatic by role seniority, then alphabetical. The eye icon next to each name shows whether that person appears on the public Members page.</p>
+      <p className="font-body text-xs text-muted-foreground mt-3">
+        {directoryOnly
+          ? 'Ordering is automatic by role seniority, then alphabetical. These details are shared among members only: please do not pass them on outside Minerva.'
+          : 'Ordering is automatic by role seniority, then alphabetical. The eye icon next to each name shows whether that person appears on the public Members page.'}
+        {!advisorsScope && fullRead && ' Advisors and alumni are listed in Settings, Users.'}
+      </p>
 
       {/* The past semesters, with the registers each fee collection froze,
           are in People > Time Machine (Step 94B). */}
@@ -833,7 +829,6 @@ export default function MembersManagement() {
 
       {/* Create / edit dialog (create is for advisors only) */}
       <MemberEventsDialog target={eventsOf} onClose={() => setEventsOf(null)} />
-      <MemberEmailsDialog target={emailListOf} onClose={() => setEmailListOf(null)} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="ws-form-touch max-w-lg max-h-[90vh] overflow-y-auto">

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Loader2, Play } from 'lucide-react';
+import { Instagram, Loader2, Play } from 'lucide-react';
 import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 import { useAuth } from '@/contexts/AuthContext';
 import type { CareerHistory, MyProjects } from '@/lib/profile-api';
@@ -89,7 +89,8 @@ export function SemesterStoryCard({ history, projects, firstName, canPreview }: 
   };
 
   return (
-    <section aria-labelledby="story-heading" className="semester-story-card relative overflow-hidden bg-black px-5 py-6 text-accent-foreground sm:px-7" data-semester-story>
+    // Step 127: rounded like the cards around it, and the Instagram mark on its share button.
+    <section aria-labelledby="story-heading" className="semester-story-card relative overflow-hidden rounded-2xl bg-black px-5 py-6 text-accent-foreground sm:px-7" data-semester-story>
       <div className="fitbg" aria-hidden="true">
         <span className="fitbg__glow fitbg__glow--a" />
         <span className="fitbg__glow fitbg__glow--b" />
@@ -105,7 +106,7 @@ export function SemesterStoryCard({ history, projects, firstName, canPreview }: 
             <Play className="h-3.5 w-3.5" aria-hidden="true" />Open the story
           </button>
           <button type="button" onClick={share} disabled={stories.busy} className="inline-flex h-11 items-center gap-2 rounded-full border border-accent-foreground/40 px-5 text-sm text-accent-foreground transition-colors hover:bg-accent-foreground/10 disabled:opacity-60 lg:h-10" data-ro data-story-save>
-            {stories.busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+            {stories.busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Instagram className="h-4 w-4" aria-hidden="true" />}
             {stories.busy ? 'Preparing your stories' : stories.label}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,7 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
 
 import { logActivity } from '@/lib/activity-log';
-import { type OrgDivision } from '@/lib/roles';
+import { normalizeRole, type AppRole, type OrgDivision } from '@/lib/roles';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { RejectRemainingDialog, useCanRejectRemaining } from '@/components/admin/recruiting/RejectRemaining';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
@@ -116,7 +117,7 @@ function BulkDownloadButton({ label, kind, busy, progress, disabled, onRun }: {
 }
 
 export default function CandidatesManagement() {
-  const { session, roles } = useAuth();
+  const { session, roles, accessChanges } = useAuth();
   // Step 110: every remaining candidate of a closed round, at once.
   const canRejectRemaining = useCanRejectRemaining();
   const [rejectRemaining, setRejectRemaining] = useState(false);
@@ -147,8 +148,9 @@ export default function CandidatesManagement() {
   // ADVANCE. See the note on `canProgress` below.
   // =================================================================
   const myDivisions = useMemo(
-    () => reviewerDivisionsOf(roles as { role: string; division?: string | null }[] | null, isFullAccess),
-    [roles, isFullAccess],
+    () => reviewerDivisionsOf(roles as { role: string; division?: string | null }[] | null, isFullAccess,
+      (role) => accessChanges?.[normalizeRole(role as AppRole)]?.['applications-screening'] ?? null),
+    [roles, isFullAccess, accessChanges],
   );
 
   const [apps, setApps] = useState<ApplicationRow[]>([]);
@@ -265,6 +267,9 @@ export default function CandidatesManagement() {
   const [priorityBusy, setPriorityBusy] = useState<string | null>(null);
   // Which bulk download is running ('cv' | 'answer' | 'both'), and how far.
   const [bulkBusy, setBulkBusy] = useState<false | 'cv' | 'answer' | 'both'>(false);
+  // Step 127: the applications ticked for the downloads; none ticked, the downloads take every one shown.
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  useEffect(() => { setPicked(new Set()); }, [semKey]);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Opening a candidate is the workspace's most repeated interaction, so it
@@ -528,11 +533,25 @@ export default function CandidatesManagement() {
     setApps((prev) => prev.map((a) => (a.id === openId ? { ...a, note_count: fresh.notes.length } : a)));
   };
 
+  // STEP 127: TICK THE CANDIDATES TO DOWNLOAD. With some ticked, the three
+  // downloads take those alone (of the ones shown); with none, every one shown.
+  const pickedRows = rows.filter((r) => picked.has(r.id));
+  const downloadRows = pickedRows.length ? pickedRows : rows;
+  const countLabel = pickedRows.length ? ` (${pickedRows.length})` : '';
+  const allPicked = rows.length > 0 && rows.every((r) => picked.has(r.id));
+  const somePicked = !allPicked && rows.some((r) => picked.has(r.id));
+  const togglePick = (id: string) => setPicked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(rows.map((r) => r.id)));
+
   const bulkDownload = async (kind: 'cv' | 'answer' | 'both') => {
     setBulkBusy(kind);
     setBulkProgress(null);
     try {
-      const files = await bulkDocumentUrls(session, rows.map((r) => r.id), kind);
+      const files = await bulkDocumentUrls(session, downloadRows.map((r) => r.id), kind);
       if (!files.length) { toast({ title: 'Nothing to download' }); return; }
       const { blob, failed } = await zipFromUrls(
         zipEntriesFor(files, kind),
@@ -557,9 +576,9 @@ export default function CandidatesManagement() {
   // one "Download" button with the three in a sheet, because three
   // buttons of that length wrap to two rows above the list.
   const downloadActions = [
-    { key: 'cv', label: 'Download CVs', icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('cv') },
-    { key: 'answer', label: 'Download answers', icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('answer') },
-    { key: 'both', label: 'Download both', icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('both') },
+    { key: 'cv', label: `Download CVs${countLabel}`, icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('cv') },
+    { key: 'answer', label: `Download answers${countLabel}`, icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('answer') },
+    { key: 'both', label: `Download both${countLabel}`, icon: Download, read: true, disabled: rows.length === 0 || bulkBusy !== false, onSelect: () => bulkDownload('both') },
   ];
 
   return (
@@ -577,12 +596,12 @@ export default function CandidatesManagement() {
           <>
             <div className="hidden lg:contents">
               <BulkDownloadButton
-                label="Download CVs" kind="cv"
+                label={`Download CVs${countLabel}`} kind="cv"
                 busy={bulkBusy} progress={bulkProgress}
                 disabled={rows.length === 0} onRun={bulkDownload}
               />
               <BulkDownloadButton
-                label="Download answers" kind="answer"
+                label={`Download answers${countLabel}`} kind="answer"
                 busy={bulkBusy} progress={bulkProgress}
                 disabled={rows.length === 0} onRun={bulkDownload}
               />
@@ -590,7 +609,7 @@ export default function CandidatesManagement() {
                   reviewer starting a screening round actually wants, and it
                   is the only one for which the folders make sense. */}
               <BulkDownloadButton
-                label="Download both" kind="both"
+                label={`Download both${countLabel}`} kind="both"
                 busy={bulkBusy} progress={bulkProgress}
                 disabled={rows.length === 0} onRun={bulkDownload}
               />
@@ -719,6 +738,12 @@ export default function CandidatesManagement() {
           onClearAll={clearAllFilters}
         />
       )}
+      {pickedRows.length > 0 && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-foreground" role="status" data-screening-picked>
+          <span>{pickedRows.length} {pickedRows.length === 1 ? 'candidate' : 'candidates'} ticked: the downloads take {pickedRows.length === 1 ? 'this one' : 'these'} alone.</span>
+          <button type="button" data-ro className="min-h-11 text-accent underline underline-offset-2 lg:min-h-0" onClick={() => setPicked(new Set())}>Clear the ticks</button>
+        </p>
+      )}
       </Pinned>
 
       {loading ? <WorkspaceLoader /> : rows.length === 0 ? (
@@ -739,6 +764,13 @@ export default function CandidatesManagement() {
                 key={a.id}
                 title={(
                   <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Checkbox
+                      data-ro
+                      className="h-5 w-5"
+                      checked={picked.has(a.id)}
+                      onCheckedChange={() => togglePick(a.id)}
+                      aria-label={`Tick ${a.first_name} ${a.surname} for the downloads`}
+                    />
                     {a.first_name} {a.surname}
                     {a.priority && <Zap className="h-4 w-4 shrink-0 text-destructive fill-destructive" aria-label="Priority" />}
                     {hasOtherApplications(a) && <RepeatMark app={a} apps={apps} />}
@@ -798,7 +830,19 @@ export default function CandidatesManagement() {
           <table className="w-full text-left font-body text-sm">
             <thead className={REGISTER_HEAD}>
               <tr>
-                <th className={`px-3 py-2 font-normal ${REGISTER_FIRST_COLUMN}`}>Name</th>
+                <th className={`px-3 py-2 font-normal ${REGISTER_FIRST_COLUMN}`}>
+                  <span className="inline-flex items-center gap-2.5">
+                    <Checkbox
+                      data-ro
+                      checked={allPicked ? true : somePicked ? 'indeterminate' : false}
+                      onCheckedChange={toggleAll}
+                      disabled={rows.length === 0}
+                      aria-label={allPicked ? 'Untick every candidate shown' : 'Tick every candidate shown, for the downloads'}
+                      data-screening-pick-all
+                    />
+                    Name
+                  </span>
+                </th>
                 {/* LinkedIn, as a column of its own and as narrow as one
                     icon. It sits beside the name because it is part of
                     identifying the person rather than part of assessing
@@ -844,8 +888,16 @@ export default function CandidatesManagement() {
             </thead>
             <tbody>
               {rows.map((a) => (
-                <tr key={a.id} className="border-t border-separator">
+                <tr key={a.id} className={`border-t border-separator${picked.has(a.id) ? ' bg-accent/[0.04]' : ''}`}>
                   <td className={`px-3 py-2 text-foreground whitespace-nowrap ${REGISTER_FIRST_COLUMN}`}>
+                    <Checkbox
+                      data-ro
+                      className="mr-2.5 align-middle"
+                      checked={picked.has(a.id)}
+                      onCheckedChange={() => togglePick(a.id)}
+                      aria-label={`Tick ${a.first_name} ${a.surname} for the downloads`}
+                      data-screening-pick
+                    />
                     {a.first_name} {a.surname}
                     {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
                     {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}

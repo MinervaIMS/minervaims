@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, FileText, History, Loader2 } from 'lucide-react';
 import { workspacePath } from '@/lib/workspace-nav';
@@ -26,21 +26,21 @@ import { chapterSpan, journeyChapters, journeyHeadline, type JourneyChapter, typ
 let PLAYED = false;
 const STEP_MS = 320;
 
-function ReportLine({ r, first }: { r: ProjectReport; first: boolean }) {
+function ReportLine({ r }: { r: ProjectReport }) {
   return (
     <li className="relative min-w-0 max-lg:min-h-11">
-      {first && <p className="cj-first mb-1 font-serif text-[13px] italic text-accent" data-journey-first-report>Remember your first report.</p>}
       <div className="flex items-start gap-2">
         <FileText className="mt-1 h-3.5 w-3.5 shrink-0 text-accent/70" aria-hidden="true" />
         <div className="min-w-0">
           {/* On a phone the whole row opens the report, so the title is not
               the only small place to tap. */}
           {r.slug ? (
-            <a href={`/archive/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-serif text-[15px] leading-snug text-foreground underline-offset-2 hover:text-accent hover:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']">
-              {r.title}<ArrowUpRight className="ml-0.5 inline h-3 w-3 align-baseline text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+            <a href={`/archive/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-body text-sm leading-snug text-foreground underline-offset-2 hover:text-accent hover:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']">
+              {/* Step 127: the arrow stays with the title's last word, never alone on a line. */}
+              {r.title}{'\u00a0'}<ArrowUpRight className="inline h-3 w-3 align-baseline text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
             </a>
           ) : (
-            <span className="font-serif text-[15px] leading-snug text-foreground">{r.title}</span>
+            <span className="font-body text-sm leading-snug text-foreground">{r.title}</span>
           )}
           <p className="text-[11px] text-muted-foreground">
             {[r.date ? monthYear(r.date) : null, r.status === 'draft' ? 'In progress' : r.status === 'blocked' ? 'Not published' : null].filter(Boolean).join(' · ')}
@@ -56,9 +56,9 @@ function ChapterReports({ c }: { c: JourneyChapter }) {
   if (!c.reports.length) return null;
   const shown = all ? c.reports : c.reports.slice(0, 3);
   return (
-    <div className="lg:pt-6">
-      <ul className="space-y-2.5" aria-label={`Reports, ${chapterSpan(c)}`}>
-        {shown.map((r) => <ReportLine key={r.id} r={r} first={r.id === c.firstReportId} />)}
+    <div className="lg:border-l lg:border-separator/70 lg:pl-5 lg:pt-1">
+      <ul className="space-y-2" aria-label={`Reports, ${chapterSpan(c)}`}>
+        {shown.map((r) => <ReportLine key={r.id} r={r} />)}
       </ul>
       {c.reports.length > 3 && (
         <button type="button" data-ro onClick={() => setAll((v) => !v)} className="mt-2 min-h-11 text-xs text-accent underline-offset-2 hover:underline lg:min-h-0">
@@ -66,16 +66,6 @@ function ChapterReports({ c }: { c: JourneyChapter }) {
         </button>
       )}
     </div>
-  );
-}
-
-/** A figure of the path: the number large, its word small. */
-function Figure({ n, one, many }: { n: number; one: string; many: string }) {
-  return (
-    <span className="whitespace-nowrap">
-      <span className="font-serif text-2xl leading-none text-accent tabular-nums">{n}</span>{' '}
-      <span className="text-sm text-muted-foreground">{n === 1 ? one : many}</span>
-    </span>
   );
 }
 
@@ -106,9 +96,6 @@ export function CareerJourney({ history, historyError, projects, projectsError, 
     return () => io.disconnect();
   }, [armed, chapters.length]);
 
-  const semesters = groups.length;
-  const roles = new Set(chapters.map((c) => c.title)).size;
-  const published = reports.filter((r) => r.status === 'published').length;
   const lastMs = 120 + Math.max(0, chapters.length - 1) * STEP_MS;
   /** How deep the line is at chapter i: pale at the start, the accent now. */
   const depth = (i: number) => (chapters.length > 1 ? 0.22 + (0.78 * i) / (chapters.length - 1) : 1).toFixed(3);
@@ -141,26 +128,16 @@ export function CareerJourney({ history, historyError, projects, projectsError, 
               ? 'Each semester you serve is recorded in the Time Machine, and drawn here with your role.'
               : 'Once your record is linked to the Time Machine, your path is drawn here from your first semester.'}
           </EmptyState>
-          {reports.length > 0 && <ul className="space-y-2.5">{reports.map((r) => <ReportLine key={r.id} r={r} first={false} />)}</ul>}
+          {reports.length > 0 && <ul className="space-y-2.5">{reports.map((r) => <ReportLine key={r.id} r={r} />)}</ul>}
         </div>
       ) : (
         <>
           <h2 className="mt-2 font-serif text-2xl leading-tight text-accent sm:text-3xl" data-journey-headline>{journeyHeadline(chapters)}</h2>
-          <p className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1" data-journey-facts>
-            {[
-              <Figure key="s" n={semesters} one="semester" many="semesters" />,
-              roles > 1 ? <Figure key="r" n={roles} one="role" many="roles" /> : null,
-              published > 0 ? <Figure key="p" n={published} one="report" many="reports" /> : null,
-            ].filter(Boolean).map((f, i) => (
-              <Fragment key={i}>{i > 0 && <span className="sr-only">, </span>}{f}</Fragment>
-            ))}
-          </p>
-
-          <ol className="relative mt-7" aria-label="Your path, first to now">
+          <ol className="relative mt-5" aria-label="Your path, first to now">
             {chapters.map((c, i) => (
               <li
                 key={c.key}
-                className="cj-step relative grid grid-cols-1 gap-x-8 gap-y-3 pb-8 pl-9 last:pb-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+                className="cj-step relative grid grid-cols-1 gap-x-6 gap-y-2 pb-6 pl-9 last:pb-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
                 style={{ '--i': i } as CSSProperties}
                 aria-current={c.current ? 'step' : undefined}
                 data-journey-chapter={c.current ? 'now' : ''}

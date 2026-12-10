@@ -190,6 +190,10 @@ function useArchiveCovers(events: HistoryEvent[]) {
 // one of the key numbers (alumni, reports, members, events) shows THAT
 // figure, exactly, so the About page and the homepage can never disagree;
 // any other counter shows the number set for it in Website > History.
+// STEP 127: A MILESTONE KEEPS ITS OWN FIGURE. The 2021 card is about the
+// year the alumni network passed one hundred, so it shows the 100+ set for
+// it, not today's alumni total (which climbed to 350 and told another
+// story). A counter reads the key numbers only when no number is set.
 
 const COUNTER_FIGURES: [RegExp, string][] = [
   [/alumni/i, 'alumni'],
@@ -214,7 +218,7 @@ function Media({ media, coverUrl, snap }: {
   snap: KeyNumbersSnapshot | null;
 }) {
   if (media.kind === 'counter') {
-    const registry = counterFigure(media.label, snap);
+    const registry = media.value > 0 ? undefined : counterFigure(media.label, snap);
     return (
       <div className="tl-media tl-media--counter">
         <span className="tl-count">

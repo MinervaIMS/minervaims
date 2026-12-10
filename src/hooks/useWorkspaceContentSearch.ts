@@ -132,11 +132,16 @@ function buildSources(): Source[] {
       resource: 'people-members',
       label: 'Members',
       run: async (q) => {
-        const { data } = await allTokens(
-          sb.from('members').select('id, first_name, surname, email, division, role'),
-          q, ['first_name', 'surname', 'email'],
-        ).limit(PER_SOURCE);
-        return (data ?? []).map((m: Record<string, string>) => ({
+        // Step 127: from the member directory, which every member reads
+        // whole (the table itself opens only to the Board and Operations).
+        const { data } = await (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown }>)('member_directory');
+        const words = tokensOf(q).map((t) => t.toLowerCase());
+        const rows = (Array.isArray(data) ? data : []) as Record<string, string>[];
+        const hits = rows.filter((m) => {
+          const hay = [m.first_name, m.surname, m.email].map((v) => (v ?? '').toLowerCase());
+          return words.every((w) => hay.some((h) => h.includes(w)));
+        }).slice(0, PER_SOURCE);
+        return hits.map((m: Record<string, string>) => ({
           id: `member:${m.id}`,
           label: `${m.first_name ?? ''} ${m.surname ?? ''}`.trim(),
           detail: [m.role?.replace(/_/g, ' '), m.division !== 'none' ? m.division : null]

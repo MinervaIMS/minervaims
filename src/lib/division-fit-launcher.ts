@@ -39,13 +39,13 @@ export function fitLauncherShown(pathname: string): boolean {
  * President chose these three in Step 120). It now opens on phones too.
  */
 export const FIT_LAUNCHER_LINES = [
-  'Which Minerva division is yours?',
+  'Which division in Minerva is yours?',
   'Find your Minerva division',
   'Which division suits you best?',
 ];
 
 /** Its accessible name, the same whatever it says. */
-export const FIT_LAUNCHER_NAME = 'Which Minerva division is yours? Take the Division Fit test';
+export const FIT_LAUNCHER_NAME = 'Which division in Minerva is yours? Take the Division Fit test';
 
 export const FIT_LAUNCHER_TIMING = {
   /** After the page opens, before the lion appears. */

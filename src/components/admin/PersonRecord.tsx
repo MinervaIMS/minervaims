@@ -16,6 +16,8 @@ import { fetchPersonRecord, setExpelled, setPublicHidden, type PersonRecord, typ
 import { expulsionSemesters, semesterLabelOf } from '@/lib/expulsion';
 import { ExpelledTag } from '@/components/admin/people/ExpelledTag';
 import { PersonJoining } from '@/components/admin/people/PersonJoining';
+import { safeLinkedInUrl } from '@/lib/linkedin';
+import linkedinIcon from '@/assets/linkedin-icon.png';
 
 // =====================================================================
 // One person's record (Step 94B): the same person whether they are a
@@ -31,6 +33,9 @@ import { PersonJoining } from '@/components/admin/people/PersonJoining';
 //   Career in Minerva   each step up, then every semester's role
 //   Reports             every published report that carries their name
 //   After Minerva       their alumni entry, with the company they are at now
+//                       (since Step 127 the LinkedIn profile is the icon
+//                       beside the name, as in every other table, and the
+//                       old Profile section is gone)
 //   Expulsion           (Step 119) the semester a person was expelled in,
 //                       marked beside the name; the President and the
 //                       Vice-President record or remove it at the foot
@@ -58,9 +63,9 @@ const reportDate = (iso: string) => {
 
 function Figure({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="border border-separator px-3 py-2">
-      <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="font-serif text-lg text-accent leading-snug">{value}</p>
+    <div className="min-w-0 bg-background px-3 py-2" data-person-figure>
+      <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+      <p className="font-serif text-lg text-accent leading-snug truncate">{value}</p>
     </div>
   );
 }
@@ -128,19 +133,42 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
     return parts.join(' · ');
   };
 
-  const linkedin = record?.member?.linkedin_url || record?.alumni.find((a) => a.linkedin_url)?.linkedin_url || null;
+  // Step 127: one LinkedIn icon beside the name, as in Members, Users and
+  // the candidate's window; `safeLinkedInUrl` decides whether it opens.
+  const linkedin = safeLinkedInUrl(record?.member?.linkedin_url || record?.alumni.find((a) => a.linkedin_url)?.linkedin_url || null);
+  const fullName = record ? `${record.first_name} ${record.surname}` : target?.name ?? '';
 
   return (
     <Dialog open={!!target} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-serif">
-            {record ? `${record.first_name} ${record.surname}` : target?.name}
-            {record?.expelled && <ExpelledTag semester={record.expelled.semester} className="ml-2" />}
-          </DialogTitle>
-          <DialogDescription className="font-body">
-            {record ? standing(record) : failed ? '' : 'Opening the record'}
-            {record?.code ? <span className="ml-2 font-mono text-xs text-muted-foreground/80">{record.code}</span> : null}
+        {/* THE HEADER (Step 127): the name with the LinkedIn icon beside
+            it, the standing and the code beneath, then the four figures
+            as one joined strip, so the record reads as a card head. */}
+        <DialogHeader className="space-y-1.5 pr-8 text-left" data-person-head>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <DialogTitle className="font-serif text-2xl font-normal text-accent leading-tight">{fullName}</DialogTitle>
+            {linkedin && (
+              <a
+                href={linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Open ${fullName}'s LinkedIn profile`}
+                aria-label={`Open ${fullName}'s LinkedIn profile`}
+                className="inline-flex shrink-0"
+                data-person-linkedin
+              >
+                <img src={linkedinIcon} alt="" width={20} height={20} className="h-5 w-5 object-contain opacity-80 hover:opacity-100" />
+              </a>
+            )}
+            {record?.expelled && <ExpelledTag semester={record.expelled.semester} />}
+          </div>
+          <DialogDescription className="font-body flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{record ? standing(record) : failed ? '' : 'Opening the record'}</span>
+            {record?.code ? (
+              <span className="inline-flex items-center border border-separator px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground" title="Person code" data-person-code>
+                {record.code}
+              </span>
+            ) : null}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,7 +178,7 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
           <div className="py-10 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : (
           <div className="space-y-7 font-body">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="-mt-1 grid grid-cols-2 sm:grid-cols-4 gap-px border border-separator bg-separator" data-person-figures>
               <Figure label="In Minerva since" value={summary.since?.label ?? 'Not recorded'} />
               <Figure label="Semesters" value={summary.semesters} />
               <Figure label="Promotions" value={summary.promotions} />
@@ -216,9 +244,9 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
               )}
             </section>
 
-            {(record.alumni.length > 0 || linkedin) && (
+            {record.alumni.length > 0 && (
               <section>
-                <h3 className="font-serif text-subheading text-accent mb-2">{record.alumni.length ? 'After Minerva' : 'Profile'}</h3>
+                <h3 className="font-serif text-subheading text-accent mb-2">After Minerva</h3>
                 <dl className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-1 text-small">
                   {record.alumni.map((a) => (
                     <div key={a.id} className="contents">
@@ -228,14 +256,6 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
                       {a.city && <><dt className="text-muted-foreground">City</dt><dd>{a.city}</dd></>}
                     </div>
                   ))}
-                  {linkedin && (
-                    <>
-                      <dt className="text-muted-foreground">LinkedIn</dt>
-                      <dd className="min-w-0 truncate">
-                        <a href={linkedin} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-4 hover:underline">Open the profile</a>
-                      </dd>
-                    </>
-                  )}
                 </dl>
               </section>
             )}

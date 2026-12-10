@@ -142,7 +142,8 @@ test('11-12. Latest Reports: the glass + opens the report page; the report page 
   assert.match(rp, /<div data-page-hero className="relative">/);
   // The legal pages' seal, drawn without its white ground (the dotted field shows through).
   assert.match(rp, /import sealLogo from '@\/assets\/full-logo-color-mark\.svg';/);
-  assert.match(rp, /className="hidden h-auto w-\[176px\] shrink-0 select-none lg:block xl:w-\[208px\]"/);
+  // Step 127: the hero is shorter, so the seal is a little smaller.
+  assert.match(rp, /className="hidden h-auto w-\[140px\] shrink-0 select-none lg:block xl:w-\[168px\]"/);
 });
 
 test('13-14. Career in its new order; Settings, Mobile View removed', () => {
@@ -189,9 +190,12 @@ test('17-18. Sent Emails in Settings, Automatic Emails moved there; each member\
   const fn = code('supabase/functions/admin-auto-emails/index.ts');
   assert.match(fn, /if \(action === 'member-emails'\)/);
   assert.match(read('supabase/functions/_shared/activity-registry.ts'), /'admin-auto-emails': \['list', 'sign', 'member-emails'\],/);
+  // Step 127: the Emails column moved from People > Members to Settings > Users.
   const members = code('src/components/admin/MembersManagement.tsx');
-  assert.match(members, /const seesEmails = !limitedToOwnDivision && access\.canView\('ops-auto-emails'\);/);
-  assert.match(members, /<MemberEmailsDialog target=\{emailListOf\}/);
+  assert.doesNotMatch(members, /MemberEmailsDialog|memberEmailRegister/);
+  const users = code('src/components/admin/UserManagement.tsx');
+  assert.match(users, /const seesEmails = canView\('ops-auto-emails'\);/);
+  assert.match(users, /<MemberEmailsDialog target=\{emailListOf\}/);
 });
 
 test('the workspace resolves the moved and merged addresses', async () => {

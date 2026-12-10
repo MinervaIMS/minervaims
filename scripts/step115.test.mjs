@@ -198,9 +198,10 @@ test('admin-auto-emails answers by member; People > Members asks by member; the 
   assert.match(action, /supabase\.rpc\('member_email_register', \{ p_member_ids: memberIds, p_since: since \}\)/);
   assert.match(action, /return json\(\{ members: out \}\);/);
   assert.match(action, /\.in\('recipient_email', chunk\)/, 'the old lookup stays for a page loaded before this version');
-  const page = read('src/components/admin/MembersManagement.tsx');
-  assert.match(page, /memberEmailRegister\(session, members\.map\(\(m\) => m\.id\), /);
-  assert.match(page, /const emailsFor = \(m: MemberRow\) => emailsOf\?\.\[m\.id\]/);
+  // Step 127: the Emails column moved from People > Members to Settings > Users.
+  const page = read('src/components/admin/UserManagement.tsx');
+  assert.match(page, /memberEmailRegister\(sessionRef\.current, memberIds, /);
+  assert.match(page, /const emailsFor = \(u: UserRow\) => \(u\.member \? emailsOf\?\.\[u\.member\.id\]/);
   assert.match(read('src/lib/ops-api.ts'), /action: 'member-emails', member_ids: memberIds, since/);
   const dialog = read('src/components/admin/people/MemberEmailsDialog.tsx');
   assert.match(dialog, /Show earlier emails too/);
@@ -278,7 +279,8 @@ test('Membership welcomes the member back, says the fee in one line and shows th
   const ben = read('src/components/admin/profile/MemberBenefits.tsx');
   assert.match(ben, /<img src=\{b\.logo_url\} alt=\{b\.name\}/, 'the logo carries the name');
   assert.match(ben, /<h3 className="sr-only">\{b\.name\}<\/h3>/);
-  assert.match(ben, /line-clamp-2/, 'the description folds');
+  // Step 127: compact; what the company does, how to use the code and its website open on Details.
+  assert.match(ben, /\{open \? 'Hide details' : 'Details'\}/, 'the description opens on Details');
   assert.match(ben, /aria-expanded=\{open\}/);
   assert.match(ben, /<ProfileCard title="Member exclusive benefits" headingId="ms-benefits">/);
   assert.match(ben, /listMemberBenefits\(\)/, 'still read through member_benefits() alone');

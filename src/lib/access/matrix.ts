@@ -345,11 +345,38 @@ export const CROSS_DIVISION_VIEW_ROLES: AppRole[] = ['head_of_division', 'head_o
 
 // People > Members: these roles open the register in view-only mode limited
 // to the people of their OWN division (name lists, search and filters only).
-// Managing roles, heads and advisors see the whole register. The database
-// enforces the same limit through row-level security.
+// Kept for the history of the rule: since Step 127 every member reads the
+// directory of every division (MEMBERS_FULL_READ_ROLES below).
 export const MEMBERS_DIVISION_VIEW_ROLES: AppRole[] = [
   'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst',
 ];
+
+// =====================================================================
+// STEP 127: THE MEMBER DIRECTORY AND THE WHOLE RECORD.
+// ---------------------------------------------------------------------
+// Every member reads the directory of every division: name, photograph,
+// division, role, telephone, email, LinkedIn and the semester they joined
+// (`member_directory()` in the database). The whole record (participation,
+// emails received, membership status, visibility on the website) is read
+// only by the Board of Directors and Operations: these roles, the
+// association account, and a role the President set to Full on People >
+// Members (`members_full_read`, migration 20270305090200; a role the page
+// was hidden from counts for nothing). Privacy Policy, section 8.
+// =====================================================================
+export const MEMBERS_FULL_READ_ROLES: AppRole[] = [
+  'admin', 'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
+  'head_of_media', 'head_of_operations', 'operations_analyst',
+];
+
+/** Does this reader see the whole member record (the database's members_full_read)? */
+export function readsMembersInFull(roles: readonly string[], changes: AccessChanges | null | undefined): boolean {
+  return roles.some((raw) => {
+    const role = normalizeRole(raw as AppRole);
+    const change = changes?.[role]?.['people-members'];
+    if (change === 'none') return false;
+    return MEMBERS_FULL_READ_ROLES.includes(role) || change === 'manage';
+  });
+}
 
 /**
  * Resolve the effective access level for a set of (normalised) roles on a

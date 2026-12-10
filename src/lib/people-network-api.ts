@@ -15,7 +15,7 @@ import { invokeFunction } from '@/lib/errors';
  * new joiner of their division), and the semesters one was President or
  * Vice-President while the other was a member (`officer`, Step 112).
  */
-export interface TieCounts { report: number; board: number; division: number; interview: number; officer?: number }
+export interface TieCounts { report: number; board: number; division: number; interview: number; officer?: number; referral?: number }
 
 export interface NetworkPerson {
   /** A person's id, or 'm:' and a member record's id. */
@@ -47,8 +47,8 @@ export interface NetworkPerson {
   groups: TieCounts;
 }
 
-/** [person a, person b, weight, reports, Boards, divisions, interviews, officer semesters]: a and b are places in `scores`. */
-export type NetworkTieRow = [number, number, number, number, number, number, number, number?];
+/** [person a, person b, weight, reports, Boards, divisions, interviews, officer semesters, referrals (Step 127)]: a and b are places in `scores`. */
+export type NetworkTieRow = [number, number, number, number, number, number, number, number?, number?];
 
 /** A division and how central its people are: their mean overall (0 to 1). */
 export interface DivisionCentrality { key: string; people: number; centrality: number }

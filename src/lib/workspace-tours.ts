@@ -271,7 +271,7 @@ export const TOURS: Tour[] = [
       onPage('people', 'people-members', {
         id: 'members',
         title: 'Members',
-        body: 'The register of the current semester: every member and advisor, each with the one role that decides what they can open in the workspace. Add, edit, move to alumni or remove a member here; roles are assigned only by the President.',
+        body: 'The member directory of the current semester: every member, in every division, with the details members share with one another, and each with the one role that decides what they can open in the workspace. The Board of Directors and Operations read the whole record, and add, edit, move to alumni or remove a member here; roles are assigned only by the President. Advisors and alumni are in Settings, Users.',
         readBody: 'The register of the current semester: the members and advisors your role can see, with their role and division. Your role reads it; changing it is for the Board.',
       }),
       onPage('people', 'people-alumni', {
@@ -286,8 +286,8 @@ export const TOURS: Tour[] = [
       }),
       onPage('people', 'people-network', {
         id: 'network',
-        title: 'Network',
-        body: 'Everyone who is or was in the Society, tied to the people they wrote reports with, served on a Board with or shared a division with. The page shows who is well connected, as peers, and how each position moves semester by semester. It updates by itself twice a month.',
+        title: 'Network Analysis',
+        body: 'Everyone who is or was in the Society, tied to the people they wrote reports with, served on a Board with, shared a division with or referred into the Society. Well connected shows the map and who is well connected, as peers; Over time, how each position moves semester by semester; How it works, the method. It updates by itself twice a month.',
       }),
     ],
   },

@@ -11,7 +11,7 @@ import {
 // THE LION (Step 118): the Division Fit test, one tap away on every page
 // of the public website. A round button in the bottom right corner, with
 // the workspace help button's purple halo and shadow (no white rim), that
-// now and then opens into one line ("Which Minerva division is yours?")
+// now and then opens into one line ("Which division in Minerva is yours?")
 // and closes again, its ends round.
 //
 // Following the extended floating button's guidance: one per screen, a

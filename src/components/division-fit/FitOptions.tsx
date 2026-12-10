@@ -1,10 +1,10 @@
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
-import { Check } from 'lucide-react';
 
 // =====================================================================
 // THE ANSWERS AS CARDS (Step 118). Each option is one light card, the
 // whole card the radio button: tap it, click it, or press its number.
-// The chosen card takes the accent and its round tick fills in. The cards rise
+// The chosen card takes the accent (Step 127: no round tick at its end; the
+// card's border, ground and number say it is chosen). The cards rise
 // in one after another when a question appears, and only transform and
 // opacity move, so a phone keeps up.
 // =====================================================================
@@ -48,12 +48,6 @@ export function FitOptions({ options, value, onChange, labelledBy, disabled }: P
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">{o.text}</span>
-            <span
-              aria-hidden="true"
-              className={`flex h-5 w-5 flex-none items-center justify-center rounded-full transition-colors duration-150 ${on ? 'bg-accent text-accent-foreground' : 'border border-separator'}`}
-            >
-              {on && <Check key={o.id} className="df-pop h-3 w-3" strokeWidth={3} />}
-            </span>
           </RadioGroupPrimitive.Item>
         );
       })}

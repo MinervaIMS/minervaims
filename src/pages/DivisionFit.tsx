@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, Compass, Loader2, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Clock, Compass, Loader2, RotateCcw } from 'lucide-react';
 import { Seo } from '@/components/shared/Seo';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
@@ -36,12 +36,15 @@ import {
 // that arrives as a moment of its own. It speaks to the reader as a
 // welcome guest: thanks for each answer, and an invitation at the end.
 //
-// THE FLOW IS FORWARD ONLY, AS THE BRIEF ASKS: introduction, year, the
-// everyday situations, the topic and the class, the result. The reader
-// is never shown the engine's two parts: one count of questions is all
-// they need. There is no Back and no Skip, Continue stays disabled until an
-// answer is chosen, and the options of a question are fixed when it
-// appears: choosing one changes only the selection. The reply to a chosen
+// THE FLOW: introduction, year, the everyday situations, the topic and
+// the class, the result. The reader is never shown the engine's two
+// parts: one count of questions is all they need. There is no Skip,
+// Continue stays disabled until an answer is chosen, and the options of a
+// question are fixed when it appears: choosing one changes only the
+// selection. Since Step 127 a Back button (beside Continue, drawn like
+// Start again) returns to the screen before with its answer still chosen:
+// the screens already seen are kept in memory for the sitting, so going
+// back asks nothing of the server, and the engine stays where it is. The reply to a chosen
 // answer is asked for at once, so Continue moves on without a wait, and
 // shown only when Continue is pressed. Nothing is stored, so a refresh
 // starts the test again.
@@ -53,6 +56,9 @@ type Phase =
   | { kind: 'question'; question: FitQuestion }
   | { kind: 'matching'; from: FitQuestion }
   | { kind: 'result'; result: FitResult };
+
+/** A screen already answered, kept for Back (Step 127): where it was and what was chosen. */
+type Seen = { phase: Phase; year: FitYear | null; answers: FitAnswers; topic: string | undefined; chosen: string };
 
 /** How long the matching moment lasts at least, so it reads as a moment. */
 const MATCHING_MS = 1400;
@@ -92,6 +98,8 @@ export default function DivisionFit() {
   // Each sitting has a number: Start again begins a new one, and a reply
   // that arrives for an older sitting is dropped rather than shown.
   const sitting = useRef(0);
+  // The screens answered in this sitting, newest last (Back, Step 127).
+  const seen = useRef<Seen[]>([]);
 
   // A new screen starts at its top, and moves the focus to its heading, so
   // a keyboard or screen reader user starts from the question rather than
@@ -106,6 +114,7 @@ export default function DivisionFit() {
     sitting.current += 1;
     busyRef.current = false; setBusy(false);
     replies.clear();
+    seen.current = [];
     morph(() => {
       setPhase({ kind: 'intro' }); setYear(null); setAnswers({}); setTopic(undefined);
       setSelected(''); setError(null);
@@ -152,6 +161,7 @@ export default function DivisionFit() {
       if (mine !== sitting.current) return;
       // The answer counts only once its reply has arrived.
       const [y, a, t] = args;
+      seen.current.push({ phase, year, answers, topic, chosen: selected });
       morph(() => {
         if (phase.kind === 'year') setYear(y);
         else if (from?.key === 'topic') setTopic(t);
@@ -167,7 +177,20 @@ export default function DivisionFit() {
     } finally {
       if (mine === sitting.current) { busyRef.current = false; setBusy(false); }
     }
-  }, [phase, request, selected, replies]);
+  }, [phase, request, selected, replies, year, answers, topic]);
+
+  // BACK (Step 127): the screen before, as it was, with its answer chosen.
+  // From the first question it returns to the introduction.
+  const back = useCallback(() => {
+    if (busyRef.current) return;
+    const prev = seen.current.pop();
+    setError(null);
+    if (!prev) { morph(() => { setSelected(''); setPhase({ kind: 'intro' }); }); return; }
+    morph(() => {
+      setYear(prev.year); setAnswers(prev.answers); setTopic(prev.topic);
+      setSelected(prev.chosen); setPhase(prev.phase);
+    });
+  }, []);
 
   const options = phase.kind === 'year'
     ? FIT_YEARS.map((y) => ({ id: y.value, text: y.label }))
@@ -215,18 +238,20 @@ export default function DivisionFit() {
           </div>
         ) : (
           <>
-            {/* The card's head: the test's name, the way to start again and
-                the progress; on the result, only the question it answers. */}
-            <div className="px-6 pt-6 sm:px-12 sm:pt-8">
-              <div className={`flex items-center gap-2${phase.kind === 'result' ? '' : ' mb-4'}`}>
-                <h1 className="font-serif text-lg leading-tight text-accent sm:text-xl" data-fit-title>{phase.kind === 'result' ? FIT_RESULT_TITLE : FIT_INTRO_TITLE}</h1>
+            {/* The card's head: the test's question, the way to start again
+                and the progress. On the result (Step 127) no title shows:
+                the question stays the page's heading for screen readers. */}
+            {phase.kind === 'result' && <h1 className="sr-only" data-fit-title>{FIT_RESULT_TITLE}</h1>}
+            <div className={phase.kind === 'result' ? 'hidden' : 'px-6 pt-6 sm:px-12 sm:pt-8'}>
+              <div className="mb-4 flex items-center gap-2">
+                {phase.kind !== 'result' && <h1 className="font-serif text-lg leading-tight text-accent sm:text-xl" data-fit-title>{FIT_INTRO_TITLE}</h1>}
                 <div className="ml-auto flex items-center gap-1">
                   {phase.kind !== 'result' && (
                     <button
                       type="button"
                       onClick={restart}
                       data-fit-restart
-                      className="inline-flex h-8 items-center gap-1.5 px-1.5 font-body text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap px-1.5 font-body text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start again
                     </button>
@@ -236,7 +261,7 @@ export default function DivisionFit() {
               {phase.kind !== 'result' && <FitProgress index={progress.index} total={progress.total} />}
             </div>
 
-            <section aria-labelledby="fit-heading" className="px-6 pb-6 pt-8 sm:px-12 sm:pb-8 sm:pt-10">
+            <section aria-labelledby="fit-heading" className={`px-6 pb-6 sm:px-12 sm:pb-8 ${phase.kind === 'result' ? 'pt-8 sm:pt-11' : 'pt-8 sm:pt-10'}`}>
               <div key={screenKey} className={morphs ? '' : 'df-screen'} data-fit-screen={screenKey}>
                 {asking && (
                   <fieldset disabled={busy} className="min-w-0">
@@ -280,16 +305,25 @@ export default function DivisionFit() {
             {asking && (
               <div className="df-bar sticky bottom-0 z-10 bg-background/95 px-6 pt-3 backdrop-blur-sm sm:px-12 sm:pb-8 sm:pt-4" data-fit-continue-bar>
                 <div className="flex items-center gap-4">
+                  {/* Back (Step 127), drawn as Start again is. */}
+                  <button
+                    type="button"
+                    onClick={back}
+                    disabled={busy}
+                    data-fit-back
+                    className="inline-flex h-8 flex-none items-center gap-1.5 px-1.5 font-body text-xs text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+                  </button>
                   <button
                     type="button"
                     data-fit-continue
-                    className="cta-link-invert df-cta ml-auto inline-flex w-full items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-40 sm:w-auto"
+                    className="cta-link-invert df-cta ml-auto inline-flex flex-1 items-center justify-center gap-2 disabled:pointer-events-none disabled:opacity-40 sm:flex-none"
                     disabled={!selected || busy}
                     onClick={() => void advance()}
                   >
                     {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     {isLastQuestion ? 'See my match' : 'Continue'}
-                    {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -325,21 +359,22 @@ function Intro({ onStart }: { onStart: () => void }) {
         <img src={fullLogoAsset.url} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
       </div>
       <h1 className="df-rise mt-7 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>{FIT_INTRO_TITLE}</h1>
-      <p className="df-rise mx-auto mt-4 max-w-[30rem] font-body text-base leading-relaxed text-muted-foreground" style={{ animationDelay: '170ms' }}>
-        Your talent has a place at Minerva. Find the division that fits the way you think.
+      {/* Step 127: the second sentence always starts its own line. */}
+      <p className="df-rise mx-auto mt-4 max-w-[30rem] font-body text-base leading-relaxed text-muted-foreground" style={{ animationDelay: '170ms' }} data-fit-intro-line>
+        <span className="block">Your talent has a place at Minerva.</span>
+        <span className="block">Find the division that fits the way you think.</span>
       </p>
       <p className="df-rise mt-5 inline-flex items-center gap-1.5 font-body text-sm text-foreground" style={{ animationDelay: '220ms' }}>
         <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> Less than 3 minutes
       </p>
       <div className="df-rise mt-9" style={{ animationDelay: '280ms' }}>
         <button type="button" data-fit-start className="cta-link-invert df-cta inline-flex w-full items-center justify-center gap-2 sm:w-auto" onClick={onStart}>
-          Let’s begin <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Let’s begin
         </button>
       </div>
       <p className="df-rise mx-auto mt-7 max-w-[30rem] font-body text-xs leading-relaxed text-muted-foreground" style={{ animationDelay: '340ms' }}>
         This test aims to improve guidance throughout the application process. Its answers are not a selection
-        criterion: only the preference stated in the application form is. Media &amp; Communication and Operations are not
-        part of the test: <Link to="/join" className="text-accent underline underline-offset-4">read about them on the Join page</Link>.
+        criterion. Media &amp; Communication and Operations are not part of the test: <Link to="/join" className="text-accent underline underline-offset-4">read about them on the Join page</Link>.
       </p>
     </div>
   );

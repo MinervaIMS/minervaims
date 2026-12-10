@@ -74,10 +74,12 @@ test('the lion: a quarter smaller on a phone, a tenth larger on a computer', () 
 
 test('the lion: every line names a Minerva division, and it opens at a pause', async () => {
   const L = await load('src/lib/division-fit-launcher.ts', 'launcher');
-  assert.deepEqual([...L.FIT_LAUNCHER_LINES], ['Which Minerva division is yours?', 'Find your Minerva division', 'Which division suits you best?']);
+  assert.deepEqual([...L.FIT_LAUNCHER_LINES], ['Which division in Minerva is yours?', 'Find your Minerva division', 'Which division suits you best?']);
   for (const line of L.FIT_LAUNCHER_LINES) {
     assert.match(line, /division/, line);
-    assert.ok(line.length <= 32, `${line} fits a phone`);
+    // Step 127: the President's line is 35 characters; measured in a browser at 360px
+    // (EB Garamond 16px), it needs 319.2px of the 320px the pill has (scripts/step119.test.mjs).
+    assert.ok(line.length <= 35, `${line} fits a phone`);
   }
   assert.ok(L.FIT_LAUNCHER_TIMING.stillMs > 0 && L.FIT_LAUNCHER_TIMING.minOpenMs >= 2000);
   // Step 121: once a visit by itself, then only when pointed at.
@@ -116,13 +118,16 @@ test('card pages: the wallpaper is one still layer, fixed to the screen', () => 
 // ── 3. Division Fit ─────────────────────────────────────────────────
 
 test('Division Fit: the question, the line, less than 3 minutes, the formal note', () => {
-  assert.match(read('src/lib/division-fit-progress.ts'), /export const FIT_INTRO_TITLE = 'What’s your Minerva division\?';/);
+  // Step 127: the President's new question; the second sentence on its own line; the clause
+  // on the application form's preference gone.
+  assert.match(read('src/lib/division-fit-progress.ts'), /export const FIT_INTRO_TITLE = 'What division in Minerva suits you best\?';/);
   const page = read('src/pages/DivisionFit.tsx');
   assert.match(page, /\{FIT_INTRO_TITLE\}/);
-  assert.ok(page.includes('Your talent has a place at Minerva. Find the division that fits the way you think.'));
+  assert.ok(page.includes('<span className="block">Your talent has a place at Minerva.</span>'));
+  assert.ok(page.includes('<span className="block">Find the division that fits the way you think.</span>'));
   assert.ok(page.includes('Less than 3 minutes'));
   assert.ok(page.includes('This test aims to improve guidance throughout the application process.'));
-  assert.ok(page.includes('only the preference stated in the application form is'));
+  assert.ok(!page.includes('only the preference stated in the application form is'));
   assert.doesNotMatch(page, /We’re glad you’re here|We're glad you're here|About three minutes|friendly guide/);
   assert.ok(read('src/components/join/DivisionFitInvite.tsx').includes('Less than 3 minutes'));
   assert.ok(read('src/pages/Apply.tsx').includes('(less than 3 minutes)'));
@@ -134,7 +139,8 @@ test('People: Members, Alumni, Time Machine, Network, in every list', async () =
   const nav = await load('src/lib/workspace-nav.ts', 'nav');
   const people = nav.NAV.find((s) => s.key === 'people');
   const shown = nav.menuItems(people).map((s) => s.label);
-  assert.deepEqual(shown, ['Members', 'Alumni', 'Time Machine', 'Network']);
+  // Step 127: Network Analysis.
+  assert.deepEqual(shown, ['Members', 'Alumni', 'Time Machine', 'Network Analysis']);
 });
 
 test('Time Machine: no rail of every semester; season, year and Travel stay', () => {
@@ -314,7 +320,7 @@ test('alumni accounts read the directory: matrix, functions, database and Privac
   const policy = read('src/pages/PrivacyPolicy.tsx');
   assert.ok(policy.replace(/\s+/g, ' ').includes('Members with access to the alumni section of the Workspace, and alumni who have asked for a Workspace account, can consult the complete directory.'));
   // Updated again since (Step 125: applications kept four years).
-  assert.match(policy, /lastUpdated="December (6th|8th), 2026"/);
+  assert.match(policy, /lastUpdated="December (6th|8th|10th), 2026"/);
 });
 
 test('database: fifty alumni, city figures, and the directory without the calls for alumni', { skip: !PG && 'MIMS_PG not set' }, () => {

@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { RECRUITING_DIVISIONS, intakeOf } from '../_shared/recruiting.ts';
+import { raisedRows, rowsOnPage } from '../_shared/recruiting-access.ts';
 import { roundOf } from '../_shared/application-rounds.ts';
 import {
   ARCHIVE_BUCKET, ARCHIVE_IMPORT_CHUNK, ARCHIVE_TYPES, ARCHIVE_UPLOAD_CHUNK, ARCHIVE_FILE_MAX,
@@ -236,11 +237,16 @@ Deno.serve(audited('application-archive', async (req, audit) => {
     audit.actor(user, roleNames);
 
     const isAdminEmail = user.email === 'as.minerva@unibocconi.it';
-    const canAll = isAdminEmail || roleNames.some((r) => FULL_ACCESS.includes(r));
-    const reviews = roles.some((r) => REVIEW_ROLES.includes(r.role)
-      && (JOINT_INTAKE_HEADS.includes(r.role) || RECRUITING_DIVISIONS.includes(intakeOf(r.division))));
-    if (!canAll && !reviews) return json({ error: 'Access denied' }, 403);
+    // Step 127: the readers of Candidates Screening as admin-applications
+    // reads them, with the President's changes (a hidden role does not
+    // count, a role raised onto the page does).
+    const onScreening = rowsOnPage(roles, 'applications-screening');
+    const canAll = isAdminEmail || onScreening.some((r) => FULL_ACCESS.includes(r.role));
+    const reviews = onScreening.some((r) => REVIEW_ROLES.includes(r.role)
+      && (JOINT_INTAKE_HEADS.includes(r.role) || RECRUITING_DIVISIONS.includes(intakeOf(r.division))))
+      || raisedRows(onScreening, 'applications-screening', [...FULL_ACCESS, ...REVIEW_ROLES]).length > 0;
     const canKeep = isAdminEmail || roleNames.some((r) => (ARCHIVE_KEEPER_ROLES as readonly string[]).includes(r));
+    if (!canAll && !reviews && !canKeep) return json({ error: 'Access denied' }, 403);
     const showCode = isAdminEmail || roleNames.some((r) => (CODE_ROLES as readonly string[]).includes(r));
 
     const parsed = await readJsonObject(req);
@@ -829,9 +835,22 @@ Deno.serve(audited('application-archive', async (req, audit) => {
     if (action === 'delete') {
       const id = String(body.id ?? '');
       if (!UUID.test(id)) return json({ error: 'Unknown application.' }, 400);
-      const { data: entry, error } = await supabase.from('application_archive').select('id, import_key, full_name, round_label').eq('id', id).maybeSingle();
+      // Step 127: an application of a past round is erased only on a
+      // person's request (Privacy Policy, section 15: earlier deletion on
+      // request), with the day the request was received, or once its four
+      // years are over. Never as a tidy-up.
+      const requestedOn = typeof body.requested_on === 'string' ? body.requested_on.trim() : '';
+      const today = new Date().toISOString().slice(0, 10);
+      if (requestedOn && (!/^\d{4}-\d{2}-\d{2}$/.test(requestedOn) || Number.isNaN(Date.parse(requestedOn)) || requestedOn > today || requestedOn < '2023-01-01')) {
+        return json({ error: 'Give the day the request for deletion was received, today or earlier.' }, 400);
+      }
+      const { data: entry, error } = await supabase.from('application_archive').select('id, import_key, full_name, round_label, keep_until').eq('id', id).maybeSingle();
       if (error) throw error;
       if (!entry) return json({ error: 'This earlier application is no longer kept.' }, 404);
+      const due = !!entry.keep_until && String(entry.keep_until) < today;
+      if (!requestedOn && !due) {
+        return json({ error: 'An earlier application is erased only on a request for deletion: give the day it was received.' }, 400);
+      }
       // Its key first (Step 125c): no import of the package adds it again.
       const { error: tErr } = await supabase.from('application_archive_deleted')
         .upsert({ import_key: entry.import_key, deleted_by: user.id }, { onConflict: 'import_key', ignoreDuplicates: true });
@@ -845,7 +864,7 @@ Deno.serve(audited('application-archive', async (req, audit) => {
       const { error: delErr } = await supabase.from('application_archive').delete().eq('id', id);
       if (delErr) throw delErr;
       audit.subject(entry.full_name, entry.id);
-      audit.note({ round: entry.round_label, documents: paths.length });
+      audit.note({ round: entry.round_label, documents: paths.length, requested_on: requestedOn || null, due });
       return json({ success: true });
     }
 

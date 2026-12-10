@@ -242,7 +242,7 @@ test('the person file: every application of one person, never by a name, Not the
   const record = read(RECORD);
   assert.match(record, /const seesApplications = canView\('applications-archive'\);/, 'for the readers of Past Rounds only');
   assert.match(record, /\{seesApplications && <PersonJoining personId=\{record\.person_id\} \/>\}/);
-  const order = ['{seesApplications && <PersonJoining', '>Career in Minerva</h3>', 'Reports <span className="font-body', "'After Minerva' : 'Profile'"].map((t) => record.indexOf(t));
+  const order = ['{seesApplications && <PersonJoining', '>Career in Minerva</h3>', 'Reports <span className="font-body', '>After Minerva</h3>'].map((t) => record.indexOf(t));
   assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])), `the path in order: ${order}`);
   assert.match(record, /<dt className="text-muted-foreground">Company now<\/dt><dd data-company-now>\{a\.company\}<\/dd>/);
   const joining = read(JOINING);

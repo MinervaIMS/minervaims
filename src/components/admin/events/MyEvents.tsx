@@ -1,7 +1,7 @@
 import { scrollerViewport, workspaceScroller } from '@/lib/workspace-scroll';
 import { prefersLessMotion } from '@/lib/motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, CalendarCheck, CalendarX2, History, Loader2, Mail, MessageCircle, Ticket } from 'lucide-react';
+import { Award, CalendarCheck, CalendarDays, CalendarX2, History, Loader2, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/admin/calendar/CalendarKit';
 import { JoinMeetingLink } from '@/components/shared/JoinMeetingLink';
 import { friendlyError } from '@/lib/errors';
 import { formatDay, formatTime, romeYmd } from '@/lib/event-time';
-import { currentSemester } from '@/lib/semester';
+import { currentSemester, previousSemester, type Semester } from '@/lib/semester';
 import {
   AUDIENCE_LABELS, cancelMyRegistration, myEvents, myTickets, registerForEvent,
   type MyEventsData, type MyHistoryStatus, type MyOpenEvent, eventTypeLabel
@@ -96,6 +96,12 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<MyOpenEvent | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  // STEP 127: AN EARLIER SEMESTER. The list below shows this semester; a
+  // small button under it opens an earlier one (its own record, read as
+  // this one is), and This semester brings the page back.
+  const [viewing, setViewing] = useState<Semester | null>(null);
+  const [earlier, setEarlier] = useState<{ key: string; history: MyEventsData['history'] } | null>(null);
+  const [earlierBusy, setEarlierBusy] = useState(false);
   // Step 122: the member's tickets, at any time. Read beside the semester's
   // record; if they cannot be read, the page shows its list as before.
   const [tickets, setTickets] = useState<MyTicketsData | null>(null);
@@ -169,10 +175,36 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
     } finally { setBusyId(null); setConfirmCancel(null); }
   };
 
-  const history = data?.history ?? [];
+  // The semesters to look back on: the one before this, and every earlier
+  // one a ticket of the member's was issued in, newest first.
+  const earlierSemesters = useMemo(() => {
+    const seen = new Map<string, Semester>();
+    const prev = previousSemester(semester);
+    seen.set(prev.key, prev);
+    for (const t of tickets?.tickets ?? []) {
+      const s = semesterOf(t.start_at || t.date);
+      if (s.sort < semester.sort) seen.set(s.key, s);
+    }
+    return [...seen.values()].sort((a, b) => b.sort - a.sort);
+  }, [tickets, semester]);
+  const openEarlier = async (s: Semester) => {
+    setViewing(s);
+    setFilter('all');
+    if (earlier?.key === s.key) return;
+    setEarlierBusy(true);
+    try {
+      const r = await myEvents(session, s.start, s.end);
+      setEarlier({ key: s.key, history: r.history ?? [] });
+    } catch (err) {
+      toast({ title: 'That semester could not be read', description: friendlyError(err), variant: 'destructive' });
+      setViewing(null);
+    } finally { setEarlierBusy(false); }
+  };
+
+  const history = (viewing && earlier?.key === viewing.key ? earlier.history : viewing ? [] : data?.history) ?? [];
   const attended = history.filter((h) => h.status === 'attended').length;
   const missed = history.length - attended;
-  const registeredAbsent = history.filter((h) => h.status === 'registered_absent').length;
+  const registeredAbsent = viewing ? 0 : history.filter((h) => h.status === 'registered_absent').length;
   const shown = history.filter((h) => filter === 'all' || (filter === 'attended' ? h.status === 'attended' : h.status !== 'attended'));
   const upcoming = data?.upcoming ?? [];
   // The events still to come, as tickets (Step 122); a place on a waiting
@@ -349,7 +381,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
             ) : mine.length === 0 && upcomingTickets.length === 0 ? (
               // Step 124: the title alone. That new events appear here once
               // their registration opens goes without saying.
-              <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="Nothing open for registration right now" />
+              <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="Nothing open for registration right now" quiet />
             ) : null}
             {/* Step 124: fewer words. Register says what it does; only a
                 company visit, which selects, keeps its line. */}
@@ -412,7 +444,7 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
           <section aria-labelledby="my-history" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 id="my-history" className="flex items-center gap-2 font-serif text-xl text-accent">
-                <History aria-hidden className="h-5 w-5" />This semester
+                <CalendarDays aria-hidden className="h-5 w-5" />{viewing ? viewing.label : 'This semester'}
                 <HelpDot page="events-mine" topic="history" />
               </h2>
               {history.length > 0 && (
@@ -429,25 +461,12 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
               )}
             </div>
 
-            {history.length > 0 && (
-              <div className="grid grid-cols-3 border border-separator bg-background">
-                {[
-                  { label: 'Attended', value: attended, cls: 'text-accent' },
-                  { label: 'Missed', value: missed, cls: missed ? 'text-foreground' : 'text-muted-foreground' },
-                  { label: 'Events counted', value: history.length, cls: 'text-muted-foreground' },
-                ].map((k, i) => (
-                  <div key={k.label} className={`px-4 py-3 ${i ? 'border-l border-separator' : ''}`}>
-                    <p className={`font-serif text-[28px] leading-none ${k.cls}`}>{k.value}</p>
-                    <p className="mt-1 text-[12px] uppercase tracking-wider text-muted-foreground">{k.label}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
             {history.length === 0 ? (
-              <EmptyState icon={<CalendarX2 className="h-5 w-5" />} title="No attendance taken yet this semester">
-                Events appear here once they have taken place and their attendance has been recorded.
-              </EmptyState>
+              earlierBusy ? <WorkspaceLoader /> : (
+                <EmptyState icon={<CalendarX2 className="h-5 w-5" />} title={viewing ? `No attendance recorded for you in ${viewing.label}` : 'No attendance taken yet this semester'}>
+                  {viewing ? 'Events of that semester where your attendance was recorded appear here.' : 'Events appear here once they have taken place and their attendance has been recorded.'}
+                </EmptyState>
+              )
             ) : shown.length === 0 ? (
               <p className="border border-dashed border-separator px-4 py-5 text-sm text-muted-foreground">
                 {filter === 'missed' ? 'You have not missed any event this semester.' : 'No event attended yet this semester.'}
@@ -464,9 +483,22 @@ export default function MyEvents({ onNavigate }: { onNavigate?: (section: string
               </ul>
             )}
             <p className="text-[13px] text-muted-foreground">
-              Counted: the events of {semester.label} held so far where attendance was taken, Association on Display days included, as in People &gt; Members.
+              Counted: the events of {(viewing ?? semester).label} {viewing ? '' : 'held so far '}where attendance was taken, Association on Display days included, as in People &gt; Members.
               Attended means you were marked present at the event.
             </p>
+            {/* Step 127: an earlier semester, one small button away; this semester, back. */}
+            <div className="flex flex-wrap items-center gap-2" data-my-events-earlier>
+              {viewing && (
+                <Button type="button" data-ro variant="outline" size="sm" className="h-11 font-body lg:h-8" onClick={() => setViewing(null)}>
+                  <CalendarDays className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />This semester
+                </Button>
+              )}
+              {earlierSemesters.filter((s) => s.key !== viewing?.key).slice(0, viewing ? 6 : 1).map((s) => (
+                <Button key={s.key} type="button" data-ro variant="outline" size="sm" className="h-11 font-body lg:h-8" disabled={earlierBusy} onClick={() => void openEarlier(s)}>
+                  <History className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />{viewing ? s.label : `Earlier semesters: ${s.label}`}
+                </Button>
+              ))}
+            </div>
           </section>
 
           {/* ---- 4. Something wrong? ---------------------------------- */}

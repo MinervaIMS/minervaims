@@ -86,7 +86,7 @@ export function PersonPanel({ person, index, data, people, ties, best, onClose, 
             <section>
               <h3 className="mb-1 font-serif text-lg text-accent">Strongest ties</h3>
               <p className="mb-2 font-body text-xs text-muted-foreground">
-                The strength adds up what two people shared, each time: a report or two heads on the same Board 1, the President and the Vice-President 1.5, a head with either of them 1.25, a semester in the same division 0.5, a head and a new joiner of their division 0.5. How it works lists every weight.
+                The strength adds up what two people shared, each time: a report or two heads on the same Board 1, the President and the Vice-President 1.5, a head with either of them 1.25, a successful referral 0.75, a semester in the same division 0.5, a head and a new joiner of their division 0.5. How it works lists every weight.
               </p>
               {strongest.length === 0 ? (
                 <p className="font-body text-sm text-muted-foreground">No ties yet.</p>

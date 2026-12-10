@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="December 8th, 2026"
+      lastUpdated="December 10th, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -355,6 +355,12 @@ const PrivacyPolicy = () => (
           Statute, and in which semester; it is visible only to those who can see that person's past semesters.
         </p>
         <p>
+          <strong>Member directory.</strong> So that members can reach one another, every member on the current register
+          can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile
+          and joining semester of the other current members. The rest of the member record, such as participation in
+          events, emails received and membership status, is visible only to the Board of Directors and Operations.
+        </p>
+        <p>
           <strong>Internal reference code.</strong> Each person who is or was a member receives a random internal
           code that links their membership, roster, alumni and certificate records, so that one person's history stays
           together when they move from member to alumnus. The code carries no information about the person, is used
@@ -363,7 +369,8 @@ const PrivacyPolicy = () => (
         <p>
           <strong>Analysis of the community.</strong> To understand how the Society&apos;s community of members and alumni
           develops over time, the Workspace analyses the records it already keeps about participation in the Society&apos;s
-          activities and computes statistical indicators of how people are connected, updated regularly. The results are
+          activities, including which member referred a person who then joined the Society, and computes statistical
+          indicators of how people are connected, updated regularly. The results are
           visible only to persons the association authorises, are never published, and no decision about anyone is taken by
           automated means on their basis. The legal basis is the association&apos;s legitimate interest in understanding and
           strengthening its community, article 6(1)(f) GDPR. Anyone may object at any time (section 17) and is then left out

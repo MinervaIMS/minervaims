@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ interface Props {
   /** Currently selected values. Empty array means "show all". */
   selected: string[];
   onChange: (next: string[]) => void;
+  /** Drawn in place of the label (Step 127: a column that also orders the rows); the label still names the filter. */
+  heading?: ReactNode;
 }
 
 /**
@@ -19,7 +21,7 @@ interface Props {
  * opens a checkbox list. Several values can be selected at once; an empty
  * selection shows everything. Reused across every workspace table.
  */
-export function ColumnFilter({ label, options, selected, onChange }: Props) {
+export function ColumnFilter({ label, options, selected, onChange, heading }: Props) {
   const active = selected.length > 0;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
@@ -31,7 +33,7 @@ export function ColumnFilter({ label, options, selected, onChange }: Props) {
 
   return (
     <div className="flex items-center gap-1">
-      <span>{label}</span>
+      {heading ?? <span>{label}</span>}
       <Popover>
         <PopoverTrigger asChild>
           <button

@@ -15,14 +15,22 @@ import type { FitAnswers, FitQuestion, FitStep, FitYear } from './division-fit';
 // on: it can only ever get shorter, never longer.
 export const FIT_MOST_QUESTIONS = 7;
 
-/** The card's title once the result is shown (Step 119). */
-export const FIT_RESULT_TITLE = 'What division in Minerva suits you best?';
 /**
  * The question the test opens on, and keeps at the head of each question
  * (Step 120: the President's choice, in place of "Division Fit", a name a
- * visitor could misread).
+ * visitor could misread; Step 127: the same words as the result's).
  */
-export const FIT_INTRO_TITLE = 'What’s your Minerva division?';
+export const FIT_INTRO_TITLE = 'What division in Minerva suits you best?';
+/**
+ * The question the result answers (Step 119). Since Step 127 the result
+ * card shows no title of its own: it is the page's heading for readers of
+ * the page structure alone.
+ */
+export const FIT_RESULT_TITLE = FIT_INTRO_TITLE;
+/** A place's name on the result card (Step 127): "Investment Research at Minerva". */
+export function fitPlaceTitle(name: string): string {
+  return `${name} at Minerva`;
+}
 
 export type FitAt = 'year' | FitQuestion['key'];
 

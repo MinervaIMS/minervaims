@@ -12,6 +12,7 @@ import { declarationRequired } from '../_shared/declarations.ts';
 import { applicationHistory, lockRefusal, readApplicationLock, readClosedCollections } from '../_shared/application-lock.ts';
 import { applicationLock, isApplicationLocked, roundOf } from '../_shared/application-rounds.ts';
 import { CODE_ROLES, archiveMatches, chunked, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
+import { actsOnPage, intakeOfRow, raisedRows, rowsOnPage } from '../_shared/recruiting-access.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -237,14 +238,27 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
     audit.actor(user, roles.map((r) => r.role));
     const roleNames = roles.map((r) => r.role);
     const isAdminEmail = user.email === 'as.minerva@unibocconi.it';
-    const canAll = isAdminEmail || roleNames.some((r) => FULL_ACCESS.includes(r));
+    // =====================================================================
+    // STEP 127: THE PRESIDENT'S CHANGES TO CANDIDATES SCREENING. A role the
+    // President hid from the page does not count here; a role raised onto
+    // it (Media & Communication analysts helping in a round, say) reviews,
+    // with its own division's intake as its scope; a role set to View reads
+    // and leaves notes, one set to Full also moves candidates. With no
+    // change saved, every answer is the one the lists below always gave
+    // (_shared/recruiting-access.ts).
+    // =====================================================================
+    const SCREENING = 'applications-screening';
+    const onPage = rowsOnPage(roles, SCREENING);
+    const raised = raisedRows(onPage, SCREENING, [...FULL_ACCESS, ...REVIEW_ROLES]);
+    const canAll = isAdminEmail || onPage.some((r) => FULL_ACCESS.includes(r.role) && actsOnPage(r, SCREENING, () => true));
     const reviewerDivisions = [...new Set(
-      roles
-        .filter((r) => REVIEW_ROLES.includes(r.role))
-        .map((r) => (JOINT_INTAKE_HEADS.includes(r.role) ? JOINT_INTAKE : intakeOf(r.division)))
+      [...onPage.filter((r) => REVIEW_ROLES.includes(r.role)), ...raised]
+        .map((r) => (JOINT_INTAKE_HEADS.includes(r.role) ? JOINT_INTAKE : intakeOfRow(r)))
         .filter((d): d is string => !!d && EVALUATION_DIVISIONS.includes(d)),
     )];
-    const isReviewer = canAll || reviewerDivisions.length > 0;
+    // A Board office set to View, or a role raised without a division,
+    // still reads the whole intake (every reviewer does, below).
+    const isReviewer = canAll || reviewerDivisions.length > 0 || raised.length > 0 || onPage.some((r) => FULL_ACCESS.includes(r.role));
     if (!isReviewer) return json({ error: 'Access denied' }, 403);
     // Step 125b: the applicant's code (one per person, as people.code),
     // for the roles that read codes in People > Time Machine.
@@ -276,7 +290,7 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
     const canSeeAllDivisions = isReviewer;
 
     // May this caller change where a candidate sits in the process?
-    const canProgress = canAll || roleNames.some((r) => REVIEW_ROLES.includes(r) && !NOTES_ONLY_ROLES.includes(r));
+    const canProgress = canAll || onPage.some((r) => actsOnPage(r, SCREENING, (role) => REVIEW_ROLES.includes(role) && !NOTES_ONLY_ROLES.includes(role)));
     const canOffer = isAdminEmail || roleNames.some((r) => OFFER_ROLES.includes(r));
     const OFFER_DENIED = 'Sending an offer is reserved for the President and the Admin.';
     const PROGRESS_DENIED = 'Your role can review candidates and add notes, but not change a candidate\'s progression. Ask the President, Vice President or a Head to move this candidacy.';

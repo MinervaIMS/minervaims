@@ -100,10 +100,14 @@ Deno.serve(audited('admin-users', async (req, audit) => {
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      const [{ data: profiles, error: pErr }, { data: allRoles, error: rErr }, { data: apps }] = await Promise.all([
+      const [{ data: profiles, error: pErr }, { data: allRoles, error: rErr }, { data: apps }, { data: memberRows }] = await Promise.all([
         supabaseAdmin.from('profiles').select('id, email, full_name, created_at').order('created_at', { ascending: false }),
         supabaseAdmin.from('user_roles').select('id, user_id, role, division'),
         supabaseAdmin.from('applications').select('user_id'),
+        // Step 127: each account's member record, for the photo, the phone
+        // and the membership status beside it (the readers of this page
+        // are the Board, who read the whole record in People > Members).
+        supabaseAdmin.from('members').select('id, user_id, email, photo_url, phone, membership_status, linkedin_url'),
       ]);
       if (pErr) throw pErr;
       if (rErr) throw rErr;
@@ -112,6 +116,7 @@ Deno.serve(audited('admin-users', async (req, audit) => {
           profiles: profiles || [],
           roles: allRoles || [],
           applicantIds: (apps || []).map((a: { user_id: string }) => a.user_id),
+          members: memberRows || [],
           canManage: isAdmin,
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

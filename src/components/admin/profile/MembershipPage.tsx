@@ -1,10 +1,14 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import logoWhite from '@/assets/logo-white.svg';
 import { Link } from 'react-router-dom';
 import { Award, Download, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { verifyPath, type CertificateStatus } from '@/lib/certificate-api';
-import { journeyLine } from '@/lib/membership-welcome';
+import { heroFacts, heroLine, heroTiles } from '@/lib/membership-hero';
+import { useAuth } from '@/contexts/AuthContext';
+import { myCircle } from '@/lib/profile-api';
+import { currentSemester } from '@/lib/semester';
+import { useTakingTurns } from '@/components/admin/motion/useTakingTurns';
 import type { CareerHistory, MyProjects } from '@/lib/profile-api';
 import { StatusChip, longDate } from '@/components/admin/profile/profile-ui';
 import { MyFeeSection } from '@/components/admin/profile/FeeStatusCard';
@@ -62,31 +66,58 @@ const STANDING_NOTE: Record<string, string> = {
 };
 
 
-function Stat({ value, label }: { value: string; label: string }) {
+/** The night sky behind the welcome, loaded on its own (Step 127). */
+const HeroSky = lazy(() => import('@/components/admin/motion/HeroSky'));
+
+function Stat({ value, label, turn, factKey }: { value: string; label: string; turn: number; factKey: string }) {
   return (
-    <div className="min-w-0 rounded-xl bg-accent-foreground/10 px-3 py-2.5 sm:px-4 sm:py-3">
-      <div className="font-serif text-lg leading-tight tabular-nums sm:text-2xl">{value}</div>
-      <div className="mt-0.5 text-[11px] uppercase leading-snug tracking-wider text-accent-foreground/75 sm:text-xs">{label}</div>
+    <div className="min-w-0 overflow-hidden rounded-xl bg-accent-foreground/10 px-3 py-2.5 backdrop-blur-[2px] sm:px-4 sm:py-3" data-motion>
+      {/* Step 127: a new figure arrives with a short rise (`.mh-turn`, transform and opacity). */}
+      <div key={factKey} className={turn > 0 ? 'mh-turn' : undefined} data-motion>
+        <div className="truncate font-serif text-lg leading-tight tabular-nums sm:text-2xl">{value}</div>
+        {/* On a phone the label may take two lines (three below 380 pixels,
+            where People you worked with needs them), always reserved, so the
+            card keeps its height as the figures take turns. */}
+        <div className="mt-0.5 min-h-[2.5em] text-[11px] uppercase leading-tight tracking-normal text-accent-foreground/75 max-[379px]:min-h-[3.75em] sm:min-h-0 sm:truncate sm:text-xs sm:leading-snug sm:tracking-wider">{label}</div>
+      </div>
     </div>
   );
 }
 
-/** The welcome: a card in the Society's colour, as a membership card. */
+/**
+ * THE WELCOME (Step 115; warm since Step 127, as the President asked): the
+ * member's first name, one line of the day that speaks to them as one of
+ * the Society's own (src/lib/membership-hero.ts), and three of their
+ * figures taking turns, on the real night sky over Milan (HeroSky), the
+ * Society's purple rising from the foot of the card.
+ */
 function WelcomeCard({ firstName, groups, published, loading }: {
   firstName: string | null; groups: SemesterGroup[]; published: number; loading: boolean;
 }) {
-  const firstSemester = groups[groups.length - 1]?.label ?? null;
-  const semestersServed = groups.length;
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [people, setPeople] = useState<number | null>(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    myCircle().then((c) => { if (alive) setPeople(c ? c.people : null); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [userId]);
+  const input = useMemo(() => ({ firstName, semesters: groups, reports: published, people, today: new Date() }), [firstName, groups, published, people]);
+  const facts = useMemo(() => heroFacts(input), [input]);
+  const turn = useTakingTurns(facts.length);
+  const tiles = heroTiles(facts, turn);
   return (
-    <section aria-labelledby="ms-welcome" className="relative overflow-hidden rounded-2xl bg-accent text-accent-foreground" data-membership-welcome>
-      {/* Step 116: centred on the right edge, as tall as the card (less its
-          margins) at every height the card takes. */}
+    <section aria-labelledby="ms-welcome" className="relative overflow-hidden rounded-2xl bg-black text-accent-foreground" data-membership-welcome>
+      <Suspense fallback={null}><HeroSky semesterKey={currentSemester().key} /></Suspense>
+      {/* The Society's purple, rising from the foot of the card, under the words. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-accent/85 via-accent/35 to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-4 left-[45%] right-4 flex items-center justify-end sm:inset-y-6 sm:right-7" data-welcome-logo>
         <img
           src={logoWhite}
           alt=""
           draggable={false}
-          className="h-full max-h-full w-auto max-w-full select-none object-contain object-right opacity-[0.09]"
+          className="h-full max-h-full w-auto max-w-full select-none object-contain object-right opacity-[0.08]"
         />
       </div>
       <div className="relative p-5 sm:p-7">
@@ -94,14 +125,14 @@ function WelcomeCard({ firstName, groups, published, loading }: {
         <h2 id="ms-welcome" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
           {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
         </h2>
-        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-accent-foreground/85" aria-live="polite">
-          {loading ? 'Reading your path through the Society.' : journeyLine(groups)}
+        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-accent-foreground/90" aria-live="polite" data-welcome-line>
+          {loading ? 'Reading your path through the Society.' : heroLine(input)}
         </p>
-        {/* One row at every width: three numbers read together, the label under each. */}
-        <div className="mt-5 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
-          <Stat value={loading ? '-' : firstSemester ?? 'Not yet'} label="Member since" />
-          <Stat value={String(semestersServed)} label={semestersServed === 1 ? 'Semester' : 'Semesters'} />
-          <Stat value={String(published)} label={published === 1 ? 'Published report' : 'Published reports'} />
+        {/* Three figures at every width, taking turns with the others. */}
+        <div className="mt-5 grid max-w-xl grid-cols-3 gap-2 sm:gap-3" data-welcome-figures>
+          {loading
+            ? ['Member since', 'Days with Minerva', 'Semesters'].map((l) => <Stat key={l} value="-" label={l} turn={0} factKey={l} />)
+            : tiles.map((f, i) => <Stat key={i} value={f.value} label={f.label} turn={turn} factKey={f.key} />)}
         </div>
       </div>
     </section>

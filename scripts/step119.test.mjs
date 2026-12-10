@@ -64,8 +64,10 @@ test('Division Fit: no Welcome, no pause button, no theme label, no year note', 
 
 test('Division Fit: the result under its own title, lighter, with the plain guidance line', async () => {
   const page = read('src/pages/DivisionFit.tsx');
-  // Step 120: the question the test opens on heads every other screen.
-  assert.match(page, /\{phase\.kind === 'result' \? FIT_RESULT_TITLE : FIT_INTRO_TITLE\}/);
+  // Step 120: the question the test opens on heads every other screen; Step 127: not
+  // the result's, which keeps it for readers of the page only (sr-only).
+  assert.match(page, /\{phase\.kind === 'result' && <h1 className="sr-only" data-fit-title>\{FIT_RESULT_TITLE\}<\/h1>\}/);
+  assert.match(page, /\{phase\.kind !== 'result' && <h1 className="font-serif text-lg leading-tight text-accent sm:text-xl" data-fit-title>\{FIT_INTRO_TITLE\}<\/h1>\}/);
   assert.match(page, /\{phase\.kind !== 'result' && <FitProgress index=\{progress\.index\} total=\{progress\.total\} \/>\}/, 'no progress on the result');
   const { FIT_RESULT_TITLE } = await load('src/lib/division-fit-progress.ts', 'progress');
   assert.equal(FIT_RESULT_TITLE, 'What division in Minerva suits you best?');
@@ -109,8 +111,11 @@ test('the lion: round ends from an exact radius, every line fits a phone', async
   assert.match(block, /-webkit-clip-path: inset\(0 0 0 calc\(100% - var\(--lion\)\) round var\(--lion-r\)\);/);
   assert.match(read('src/components/division-fit/FitLauncher.tsx'), /width=\{90\} height=\{90\}/);
   const L = await load('src/lib/division-fit-launcher.ts', 'launcher');
-  for (const line of L.FIT_LAUNCHER_LINES) assert.ok(line.length <= 32, `fits a 360px phone: ${line}`);
-  assert.deepEqual(L.FIT_LAUNCHER_LINES, ['Which Minerva division is yours?', 'Find your Minerva division', 'Which division suits you best?']);
+  // Step 127: "Which division in Minerva is yours?" (35 characters) needs 319.2px of the 320px
+  // a 360px phone leaves the pill, with its left padding 1rem there (measured in a browser).
+  for (const line of L.FIT_LAUNCHER_LINES) assert.ok(line.length <= 35, `fits a 360px phone: ${line}`);
+  assert.match(block, /@media \(max-width: 389px\) \{\s*\.fit-launcher__text \{ font-size: 1rem; \}[\s\S]*?\.fit-launcher__pill \{ padding-left: 1rem; \}\s*\}/);
+  assert.deepEqual(L.FIT_LAUNCHER_LINES, ['Which division in Minerva is yours?', 'Find your Minerva division', 'Which division suits you best?']);
 });
 
 test('the background: purple easier to see on black, the Abstract look kept a little less saturated', async () => {
@@ -235,7 +240,7 @@ test('the expulsion mark: kept on the person, shown where their history shows, n
   assert.deepEqual(E.expulsionSemesters([{ semester: '2024-fall' }, { semester: '2025-spring' }, { semester: '2027-fall' }], '2026-fall'), ['2026-fall', '2025-spring', '2024-fall'], 'newest first, never after the current one');
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.ok(policy.includes("Where it applies, the roster also records that a member was expelled under Article 9 of the Statute, and in which semester; it is visible only to those who can see that person's past semesters."));
-  assert.match(policy, /lastUpdated="December (5th|6th|8th), 2026"/);
+  assert.match(policy, /lastUpdated="December (5th|6th|8th|10th), 2026"/);
   for (const f of ['src/lib/site-search-data.ts', 'src/pages/MembersIndex.tsx', 'src/pages/Alumni.tsx']) assert.doesNotMatch(read(f), /expelled/i, `${f} says nothing`);
 });
 

@@ -415,6 +415,8 @@ const REVIEWER_ROLES = ['head_of_division', 'team_leader', 'portfolio_manager', 
 
 /** The two Heads who run the joint intake, whatever division their row carries. */
 const JOINT_INTAKE_HEADS = ['head_of_media', 'head_of_operations'];
+/** Step 127: every role whose intake is the joint one (mirrors JOINT_INTAKE_ROLES on the server). */
+const JOINT_INTAKE_ROLES = ['head_of_media', 'head_of_operations', 'media_analyst', 'operations_analyst'];
 
 // =====================================================================
 // UNSCOPED IN RECRUITING IS A WIDER SET THAN "FULL ACCESS".
@@ -440,12 +442,20 @@ const RECRUITING_UNSCOPED_ROLES = ['admin', 'president', 'vice_president', 'head
 export function reviewerDivisionsOf(
   roles: { role: string; division?: OrgDivision | string | null }[] | null | undefined,
   isFullAccess: boolean,
+  /**
+   * Step 127: the President's changes to Candidates Screening (Role
+   * Permissions), as `_shared/recruiting-access.ts` reads them on the
+   * server: a hidden role does not count, a Board office set below Full is
+   * scoped, and a role raised to Full works on its own division's intake.
+   */
+  changeOf: (role: string) => 'none' | 'view' | 'edit' | 'manage' | null = () => null,
 ): OrgDivision[] | null {
   if (isFullAccess) return null;
-  if ((roles || []).some((r) => RECRUITING_UNSCOPED_ROLES.includes(r.role))) return null;
-  const own = (roles || [])
-    .filter((r) => REVIEWER_ROLES.includes(r.role))
-    .map((r) => (JOINT_INTAKE_HEADS.includes(r.role) ? JOINT_INTAKE : intakeDivision(r.division as OrgDivision | null)))
+  const rows = (roles || []).filter((r) => changeOf(r.role) !== 'none');
+  if (rows.some((r) => RECRUITING_UNSCOPED_ROLES.includes(r.role) && (changeOf(r.role) ?? 'manage') === 'manage')) return null;
+  const raised = rows.filter((r) => changeOf(r.role) === 'manage' && !REVIEWER_ROLES.includes(r.role) && !RECRUITING_UNSCOPED_ROLES.includes(r.role));
+  const own = [...rows.filter((r) => REVIEWER_ROLES.includes(r.role)), ...raised]
+    .map((r) => (JOINT_INTAKE_HEADS.includes(r.role) || JOINT_INTAKE_ROLES.includes(r.role) ? JOINT_INTAKE : intakeDivision(r.division as OrgDivision | null)))
     .filter((d): d is OrgDivision => !!d && RECRUITING_DIVISIONS.includes(d));
   return Array.from(new Set(own));
 }

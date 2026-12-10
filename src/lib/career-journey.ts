@@ -17,6 +17,7 @@
 
 import type { CareerEntry, ProjectReport } from '@/lib/profile-api';
 import { semesterOf } from '@/lib/semester';
+import { rosterDivisionLabel } from '@/lib/rosters';
 
 /** `2025-fall` as a number that counts semesters (as profile-api's semesterOrdinal; kept here so this file stays pure). */
 const semesterOrdinal = (key: string) => {
@@ -57,25 +58,52 @@ const keyOf = (g: Pick<JourneySemester, 'roles'>) => g.roles.map((r) => `${r.rol
 /**
  * The line of memory for a chapter, by the most senior role in it. Short
  * and in the second person; the first chapter of a longer path, held as
- * an analyst, is where it all began.
+ * an analyst, is where it all began. Since Step 127 it is personal: it
+ * names the member's division where it can, how long a first chapter
+ * lasted, and, for a chapter with several reports, what there is to show
+ * for it. The Head of Asset Management's line says what the role is: the
+ * research and the reports of every division and every fund, with a hand
+ * for each Head when they need one.
  */
-export function chapterMemory(roles: Pick<CareerEntry, 'role' | 'division'>[], index: number, total: number): string {
+export function chapterMemory(
+  roles: Pick<CareerEntry, 'role' | 'division'>[],
+  index: number,
+  total: number,
+  context: { semesters?: number; reports?: number } = {},
+): string {
   const has = (re: RegExp) => roles.some((r) => re.test(r.role));
-  if (has(/^President\b/)) return total > 1 ? 'Leading the Society you once joined.' : 'Leading the Society.';
-  if (has(/^Vice President\b/)) return 'Steering the Society, side by side with the President.';
-  if (has(/^(Co-)?Head of Asset Management\b/)) return 'Every fund, in your hands.';
-  if (has(/^(Co-)?Head of Media/)) return 'The Society\'s voice, in your hands.';
-  if (has(/^(Co-)?Head of Operations\b/)) return 'Behind every event, there was you.';
-  if (roles.some((r) => /^(Co-)?Head of /.test(r.role))) return index > 0 ? 'And then, coordinating the whole division.' : 'Coordinating the whole division.';
-  if (has(/^Portfolio Manager\b/)) return 'The day you managed your own fund.';
-  if (has(/Team Leader$/)) return 'The day you managed your own team.';
-  if (has(/Senior Analyst$/)) return 'The day others came to you for advice.';
-  if (has(/Advisor$/)) return 'Sharing everything you learnt here.';
-  if (index === 0 && total > 1) return 'Where it all began.';
-  if (roles.some((r) => r.division === 'media' || /^Media/.test(r.role))) return 'Telling the Society\'s story.';
-  if (roles.some((r) => r.division === 'operations' || /^Operations/.test(r.role))) return 'Making every event happen.';
-  if (roles.some((r) => !NOT_RESEARCH.has(r.division))) return index === 0 ? 'Where it all began.' : 'Deep in the research.';
-  return index === 0 ? 'Where it all began.' : 'Another chapter with Minerva.';
+  const research = roles.find((r) => !NOT_RESEARCH.has(r.division));
+  const division = research ? rosterDivisionLabel(research.division) : null;
+  const named = division && division !== 'No division stated' ? division : null;
+  const base = ((): string => {
+    if (has(/^President\b/)) return total > 1 ? 'Leading the Society you once joined' : 'Leading the Society';
+    if (has(/^Vice President\b/)) return 'Steering the Society, side by side with the President';
+    if (has(/^(Co-)?Head of Asset Management\b/)) return 'The research of every division and every fund in your care, and a hand for every Head who needs one';
+    if (has(/^(Co-)?Head of Media/)) return 'The Society\'s voice, in your hands';
+    if (has(/^(Co-)?Head of Operations\b/)) return 'Behind every event, there was you';
+    if (roles.some((r) => /^(Co-)?Head of /.test(r.role))) {
+      const what = named ? `leading ${named}` : 'coordinating the whole division';
+      return index > 0 ? `And then, ${what}` : what.charAt(0).toUpperCase() + what.slice(1);
+    }
+    if (has(/^Portfolio Manager\b/)) return 'The day you managed your own fund';
+    if (has(/Team Leader$/)) return 'The day you managed your own team';
+    if (has(/Senior Analyst$/)) return 'The day others came to you for advice';
+    if (has(/Advisor$/)) return 'Sharing everything you learnt here';
+    if (index === 0 && total > 1) {
+      const n = context.semesters ?? 1;
+      if (named && n > 1) return `Where it all began: ${n} semesters in ${named}`;
+      return named ? `Where it all began, in ${named}` : 'Where it all began';
+    }
+    if (roles.some((r) => r.division === 'media' || /^Media/.test(r.role))) return 'Telling the Society\'s story';
+    if (roles.some((r) => r.division === 'operations' || /^Operations/.test(r.role))) return 'Making every event happen';
+    if (research) {
+      if (index === 0) return named ? `Where it all began, in ${named}` : 'Where it all began';
+      return named ? `Deep in the research of ${named}` : 'Deep in the research';
+    }
+    return index === 0 ? 'Where it all began' : 'Another chapter with Minerva';
+  })();
+  const n = context.reports ?? 0;
+  return n >= 2 ? `${base}, with ${n} reports to show for it.` : `${base}.`;
 }
 
 /** The chapters of a path, first to last, with their reports. `groups` is newest first (careerSemesters). */
@@ -100,7 +128,7 @@ export function journeyChapters(groups: JourneySemester[], reports: ProjectRepor
       to: lastSem.label,
       semesters: run.semesters.length,
       current: run.semesters.some((s) => s.current),
-      memory: chapterMemory(first.roles, i, total),
+      memory: '',
       reports: [],
       firstReportId: null,
     };
@@ -119,6 +147,10 @@ export function journeyChapters(groups: JourneySemester[], reports: ProjectRepor
     }
     chapters[at].reports.push(r);
   }
+  // The line of memory, now that each chapter knows its reports (Step 127).
+  chapters.forEach((c, i) => {
+    c.memory = chapterMemory(c.roles, i, total, { semesters: c.semesters, reports: c.reports.filter((r) => r.status === 'published').length });
+  });
   const firstPublished = dated.find((r) => r.status === 'published' && r.date);
   if (firstPublished) {
     const holder = chapters.find((c) => c.reports.includes(firstPublished));

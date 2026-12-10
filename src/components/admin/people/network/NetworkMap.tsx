@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Expand, Maximize2, Minus, Plus, Shrink } from 'lucide-react';
 import type { NetworkPerson, NetworkTieRow } from '@/lib/people-network-api';
 
 // =====================================================================
@@ -43,7 +43,7 @@ function hslVar(el: Element, name: string, alpha = 1): string {
 
 interface View { k: number; tx: number; ty: number }
 
-export function NetworkMap({ people, ties, selected, onSelect, colourOf, focus = null }: {
+export function NetworkMap({ people, ties, selected, onSelect, colourOf, focus = null, fill, fullScreen = false, onFullScreen }: {
   people: NetworkPerson[];
   ties: NetworkTieRow[];
   selected: number | null;
@@ -52,6 +52,12 @@ export function NetworkMap({ people, ties, selected, onSelect, colourOf, focus =
   colourOf: (person: NetworkPerson) => string;
   /** A division to keep in colour, the rest greyed. */
   focus?: string | null;
+  /** The height to fill (Step 127: the full-screen map), in place of the page's. */
+  fill?: number;
+  /** Whether the map fills the screen (Step 127), for its button's words. */
+  fullScreen?: boolean;
+  /** Opens or closes the full-screen map (Step 127); no button without it. */
+  onFullScreen?: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
@@ -60,7 +66,7 @@ export function NetworkMap({ people, ties, selected, onSelect, colourOf, focus =
   const [hover, setHover] = useState<number | null>(null);
   const [view, setView] = useState<View>({ k: 1, tx: 0, ty: 0 });
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
-  const height = width && width < 640 ? HEIGHT_PHONE : HEIGHT_DESK;
+  const height = fill && fill > 200 ? Math.round(fill) : width && width < 640 ? HEIGHT_PHONE : HEIGHT_DESK;
 
   useEffect(() => {
     const el = wrap.current;
@@ -356,6 +362,19 @@ export function NetworkMap({ people, ties, selected, onSelect, colourOf, focus =
           <Maximize2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
+      {/* Step 127: the map can fill the screen, and come back. */}
+      {onFullScreen && (
+        <button
+          type="button"
+          data-ro
+          data-network-fullscreen
+          onClick={onFullScreen}
+          className="absolute right-2 top-2 inline-flex h-11 items-center gap-1.5 border border-separator bg-background px-3 font-body text-sm text-foreground hover:bg-muted/50 lg:h-9"
+        >
+          {fullScreen ? <Shrink className="h-4 w-4" aria-hidden="true" /> : <Expand className="h-4 w-4" aria-hidden="true" />}
+          {fullScreen ? 'Close full screen' : 'Full screen'}
+        </button>
+      )}
     </div>
   );
 }

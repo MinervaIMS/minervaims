@@ -228,8 +228,9 @@ test('the answers are cards, tapped or chosen with a number key, Enter continues
 test('the voice is personal: welcomed, thanked, invited', () => {
   const page = read('src/pages/DivisionFit.tsx');
   // Step 120: the welcome is the President's question (FIT_INTRO_TITLE) and line.
-  assert.match(read('src/lib/division-fit-progress.ts'), /export const FIT_INTRO_TITLE = 'What’s your Minerva division\?';/);
-  for (const words of ['{FIT_INTRO_TITLE}', 'Your talent has a place at Minerva. Find the division that fits the way you think.', 'Let’s begin', 'Thank you. Now, picture this:', 'Good news: one question fewer than we thought.', 'Last one. You’re nearly there!', 'Thank you. Finding your match']) {
+  // Step 127: the new question, and the second sentence always on its own line.
+  assert.match(read('src/lib/division-fit-progress.ts'), /export const FIT_INTRO_TITLE = 'What division in Minerva suits you best\?';/);
+  for (const words of ['{FIT_INTRO_TITLE}', '<span className="block">Your talent has a place at Minerva.</span>', '<span className="block">Find the division that fits the way you think.</span>', 'Let’s begin', 'Thank you. Now, picture this:', 'Good news: one question fewer than we thought.', 'Last one. You’re nearly there!', 'Thank you. Finding your match']) {
     assert.ok(page.includes(words), words);
   }
   const result = read('src/components/division-fit/FitResultView.tsx');
@@ -238,7 +239,9 @@ test('the voice is personal: welcomed, thanked, invited', () => {
     assert.ok(result.includes(words), words);
   }
   // Guidance, not selection, said at the start and at the end (Step 120: formally).
-  assert.match(page, /This test aims to improve guidance throughout the application process\. Its answers are not a selection\s+criterion: only the preference stated in the application form is\./);
+  // Step 127: the clause on the application form's preference is gone.
+  assert.match(page, /This test aims to improve guidance throughout the application process\. Its answers are not a selection\s+criterion\. Media &amp; Communication and Operations are not part of the test:/);
+  assert.doesNotMatch(page, /only the preference stated in the application form is/);
   assert.match(result, /not a selection criterion: it is purely guidance for prospective applicants/);
 });
 

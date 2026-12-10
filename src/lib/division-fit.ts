@@ -126,7 +126,7 @@ export function explainEvidence(e: FitEvidence | null): string {
 // and the replies kept for one sitting, in a module of their own with no
 // network or browser access, so the tests can run them as they are.
 // =====================================================================
-export { FIT_MOST_QUESTIONS, FIT_INTRO_TITLE, FIT_RESULT_TITLE, fitProgress, fitStepKey, createFitReplyCache, type FitAt } from './division-fit-progress';
+export { FIT_MOST_QUESTIONS, FIT_INTRO_TITLE, FIT_RESULT_TITLE, fitPlaceTitle, fitProgress, fitStepKey, createFitReplyCache, type FitAt } from './division-fit-progress';
 import { createFitReplyCache } from './division-fit-progress';
 
 /** The replies of one sitting, asked of the `division-fit` function. */

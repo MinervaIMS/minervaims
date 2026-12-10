@@ -64,6 +64,15 @@ export async function myCareerHistory(): Promise<CareerHistory> {
   return data as CareerHistory;
 }
 
+/** Step 127: how many people the signed-in member worked with (counts only; `my_circle`). */
+export interface MyCircle { teammates: number; coauthors: number; people: number }
+
+export async function myCircle(): Promise<MyCircle | null> {
+  const { data, error } = await rpc('my_circle');
+  if (error || !data) return null;
+  return data as MyCircle;
+}
+
 export async function myProjects(): Promise<MyProjects> {
   const { data, error } = await rpc('my_report_projects');
   // No answer at all is a failure too: the database has not got the

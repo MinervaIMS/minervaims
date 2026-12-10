@@ -69,6 +69,32 @@ const db = supabase as unknown as {
   };
 };
 
+/** A current member as the directory shows them to every member (Step 127). */
+export interface DirectoryRow {
+  id: string;
+  first_name: string;
+  surname: string;
+  photo_url: string | null;
+  division: OrgDivision;
+  role: AppRole;
+  phone: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  /** The first semester the rosters show ("2024-fall"). */
+  since: string | null;
+}
+
+/**
+ * The member directory (Step 127): every current member, for every member,
+ * with the fields public inside the Society only (`member_directory()`).
+ */
+export async function memberDirectory(): Promise<DirectoryRow[]> {
+  const rpc = supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc('member_directory');
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) ? (data as DirectoryRow[]) : [];
+}
+
 /** Read the full roster (RLS allows staff to see all rows). */
 export async function listMembers(): Promise<MemberRow[]> {
   const { data, error } = await db.from('members').select('*').order('first_name', { ascending: true });

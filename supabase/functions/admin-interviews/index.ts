@@ -6,6 +6,7 @@ import { emailInterviewCalendarBlock } from '../_shared/calendar.ts';
 import { romeZone } from '../_shared/event-time.ts';
 import { notifyStaff, slotOpener } from '../_shared/staff-notify.ts';
 import { RECRUITING_DIVISIONS, headedIntakes, intakeLabel, intakeOf, divisionReading } from '../_shared/recruiting.ts';
+import { actsOnPage, intakeOfRow, pageChange, rowsOnPage } from '../_shared/recruiting-access.ts';
 import { readJsonObject, UNREADABLE_BODY, isIsoDate, isClockTime, type LooseBody } from '../_shared/request-body.ts';
 import { meetingLinkError } from '../_shared/meeting-link.ts';
 
@@ -153,9 +154,14 @@ Deno.serve(audited('admin-interviews', async (req, audit) => {
     const { data: roleRows } = await supabase.from('user_roles').select('role, division').eq('user_id', user.id);
     const roles = (roleRows || []) as Array<{ role: string; division: string | null }>;
     audit.actor(user, roles.map((r) => r.role));
-    const roleNames = roles.map((r) => r.role);
     const isAdminEmail = user.email === ADMIN_EMAIL;
-    const canAll = isAdminEmail || roleNames.some((r) => FULL_ACCESS.includes(r));
+    // Step 127: the President's changes to Technical Interviews (Settings >
+    // Role Permissions). A hidden role does not count; a role raised to View
+    // reads its division's calendar, to Full also runs it; an unchanged role
+    // is answered as before (_shared/recruiting-access.ts).
+    const CALENDAR = 'applications-interview-calendar';
+    const onPage = rowsOnPage(roles, CALENDAR);
+    const canAll = isAdminEmail || onPage.some((r) => FULL_ACCESS.includes(r.role) && actsOnPage(r, CALENDAR, () => true));
 
     // =====================================================================
     // Divisions the caller can OPEN slots for, and can VIEW.
@@ -168,12 +174,19 @@ Deno.serve(audited('admin-interviews', async (req, audit) => {
     // what the workspace matrix has always granted them; the Portfolio
     // Manager was missing here and was refused a page the menu offered.
     // =====================================================================
-    const manageDivisions = headedIntakes(roles);
+    const headRows = onPage.filter((r) => actsOnPage(r, CALENDAR, () => true));
+    const changedIntakes = (levels: string[]) => onPage
+      .filter((r) => levels.includes(pageChange(r.role, CALENDAR) ?? ''))
+      .map((r) => intakeOfRow(r))
+      .filter((d): d is string => !!d && INTERVIEW_DIVISIONS.includes(d));
+    const manageDivisions = [...new Set([...headedIntakes(headRows), ...changedIntakes(['manage'])])];
     const viewDivisions = [...new Set([
       ...manageDivisions,
-      ...roles
+      ...headedIntakes(onPage),
+      ...onPage
         .filter((r) => (r.role === 'team_leader' || r.role === 'portfolio_manager') && r.division && INTERVIEW_DIVISIONS.includes(r.division))
         .map((r) => r.division as string),
+      ...changedIntakes(['view', 'manage']),
     ])];
     const canManage = (division: string) => canAll || manageDivisions.includes(division);
     const canView = (division: string) => canAll || viewDivisions.includes(division);

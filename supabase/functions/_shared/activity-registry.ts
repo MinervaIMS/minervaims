@@ -60,7 +60,7 @@ export const PLACE: Record<string, Place> = {
   'admin-members': { section: 'People', subsection: 'Members' },
   'admin-readings': { section: 'Website', subsection: 'Readings' },
   'admin-rosters': { section: 'People', subsection: 'Time Machine' },
-  'people-network': { section: 'People', subsection: 'Network' },
+  'people-network': { section: 'People', subsection: 'Network Analysis' },
   'admin-resources': { section: 'Workspace', subsection: 'Resources' },
   // Step 110: Application Page and Form & Questions are Application Setup.
   'admin-settings': { section: 'Recruiting', subsection: 'Application Setup' },

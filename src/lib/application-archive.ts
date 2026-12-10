@@ -384,8 +384,12 @@ export async function archiveFileUrl(session: SessionSource, fileId: string, mod
   return call(session, { action: 'file-url', file_id: fileId, mode });
 }
 
-export async function deleteArchiveEntry(session: SessionSource, id: string): Promise<void> {
-  await call(session, { action: 'delete', id });
+/**
+ * Erase an application of a past round (Step 127: only on a request for
+ * deletion, with the day it was received, from the person file).
+ */
+export async function deleteArchiveEntry(session: SessionSource, id: string, requestedOn: string): Promise<void> {
+  await call(session, { action: 'delete', id, requested_on: requestedOn });
 }
 
 export async function removeArchiveFile(session: SessionSource, fileId: string): Promise<void> {

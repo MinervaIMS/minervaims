@@ -66,8 +66,8 @@ test('Option A: the menus, with Technical and Phone Interviews, Invites in Setti
   // Step 125b: Past Rounds, last.
   assert.deepEqual(menu('applications'), ['Candidates Screening', 'Technical Interviews', 'Phone Interviews', 'Offers', 'Application Setup', 'Applicant Preview', 'Past Rounds']);
   assert.deepEqual(menu('events'), ['My Events', 'Registration Forms', 'Attendance', 'Event Archive', 'Association On Display']);
-  // Step 120: Members, Alumni, Time Machine, Network.
-  assert.deepEqual(menu('people'), ['Members', 'Alumni', 'Time Machine', 'Network']);
+  // Step 120: Members, Alumni, Time Machine, Network (Network Analysis since Step 127).
+  assert.deepEqual(menu('people'), ['Members', 'Alumni', 'Time Machine', 'Network Analysis']);
   assert.deepEqual(menu('website'), ['Pages', 'Division Pages', 'Readings', 'Testimonials', 'Partnerships', 'History', 'FAQs']);
   assert.deepEqual(menu('settings'), ['Users', 'Invites', 'Role Permissions', 'Activity Log', 'Emails', 'Certificates', 'Declarations']);
   // The two pages reached from a button stay pages: their address, their permission, their case.

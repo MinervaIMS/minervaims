@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { logActivity } from '@/lib/activity-log';
 import { useAccess } from '@/hooks/useAccess';
-import { type OrgDivision } from '@/lib/roles';
+import { normalizeRole, type AppRole, type OrgDivision } from '@/lib/roles';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { Recommendation } from '@/components/admin/Recommendation';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
@@ -45,7 +45,7 @@ const plus30 = (t: string) => {
 };
 
 export default function InterviewCalendar() {
-  const { session, roles } = useAuth();
+  const { session, roles, accessChanges } = useAuth();
   const { toast } = useToast();
   const access = useAccess();
 
@@ -109,8 +109,9 @@ export default function InterviewCalendar() {
   const canChangeStatus = access.canManage('applications-screening');
   const canAddNotes = canChangeStatus || access.hasSpecial('applications-screening', 'candidates_notes_only');
   const myDivisions = useMemo(
-    () => reviewerDivisionsOf(roles as { role: string; division?: string | null }[] | null, access.isFullAccess),
-    [roles, access.isFullAccess],
+    () => reviewerDivisionsOf(roles as { role: string; division?: string | null }[] | null, access.isFullAccess,
+      (role) => accessChanges?.[normalizeRole(role as AppRole)]?.['applications-screening'] ?? null),
+    [roles, access.isFullAccess, accessChanges],
   );
 
   const openCandidateFor = (slot: StaffSlot) => {

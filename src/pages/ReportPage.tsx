@@ -134,19 +134,23 @@ const ReportPage = () => {
           computer the Society's seal in full colour beside the title, as
           the legal pages carry it (the same seal, drawn without a white ground,
           so it sits on the dotted field as it does on the fund charts). */}
+      {/* Step 127: a shorter band, and its dots fade into the white page
+          below instead of stopping at an edge. */}
       <div data-page-hero className="relative">
         <LightDotBackground />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-background/0 to-background md:h-36" aria-hidden="true" data-hero-fade />
         <div className="relative z-10 pt-[calc(84px+env(safe-area-inset-top))]">
           <PageIntroduction
             title={r.title}
             transparentBackground
+            compact
             tone="light"
-            aside={<img src={sealLogo} alt="" aria-hidden="true" width={208} height={208} className="hidden h-auto w-[176px] shrink-0 select-none lg:block xl:w-[208px]" draggable={false} />}
+            aside={<img src={sealLogo} alt="" aria-hidden="true" width={208} height={208} className="hidden h-auto w-[140px] shrink-0 select-none lg:block xl:w-[168px]" draggable={false} />}
           />
         </div>
       </div>
 
-      <section className="py-section-sm md:py-section bg-background">
+      <section className="pt-4 pb-section-sm md:pt-8 md:pb-section bg-background">
         <div className="container">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-10 lg:gap-16">
             <article className="min-w-0">
@@ -205,18 +209,6 @@ const ReportPage = () => {
                 </div>
               )}
 
-              <div className="mt-10">
-                <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Cite this report</h2>
-                <p className="font-body text-body bg-muted border-l-2 border-primary p-4 break-words" id="report-citation">{citation}</p>
-                <button
-                  type="button"
-                  onClick={copyCitation}
-                  className="mt-3 font-body text-small text-primary underline underline-offset-4 hover:text-accent"
-                  aria-describedby="report-citation"
-                >
-                  {copied ? 'Citation copied' : 'Copy the citation'}
-                </button>
-              </div>
             </article>
 
             <aside className="lg:pt-1">
@@ -252,6 +244,21 @@ const ReportPage = () => {
                 {r.authors.length > 0 && (<><dt className="text-muted-foreground">Authors</dt><dd className="text-foreground">{r.authors.length}</dd></>)}
               </dl>
             </aside>
+          </div>
+          {/* CITE THIS REPORT (Step 127): below the report's preview and its
+              Open and Download buttons, on a phone as on a computer, so the
+              reader meets the report before the way to cite it. */}
+          <div className="mt-12 max-w-3xl" data-report-cite>
+            <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Cite this report</h2>
+            <p className="font-body text-body bg-muted border-l-2 border-primary p-4 break-words" id="report-citation">{citation}</p>
+            <button
+              type="button"
+              onClick={copyCitation}
+              className="mt-3 font-body text-small text-primary underline underline-offset-4 hover:text-accent"
+              aria-describedby="report-citation"
+            >
+              {copied ? 'Citation copied' : 'Copy the citation'}
+            </button>
           </div>
           {/* THE NOTE ON THE NATURE OF THE REPORT (Step 112): the last thing in
               the white part of the page, under the report and its citation
