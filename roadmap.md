@@ -264,4 +264,4 @@
 - [ ] Check 1 failed as association account: System health data request times out; exact supplied SQL unchanged. Needs corrected package or approval for query/index work.
 - [ ] Check 5 failed with normal motion: existing card background throws reading tsd; reduced-motion Forgot password link succeeds after cookie answer. Needs corrected drawing package.
 - [x] Changed supplied regressions: 146 passed, 13 skipped (production output / replica database unavailable), zero failures. GitHub workflow copied; no accessibility scans or full build run locally.
-- [ ] Save and request publication after security check.
+- [x] Saved package/compatibility in 4fe349ba and 18a56b77; publication requested for minervaims.org, completion unconfirmed. Basic security refresh reports one System health dynamic-command warning; no findings changed or ignored.
