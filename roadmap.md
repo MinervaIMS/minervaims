@@ -217,8 +217,12 @@
 
 ## Step 128
 - [x] Read package and copy 108 files byte-exact.
-- [ ] Apply security migration with Cloud-required storage/grant/reference adaptations; verify five queries.
-- [ ] Deploy every function; remove orphan deployments and specified temporary secrets.
-- [ ] Configure email confirmation, leaked-password protection, and bucket restrictions; password minimum needs user setting.
-- [ ] Install dependencies, run supplied regressions and fundamental page checks.
-- [ ] Publish, verify completion, then apply applicant-column migration and check applicant status.
+- [x] Apply security migration 0079 with Cloud-required storage/grant/reference adaptations; five query results verified.
+- [x] Deploy all 59 functions; deleted hash-password, tmp-migrate-93b, tmp-jobtest-93b and macro-monitor. Both specified secrets absent.
+- [ ] Verify full deployed inventory and other requested deletions: available tools do not list deployments; 19 deletion attempts failed.
+- [x] Enable email confirmation and leaked-password protection; apply both bucket restrictions.
+- [ ] Set hosted password minimum to 12: this setting is user-controlled.
+- [x] Install requested dependency versions; 603 regression tests pass, 43 skip; preview build OK. Two-step card, Alumni section, populated Screening, homepage, Alumni and Privacy Policy checked as association account.
+- [ ] President code/save/revert check: requires President session and emailed code; no real permission changed.
+- [x] Publication requested for minervaims.org.
+- [ ] Verify latest publication before applying applicant-column migration; applicant status check needs test account with an application.
