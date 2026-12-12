@@ -225,4 +225,5 @@
 - [x] Install requested dependency versions; 603 regression tests pass, 43 skip; preview build OK. Two-step card, Alumni section, populated Screening, homepage, Alumni and Privacy Policy checked as association account.
 - [ ] President code/save/revert check: requires President session and emailed code; no real permission changed.
 - [x] Publication requested for minervaims.org.
-- [ ] Verify latest publication before applying applicant-column migration; applicant status check needs test account with an application.
+- [ ] Apply applicant-column migration only after latest publication completes: live site still serves e9bb2341 (10 December), so migration withheld to protect existing applicant pages.
+- [ ] Applicant Status check: requires a test account with an application after migration 2.
