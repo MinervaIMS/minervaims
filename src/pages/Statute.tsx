@@ -111,7 +111,7 @@ const Statute = () => {
         }
       >
         {/* Preamble + binding-language notice (not numbered as an article). */}
-        <div className="lp-preamble" id="preamble">
+        <div className="lp-preamble" id="preamble" lang={lang}>
           <p className="lead">{copy.preamble}</p>
           <aside className="lp-notice" aria-label={copy.noticeLabel}>
             <span className="label">{copy.noticeLabel}</span>
@@ -129,6 +129,7 @@ const Statute = () => {
               number={pad(a.n)}
               title={`Art. ${a.n}. ${title}`}
               wide={a.n === 14}
+              lang={lang}
             >
               {body.map((block, i) => renderBlock(block, i))}
             </LegalSectionBlock>

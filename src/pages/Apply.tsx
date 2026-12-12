@@ -92,18 +92,25 @@ function SectionKicker({ children }: { children: React.ReactNode }) {
 }
 
 /** "Choose file | filename" picker row, per the Minerva Forms design. */
-function FilePicker({ label, file, onChange }: {
+function FilePicker({ label, file, onChange, id }: {
   label: React.ReactNode;
   file: File | null;
   onChange: (f: File | null) => void;
+  id: string;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="font-body text-sm font-medium">{label}</Label>
-      <label className="flex items-stretch h-10 border border-input bg-white cursor-pointer overflow-hidden">
+      <Label htmlFor={id} className="font-body text-sm font-medium">{label}</Label>
+      {/* REACHABLE BY KEYBOARD (Step 130b). The input was `hidden`, which
+          takes it out of the tab order, so a candidate without a mouse
+          could not attach a CV and therefore could not apply. It is now
+          visually hidden but focusable (Space or Enter opens the picker),
+          its name is the label above plus the file chosen, and the row
+          draws the inputs' focus ring while the keyboard is on it. */}
+      <label className="flex items-stretch h-10 border border-input bg-white cursor-pointer overflow-hidden [&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-ring [&:has(:focus-visible)]:ring-offset-2">
         <span className="flex items-center px-3.5 bg-muted border-r border-input text-[13px] text-foreground whitespace-nowrap font-body">Choose file</span>
         <span className="flex items-center px-3 text-sm text-muted-foreground truncate font-body">{file?.name ?? 'No file selected'}</span>
-        <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+        <input id={id} type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
       </label>
     </div>
   );
@@ -332,11 +339,11 @@ export default function Apply() {
       // 1. Ensure the applicant's account exists and send the branded
       //    confirmation email. supabase.auth.signUp both creates the (still
       //    unconfirmed) account and fires the confirmation email via the auth
-      //    email hook. This is the applicant path — separate from /auth — and
+      //    email hook. This is the applicant path (separate from /auth), and
       //    the account only ever becomes an *applicant* once the email is
       //    confirmed (a database trigger grants the role then). A retry with an
       //    existing UNCONFIRMED account simply resends the email and continues,
-      //    because the server resolves the account by email — so applicants can
+      //    because the server resolves the account by email, so applicants can
       //    never get stuck on "email already registered".
       let userId = '';
       let hasSession = false;
@@ -476,33 +483,42 @@ export default function Apply() {
       <form onSubmit={submit} className="font-body">
         <SectionKicker>Personal details</SectionKicker>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="First name *"><Input value={f.first_name} onChange={(e) => setF({ ...f, first_name: e.target.value })} placeholder="e.g. Maria" /></Field>
-          <Field label="Surname *"><Input value={f.surname} onChange={(e) => setF({ ...f, surname: e.target.value })} placeholder="e.g. Rossi" /></Field>
-          <Field label="Bocconi ID / matriculation *"><Input value={f.bocconi_id} onChange={(e) => setF({ ...f, bocconi_id: e.target.value })} placeholder="e.g. 3123456" /></Field>
-          <Field label="Phone *"><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+39 333 000 0000" /></Field>
+          <Field label="First name *" id="apply-first-name"><Input id="apply-first-name" autoComplete="given-name" value={f.first_name} onChange={(e) => setF({ ...f, first_name: e.target.value })} placeholder="e.g. Maria" /></Field>
+          <Field label="Surname *" id="apply-surname"><Input id="apply-surname" autoComplete="family-name" value={f.surname} onChange={(e) => setF({ ...f, surname: e.target.value })} placeholder="e.g. Rossi" /></Field>
+          <Field label="Bocconi ID / matriculation *" id="apply-bocconi-id"><Input id="apply-bocconi-id" value={f.bocconi_id} onChange={(e) => setF({ ...f, bocconi_id: e.target.value })} placeholder="e.g. 3123456" /></Field>
+          <Field label="Phone *" id="apply-phone"><Input id="apply-phone" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+39 333 000 0000" /></Field>
         </div>
         <div className="mt-4">
-          <Field label="LinkedIn (optional)"><Input value={f.linkedin_url} onChange={(e) => setF({ ...f, linkedin_url: e.target.value })} placeholder="https://linkedin.com/in/…" /></Field>
+          <Field label="LinkedIn (optional)" id="apply-linkedin"><Input id="apply-linkedin" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.linkedin_url} onChange={(e) => setF({ ...f, linkedin_url: e.target.value })} placeholder="https://linkedin.com/in/…" /></Field>
         </div>
 
         <SectionKicker>Account credentials</SectionKicker>
-        <Field label="Bocconi email *" hint={`Your university address: ${ALLOWED_DOMAINS_SENTENCE}.`}><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder={EMAIL_PLACEHOLDER} /></Field>
+        <Field label="Bocconi email *" id="apply-email" hint={`Your university address: ${ALLOWED_DOMAINS_SENTENCE}.`}><Input id="apply-email" aria-describedby="apply-email-hint" type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder={EMAIL_PLACEHOLDER} /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start mt-4">
-          <Field label="Password *">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={PASSWORD_HINT} autoComplete="new-password" />
+          <Field label="Password *" id="apply-password">
+            <Input id="apply-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={PASSWORD_HINT} autoComplete="new-password" />
             {password.length > 0 && <div className="mt-2"><PasswordStrengthIndicator password={password} /></div>}
           </Field>
-          <Field label="Confirm password *">
-            <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Re-enter your password" autoComplete="new-password" />
-            {confirm.length > 0 && confirm !== password && <p className="text-xs text-destructive mt-1">Passwords do not match.</p>}
+          <Field label="Confirm password *" id="apply-confirm">
+            <Input
+              id="apply-confirm"
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Re-enter your password"
+              autoComplete="new-password"
+              aria-invalid={confirm.length > 0 && confirm !== password ? true : undefined}
+              aria-describedby={confirm.length > 0 && confirm !== password ? 'apply-confirm-note' : undefined}
+            />
+            {confirm.length > 0 && confirm !== password && <p id="apply-confirm-note" className="text-xs text-destructive mt-1">Passwords do not match.</p>}
           </Field>
         </div>
 
         <SectionKicker>Academic profile</SectionKicker>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Bocconi programme *">
+          <Field label="Bocconi programme *" id="apply-programme">
             <Select value={f.degree_course} onValueChange={(v) => setF({ ...f, degree_course: v })}>
-              <SelectTrigger><SelectValue placeholder="Select your programme" /></SelectTrigger>
+              <SelectTrigger id="apply-programme"><SelectValue placeholder="Select your programme" /></SelectTrigger>
               <SelectContent>
                 {BOCCONI_PROGRAMMES.map((g) => (
                   <SelectGroup key={g.label}>
@@ -513,9 +529,9 @@ export default function Apply() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Academic year *">
+          <Field label="Academic year *" id="apply-year">
             <Select value={f.academic_year} onValueChange={(v) => setF({ ...f, academic_year: v as AcademicYear })}>
-              <SelectTrigger><SelectValue placeholder="Select your year" /></SelectTrigger>
+              <SelectTrigger id="apply-year"><SelectValue placeholder="Select your year" /></SelectTrigger>
               <SelectContent>{(Object.keys(ACADEMIC_YEAR_LABELS) as AcademicYear[]).map((y) => <SelectItem key={y} value={y}>{ACADEMIC_YEAR_LABELS[y]}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
@@ -530,7 +546,7 @@ export default function Apply() {
             from `applications-api`, so the form asks rather than
             decides. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="First-choice division *">
+          <Field label="First-choice division *" id="apply-first-choice">
             <Select
               value={f.first_choice}
               onValueChange={(v) => {
@@ -543,7 +559,7 @@ export default function Apply() {
                 if (!hasWrittenAnswer(first)) setAnswer(null);
               }}
             >
-              <SelectTrigger><SelectValue placeholder="Choose a division" /></SelectTrigger>
+              <SelectTrigger id="apply-first-choice"><SelectValue placeholder="Choose a division" /></SelectTrigger>
               {/* ONLY THE DIVISIONS STILL TAKING APPLICATIONS. A division
                   that has filled its places is absent rather than present
                   and disabled: an applicant cannot act on it either way,
@@ -554,9 +570,9 @@ export default function Apply() {
             </Select>
           </Field>
           {hasSecondChoice(f.first_choice) && (
-            <Field label="Second-choice division (optional)">
+            <Field label="Second-choice division (optional)" id="apply-second-choice">
               <Select value={f.second_choice} onValueChange={(v) => setF({ ...f, second_choice: v as OrgDivision, portfolio_fund: needsFund(f.first_choice, v) ? f.portfolio_fund : '' })}>
-                <SelectTrigger><SelectValue placeholder="Optional" /></SelectTrigger>
+                <SelectTrigger id="apply-second-choice"><SelectValue placeholder="Optional" /></SelectTrigger>
                 <SelectContent>{RANKED_APPLY_DIVISIONS.filter((d) => d !== f.first_choice && settings.openDivisions.includes(d)).map((d) => <SelectItem key={d} value={d}>{applyDivisionLabel(d)}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
@@ -569,9 +585,9 @@ export default function Apply() {
             the same for both. */}
         {needsFund(f.first_choice, f.second_choice) && (
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4" data-apply-fund>
-            <Field label="Which fund? *">
+            <Field label="Which fund? *" id="apply-fund">
               <Select value={f.portfolio_fund} onValueChange={(v) => setF({ ...f, portfolio_fund: v as PortfolioFund })}>
-                <SelectTrigger aria-label="Which Portfolio Management fund you would like to join"><SelectValue placeholder="Choose a fund" /></SelectTrigger>
+                <SelectTrigger id="apply-fund" aria-label="Which fund? The Portfolio Management fund you would like to join"><SelectValue placeholder="Choose a fund" /></SelectTrigger>
                 <SelectContent>{PORTFOLIO_FUNDS.map((k) => <SelectItem key={k} value={k}>{PORTFOLIO_FUND_LABELS[k]}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
@@ -636,8 +652,8 @@ export default function Apply() {
         </div>
 
         <div className="space-y-4">
-          <FilePicker label="CV (PDF) *" file={cv} onChange={setCv} />
-          {needsAnswer && <FilePicker label="Written answer (PDF) *" file={answer} onChange={setAnswer} />}
+          <FilePicker id="apply-cv" label="CV (PDF) *" file={cv} onChange={setCv} />
+          {needsAnswer && <FilePicker id="apply-answer" label="Written answer (PDF) *" file={answer} onChange={setAnswer} />}
         </div>
 
         {/* GDPR consent */}
@@ -670,14 +686,19 @@ export default function Apply() {
   );
 }
 
-function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+function Field({ label, children, hint, id }: { label: string; children: React.ReactNode; hint?: string; id?: string }) {
   return (
     <div className="space-y-1">
-      <Label className="font-body">{label}</Label>
+      {/* TIED TO ITS CONTROL (Step 130b). `id` is the control's own id, so
+          the words above a field are its name for a screen reader and for
+          voice control ("click First name"), never the example inside the
+          box. */}
+      <Label htmlFor={id} className="font-body">{label}</Label>
       {children}
       {/* Optional, and used only where a field has a rule the applicant
-          cannot guess from its label. */}
-      {hint && <p className="font-body text-xs text-muted-foreground">{hint}</p>}
+          cannot guess from its label; the control names it as its
+          description through `${id}-hint`. */}
+      {hint && <p id={id ? `${id}-hint` : undefined} className="font-body text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

@@ -173,7 +173,7 @@ export function EditorialItemSheet({ open, initial, item, events, canEdit, readO
               <div className="space-y-1.5">
                 <Label>For an event</Label>
                 <Select value={form.event_id ?? 'none'} onValueChange={(v) => setForm({ ...form, event_id: v === 'none' ? null : v })}>
-                  <SelectTrigger><SelectValue placeholder="Not linked to an event" /></SelectTrigger>
+                  <SelectTrigger aria-label="For an event"><SelectValue placeholder="Not linked to an event" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Not linked to an event</SelectItem>
                     {eventChoices.map((e) => (

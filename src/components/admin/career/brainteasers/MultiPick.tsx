@@ -54,7 +54,7 @@ export function MultiPick({ label, all, options, selected, onChange, searchable 
         </div>
         {searchable && (
           <div className="border-b border-separator p-2">
-            <label className="flex items-center gap-2 rounded-md border border-input px-2">
+            <label className="flex items-center gap-2 rounded-md border border-input px-2 focus-within:ring-2 focus-within:ring-ring">
               <Search aria-hidden className="h-4 w-4 text-muted-foreground" />
               <input
                 value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Find a ${label.toLowerCase()}`}

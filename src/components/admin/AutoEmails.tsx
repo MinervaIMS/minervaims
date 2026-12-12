@@ -487,7 +487,7 @@ export default function AutoEmails({ view = 'catalogue' }: { view?: 'catalogue' 
       {/* Full-height preview: the email renders at its natural width inside a
           tall scrollable frame, so it reads exactly as recipients see it. */}
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-4xl w-[min(96vw,56rem)] h-[92vh] flex flex-col gap-3 p-5">
+        <DialogContent aria-describedby={undefined} className="max-w-4xl w-[min(96vw,56rem)] h-[92vh] flex flex-col gap-3 p-5">
           <DialogHeader className="shrink-0">
             <DialogTitle className="font-serif">{preview?.name}</DialogTitle>
           </DialogHeader>

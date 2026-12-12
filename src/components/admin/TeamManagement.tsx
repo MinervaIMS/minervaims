@@ -714,7 +714,7 @@ export default function TeamManagement({ allowedDivisions, isFullAccess = true }
                 Add Member
               </Button>
             </DialogTrigger>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-serif">
                 {editingMember ? 'Edit Team Member' : 'Add New Team Member'}
@@ -750,7 +750,7 @@ export default function TeamManagement({ allowedDivisions, isFullAccess = true }
                   value={formData.position}
                   onValueChange={handlePositionChange}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Position">
                     <SelectValue placeholder="Select position" />
                   </SelectTrigger>
                   <SelectContent>
@@ -770,7 +770,7 @@ export default function TeamManagement({ allowedDivisions, isFullAccess = true }
                   onValueChange={(value) => setFormData({ ...formData, division: value, fund: value !== 'portfolio' ? '' : formData.fund })}
                   disabled={!isFullAccess && allowedDivisions?.length === 1}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Division">
                     <SelectValue placeholder={isFullAccess ? "Select division (optional)" : "Select division"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -790,7 +790,7 @@ export default function TeamManagement({ allowedDivisions, isFullAccess = true }
                     value={formData.fund}
                     onValueChange={(value) => setFormData({ ...formData, fund: value })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Fund">
                       <SelectValue placeholder="Select fund" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1147,6 +1147,7 @@ function SortableMemberCard({
               size="icon"
               className="h-8 w-8"
               onClick={() => onEdit(member)}
+              aria-label={`Edit ${member.name} ${member.surname}`}
             >
               <Edit className="h-4 w-4" />
             </Button>
@@ -1155,6 +1156,7 @@ function SortableMemberCard({
               size="icon"
               className="h-8 w-8 text-destructive hover:text-destructive"
               onClick={() => onDelete(member.id)}
+              aria-label={`Delete ${member.name} ${member.surname}`}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -471,6 +471,9 @@ export default function InterviewCalendar() {
               {detail ? `${detail.application.first_name} ${detail.application.surname}` : 'Candidate'}
             </DialogTitle>
           </DialogHeader>
+          {/* Step 130b: what the window holds, for a screen reader only, so
+              the window itself is drawn exactly as before. */}
+          <DialogDescription className="sr-only">The candidate's application, documents, notes and status.</DialogDescription>
           {detailLoading || !detail ? <WorkspaceLoader inline /> : (
             <CandidateProfile
               session={session}
@@ -503,7 +506,7 @@ export default function InterviewCalendar() {
 
       {/* Open a single slot */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-h-[92dvh] overflow-y-auto">
           <DialogHeader><DialogTitle className="font-serif text-accent">Open an interview slot</DialogTitle></DialogHeader>
           <form onSubmit={submitCreate} className="space-y-4 font-body">
             <div>
@@ -536,7 +539,7 @@ export default function InterviewCalendar() {
 
       {/* Smart planning */}
       <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-h-[92dvh] overflow-y-auto">
           <DialogHeader><DialogTitle className="font-serif text-accent">Smart planning</DialogTitle></DialogHeader>
           <p className="font-body text-sm text-muted-foreground -mt-2">Generate back-to-back {bulk.slot_minutes}-minute slots across a time range for one day.</p>
           <form onSubmit={submitBulk} className="space-y-4 font-body">

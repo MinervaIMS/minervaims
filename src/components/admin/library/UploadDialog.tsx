@@ -340,7 +340,7 @@ export function UploadDialog({
                   <div className="space-y-1">
                     <Label>Division</Label>
                     <Select value={division} onValueChange={(v) => setDivision(v as OrgDivision)} disabled={running}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Division"><SelectValue /></SelectTrigger>
                       <SelectContent>{divisions.map((d) => <SelectItem key={d} value={d}>{d === 'none' ? 'General' : divisionLabels[d]}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>

@@ -430,12 +430,12 @@ export default function NewJoiners() {
       <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-10 font-body h-11 lg:h-10" placeholder="Search by name, email or Bocconi ID" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-10 font-body h-11 lg:h-10" aria-label="Search by name, email or Bocconi ID" placeholder="Search by name, email or Bocconi ID" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="flex items-center gap-2">
           <FilterSheet groups={filterGroups} shown={rows.length} noun={noun} onClearAll={clearAllFilters} />
           <Select value={semKey} onValueChange={setSemKey}>
-            <SelectTrigger className="w-[220px] max-lg:w-auto max-lg:flex-1 h-11 lg:h-10 font-body"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Semester" className="w-[220px] max-lg:w-auto max-lg:flex-1 h-11 lg:h-10 font-body"><SelectValue /></SelectTrigger>
             <SelectContent>
               {semesterOptions.map((s) => (
                 <SelectItem key={s.key} value={s.key}>{s.label}{s.key === currentSemester().key ? ' (current)' : ' (archive)'}</SelectItem>
@@ -654,14 +654,14 @@ export default function NewJoiners() {
                 if (opts.length === 1) setDivision(opts[0]);
                 else if (!opts.includes(division)) setDivision(opts[0] ?? 'equity');
               }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>
                 <SelectContent>{JOIN_ROLES.map((r) => <SelectItem key={r} value={r}>{composeRoleLabel(r, null)}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
               <Label>Division</Label>
               <Select value={division} onValueChange={(v) => setDivision(v as OrgDivision)} disabled={divisionsForRole(role).length === 1}>
-                <SelectTrigger><SelectValue placeholder="Choose a division" /></SelectTrigger>
+                <SelectTrigger aria-label="Division"><SelectValue placeholder="Choose a division" /></SelectTrigger>
                 <SelectContent>{divisionsForRole(role).map((d) => <SelectItem key={d} value={d}>{divisionLabels[d]}</SelectItem>)}</SelectContent>
               </Select>
               {divisionsForRole(role).length === 1 && (

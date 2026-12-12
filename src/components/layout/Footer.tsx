@@ -205,7 +205,12 @@ export function Footer() {
               <div className="flex w-full">
                 <input
                   id="newsletter-email"
+                  aria-label="Your email address, for the newsletter"
                   type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   placeholder="Enter your email here"
                   value={email}

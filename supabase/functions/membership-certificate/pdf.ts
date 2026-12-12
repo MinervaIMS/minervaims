@@ -178,7 +178,10 @@ export async function renderCertificate(data: CertificateData): Promise<Uint8Arr
   ]);
   const seal = await doc.embedPng(bytes(SEAL_PNG));
 
-  doc.setTitle(`Certificate of Membership, ${data.semesterLabel}`);
+  // Step 130b: the title is what a PDF reader and a screen reader announce,
+  // and the language picks the voice (PDF/UA, WCAG 2.4.2 and 3.1.1).
+  doc.setTitle(`Certificate of Membership, ${data.semesterLabel}`, { showInWindowTitleBar: true });
+  doc.setLanguage('en-GB');
   doc.setAuthor('Minerva Investment Management Society');
   doc.setSubject(`Certificate ${data.code}`);
   doc.setKeywords([data.code, 'Minerva Investment Management Society', 'certificate of membership']);

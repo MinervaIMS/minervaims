@@ -370,7 +370,7 @@ export default function ApplicantPreview() {
       {/* One email, as it arrives. The frame runs no script and follows no
           link: it shows the email, it cannot act on it. */}
       <Dialog open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }}>
-        <DialogContent className="flex max-h-[90vh] max-w-3xl flex-col gap-3" data-ro>
+        <DialogContent aria-describedby={undefined} className="flex max-h-[90vh] max-w-3xl flex-col gap-3" data-ro>
           <DialogHeader>
             <DialogTitle className="font-serif">{open?.subject}</DialogTitle>
           </DialogHeader>

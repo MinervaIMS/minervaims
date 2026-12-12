@@ -247,3 +247,11 @@
 - [ ] Full password sign-in unverified: no credentials used; existing Step129 animated-beams renderer crash remains, needs corrected package.
 - [x] Publication requested for minervaims.org; one live fetch still lacks Step130 Skip to content.
 - [ ] Deployment completion unconfirmed; no repeated polling.
+
+## Steps 129b and 130b
+- [x] Review and copy both packages in order; final 50 unique files byte-identical, nothing deleted.
+- [x] Redeploy membership-certificate, admin-rosters and event-door-list.
+- [x] Preview build OK; supplied changed regressions: 37 passed, four skipped (three need production output, one needs replica database).
+- [x] Checks 1 and 2 skipped as instructed: /apply says Applications are closed; checked under reduced motion to avoid the known beams issue.
+- [x] Check 3: Membership opens as association account; certificate preview inapplicable (Society account is not a member). Check 4: Division filter changes 175 reports to 58 Equity reports; only Equity cards visible.
+- [ ] Commit and request publication.

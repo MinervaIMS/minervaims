@@ -65,7 +65,7 @@ test('the form says so and checks the same list', () => {
   assert.match(page, /const bocconiOnly = event\.registration_audience === 'members_external';/);
   assert.match(page, /if \(event\?\.registration_audience === 'members_external' && !isAllowedBocconiEmail\(email\)\) \{/);
   assert.match(page, /\{bocconiOnly && \(\s*<p className="[^"]*">\s*Open to the Bocconi community: please register with your Bocconi email address\.\s*<\/p>/, 'said before the first field');
-  assert.match(page, /<Label>\{bocconiOnly \? 'Bocconi email \*' : 'Email \*'\}<\/Label>/);
+  assert.match(page, /<Label htmlFor="er-email">\{bocconiOnly \? 'Bocconi email \*' : 'Email \*'\}<\/Label>/);
   assert.match(page, /Use \{ALLOWED_DOMAINS_SENTENCE\}\. Your ticket is sent to this address\./);
 });
 

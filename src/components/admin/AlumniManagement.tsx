@@ -443,7 +443,7 @@ export default function AlumniManagement() {
                   + Add Alumnus
                 </Button>
               </DialogTrigger>
-              <DialogContent className="ws-form-touch max-w-lg max-h-[92dvh] overflow-y-auto">
+              <DialogContent aria-describedby={undefined} className="ws-form-touch max-w-lg max-h-[92dvh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="font-serif">
                     {editingAlumni ? 'Edit Alumni' : 'Add New Alumni'}

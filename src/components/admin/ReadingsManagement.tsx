@@ -560,7 +560,7 @@ const ReadingsManagement = () => {
                 </Button>
               </DialogTrigger>
             )}
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
+          <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
             <DialogHeader>
               <DialogTitle className="font-serif">
                 {editingReading ? 'Edit Reading' : 'Add New Reading'}
@@ -573,7 +573,7 @@ const ReadingsManagement = () => {
                   value={formData.reading_type}
                   onValueChange={(value: ReadingType) => setFormData({ ...formData, reading_type: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="reading_type">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>

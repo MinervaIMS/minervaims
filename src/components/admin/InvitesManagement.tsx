@@ -208,7 +208,7 @@ export default function InvitesManagement() {
               <div className="space-y-1">
                 <Label>Invite as</Label>
                 <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as InvitableRole })}>
-                  <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Invite as" className="font-body"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(Object.keys(INVITABLE_ROLE_LABELS) as InvitableRole[]).map((r) => (
                       <SelectItem key={r} value={r}>{INVITABLE_ROLE_LABELS[r]}</SelectItem>
@@ -220,7 +220,7 @@ export default function InvitesManagement() {
               <div className="space-y-1">
                 <Label>Division (optional)</Label>
                 <Select value={form.division} onValueChange={(v) => setForm({ ...form, division: v })}>
-                  <SelectTrigger className="font-body"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Division (optional)" className="font-body"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No division</SelectItem>
                     {DIVISION_OPTIONS.map((d) => (

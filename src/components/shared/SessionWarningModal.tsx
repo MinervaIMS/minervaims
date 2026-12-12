@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -15,6 +16,7 @@ export const SessionWarningModal = ({ warningThresholdMinutes = 2 }: SessionWarn
   const { session, refreshSession, signOut } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!session?.expires_at) return;
@@ -81,33 +83,53 @@ export const SessionWarningModal = ({ warningThresholdMinutes = 2 }: SessionWarn
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogContent className="max-w-md">
+      {/* HEARD AS WELL AS SEEN (Step 130b). The warning had no title and no
+          description, and nothing inside it took the focus, so a screen
+          reader said nothing and a keyboard stayed on the page behind it
+          while the session ran out. The heading and the two lines are now
+          its name and its description (the Radix parts drawn as the same
+          elements, `asChild`, so nothing moves), and the focus lands on
+          Extend Session: the choice that keeps the reader's work, never
+          the one that signs them out. */}
+      <AlertDialogContent
+        className="max-w-md"
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          actionsRef.current?.querySelector<HTMLButtonElement>('[data-session-extend]')?.focus();
+        }}
+      >
         <div className="flex flex-col items-center text-center">
-          <Clock className="h-8 w-8 mb-4" style={{ color: AUTH_TOKENS.NAVY }} />
-          <h2
-            className="font-serif mb-3"
-            style={{ fontSize: '24px', color: AUTH_TOKENS.INK, fontWeight: 400 }}
-          >
-            Session Expiring Soon
-          </h2>
-          <p
-            className="font-body mb-2"
-            style={{ fontSize: '14px', color: AUTH_TOKENS.MUTED }}
-          >
-            Your session will expire in{' '}
-            <span style={{ color: AUTH_TOKENS.INK }}>{formatTime(countdown)}</span>.
-          </p>
-          <p
-            className="font-body mb-6"
-            style={{ fontSize: '14px', color: AUTH_TOKENS.MUTED }}
-          >
-            Would you like to extend your session or log out?
-          </p>
-          <div className="w-full space-y-3">
+          <Clock className="h-8 w-8 mb-4" style={{ color: AUTH_TOKENS.NAVY }} aria-hidden="true" />
+          <AlertDialogPrimitive.Title asChild>
+            <h2
+              className="font-serif mb-3"
+              style={{ fontSize: '24px', color: AUTH_TOKENS.INK, fontWeight: 400 }}
+            >
+              Session Expiring Soon
+            </h2>
+          </AlertDialogPrimitive.Title>
+          <AlertDialogPrimitive.Description asChild>
+            <div>
+              <p
+                className="font-body mb-2"
+                style={{ fontSize: '14px', color: AUTH_TOKENS.MUTED }}
+              >
+                Your session will expire in{' '}
+                <span style={{ color: AUTH_TOKENS.INK }}>{formatTime(countdown)}</span>.
+              </p>
+              <p
+                className="font-body mb-6"
+                style={{ fontSize: '14px', color: AUTH_TOKENS.MUTED }}
+              >
+                Would you like to extend your session or log out?
+              </p>
+            </div>
+          </AlertDialogPrimitive.Description>
+          <div ref={actionsRef} className="w-full space-y-3">
             <AuthButton variant="primary" onClick={handleLogout}>
               Log Out
             </AuthButton>
-            <AuthButton variant="outline" onClick={handleExtendSession}>
+            <AuthButton variant="outline" onClick={handleExtendSession} data-session-extend>
               Extend Session
             </AuthButton>
           </div>

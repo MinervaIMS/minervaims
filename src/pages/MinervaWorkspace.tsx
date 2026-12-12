@@ -1542,7 +1542,7 @@ const MinervaWorkspace = () => {
           </AlertDialog>
           {/* Event creation moved to Events → Create. This dialog edits existing events. */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
+            <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
               <DialogHeader>
                 <DialogTitle className="font-serif">{editingEvent ? 'Edit Event' : 'Add New Event'}</DialogTitle>
               </DialogHeader>
@@ -1561,7 +1561,7 @@ const MinervaWorkspace = () => {
                     <div key={index} className="flex gap-2">
                       <Input value={guest} onChange={(e) => updateGuest(index, e.target.value)} placeholder={`Guest ${index + 1}, e.g., Jane Doe, Partner at Firm`} />
                       {formData.guests.length > 1 && (
-                        <Button type="button" variant="outline" size="icon" onClick={() => removeGuestField(index)}><X className="h-4 w-4" /></Button>
+                        <Button type="button" variant="outline" size="icon" onClick={() => removeGuestField(index)} aria-label={`Remove guest ${index + 1}`}><X className="h-4 w-4" aria-hidden /></Button>
                       )}
                     </div>
                   ))}
@@ -1574,7 +1574,7 @@ const MinervaWorkspace = () => {
                     <Label className="font-body">Show on the public website</Label>
                     <p className="text-xs text-muted-foreground font-body">When on, this event appears on the public Events page. Turn off for internal events (meetings, calls).</p>
                   </div>
-                  <Switch checked={formData.show_on_website} onCheckedChange={(v) => setFormData({ ...formData, show_on_website: v })} />
+                  <Switch aria-label="Show on the public website" checked={formData.show_on_website} onCheckedChange={(v) => setFormData({ ...formData, show_on_website: v })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="poster" className="font-body">Poster (optional)</Label>
@@ -1851,6 +1851,8 @@ const MinervaWorkspace = () => {
             onClick={() => setNavExpanded((v) => !v)}
             className={`w-full flex items-center gap-3 px-2 h-10 hover:bg-background/10 transition-colors ${navExpanded ? '' : 'justify-center'}`}
             title={navExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-label={navExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-expanded={navExpanded}
             style={{ fontFamily: '"Times New Roman", Times, serif' }}
           >
             {navExpanded ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
@@ -1910,6 +1912,7 @@ const MinervaWorkspace = () => {
                     onClick={() => setSubmenuOpen(false)}
                     className="h-7 w-7 flex items-center justify-center hover:bg-background"
                     title="Hide submenu"
+                    aria-label="Hide submenu"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -1968,6 +1971,7 @@ const MinervaWorkspace = () => {
                     onClick={() => setSubmenuOpen(true)}
                     className="h-7 w-7 flex items-center justify-center hover:bg-muted"
                     title="Show submenu"
+                    aria-label="Show submenu"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>

@@ -393,7 +393,12 @@ const Events = () => {
               <form data-clarity-mask="True" onSubmit={handleEventEmailSubmit} className="max-w-xl mx-auto text-left">
                 <div className="flex w-full">
                   <input
+                    aria-label="Your email address, to hear about new events"
                     type="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     required
                     placeholder="Enter your email here"
                     value={eventEmail}

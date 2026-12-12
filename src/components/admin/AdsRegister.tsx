@@ -197,7 +197,7 @@ export default function AdsRegister() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
+        <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
           <DialogHeader><DialogTitle className="font-serif">{editingId ? 'Edit entry' : 'Add entry'}</DialogTitle></DialogHeader>
           <div className="space-y-3 font-body">
             {!editingId && (

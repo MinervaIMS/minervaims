@@ -144,7 +144,9 @@ export async function renderDoorList(data: DoorListData): Promise<Uint8Array> {
   const seal = await doc.embedPng(bytes(SEAL_PNG));
 
   const docTitle = `Door list, ${data.title}, ${data.dayLabel}`;
-  doc.setTitle(drawable(carlito, docTitle));
+  // Step 130b: the title shown by the reader, and the document's language.
+  doc.setTitle(drawable(carlito, docTitle), { showInWindowTitleBar: true });
+  doc.setLanguage('en-GB');
   doc.setAuthor('Minerva Investment Management Society');
   doc.setSubject(drawable(carlito, `Door list of ${data.title} (${data.dayLabel}): everybody registered, alphabetical by surname, to tick by hand. For the door only.`));
   doc.setKeywords(['Minerva Investment Management Society', 'MIMS', 'door list', 'attendance']);

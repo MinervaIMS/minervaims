@@ -103,7 +103,9 @@ export async function renderRoster(data: RosterPdfData): Promise<Uint8Array> {
   ]);
   const seal = await doc.embedPng(bytes(SEAL_PNG));
 
-  doc.setTitle(`Roster, ${data.semesterLabel}`);
+  // Step 130b: the title shown by the reader, and the document's language.
+  doc.setTitle(`Roster, ${data.semesterLabel}`, { showInWindowTitleBar: true });
+  doc.setLanguage('en-GB');
   doc.setAuthor('Minerva Investment Management Society');
   doc.setSubject(`Roster of Minerva Investment Management Society, ${data.semesterLabel}: ${data.scopeLabel}. For the Society's internal use.`);
   doc.setKeywords(['Minerva Investment Management Society', 'MIMS', 'roster', data.semesterLabel]);

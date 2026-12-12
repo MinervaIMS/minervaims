@@ -415,7 +415,7 @@ export default function CheckinScanner({ open, onClose, eventId, eventTitle, cam
                   {(['left-0 top-0 border-l-4 border-t-4', 'right-0 top-0 border-r-4 border-t-4', 'left-0 bottom-0 border-l-4 border-b-4', 'right-0 bottom-0 border-r-4 border-b-4'] as const).map((c) => (
                     <span key={c} className={`absolute h-9 w-9 transition-colors duration-200 ${frameCls} ${c}`} />
                   ))}
-                  {!outcome && !checking && <span className="mims-scanline absolute inset-x-3 h-0.5 bg-white/80" />}
+                  {!outcome && !checking && <span className="mims-scanline absolute inset-x-3" data-motion aria-hidden="true" />}
                 </div>
                 <p className="mt-5 px-6 text-center text-sm text-white/85">Point the camera at the QR code in the email</p>
               </div>

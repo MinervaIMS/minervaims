@@ -827,7 +827,7 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
                 <div className="space-y-1">
                   <Label>Type</Label>
                   <Select value={entryForm.entry_type} onValueChange={(v) => setEntryForm({ ...entryForm, entry_type: v as CalendarEntryType })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {(['meeting', 'deadline', 'reminder', 'social', 'other', 'casa_committee', 'casa_deadline'] as CalendarEntryType[]).map((t) => (
                         <SelectItem key={t} value={t}>{CALENDAR_ENTRY_LABELS[t]}</SelectItem>

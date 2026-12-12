@@ -214,7 +214,7 @@ export function CandidateStatusControl({
                   rather than looking the value up among the items: the
                   current status is deliberately NOT one of them, since
                   only later stages can be chosen. */}
-              <SelectTrigger className="font-body"><SelectValue>{statusPill}</SelectValue></SelectTrigger>
+              <SelectTrigger aria-label="Candidate status" className="font-body"><SelectValue>{statusPill}</SelectValue></SelectTrigger>
               <SelectContent>
                 {allowedNextStatuses(app.status).map((o) => (
                   <SelectItem key={o.value} value={o.value}>

@@ -379,14 +379,14 @@ export default function Treasury() {
 
       {/* New entry */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setReceipt(null); }}>
-        <DialogContent className="max-w-md ws-form-touch">
+        <DialogContent aria-describedby={undefined} className="max-w-md ws-form-touch">
           <DialogHeader><DialogTitle className="font-serif">New cash-flow entry</DialogTitle></DialogHeader>
           <div className="space-y-3 font-body">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Flow</Label>
                 <Select value={form.flow} onValueChange={(v) => setForm({ ...form, flow: v as 'in' | 'out' })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Flow"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="in">Inflow (+)</SelectItem><SelectItem value="out">Outflow (−)</SelectItem></SelectContent>
                 </Select>
               </div>

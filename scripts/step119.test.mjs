@@ -148,7 +148,7 @@ test('the fund: asked after Portfolio Management, checked by the server, shown t
   assert.equal(F.fundLabel(null), '-');
   const apply = read('src/pages/Apply.tsx');
   assert.match(apply, /needsFund\(f\.first_choice, f\.second_choice\) && \(/);
-  assert.match(apply, /<Field label="Which fund\? \*">/);
+  assert.match(apply, /<Field label="Which fund\? \*" id="apply-fund">/);
   assert.match(apply, /portfolio_fund: fund/, 'a fund result fills in the fund');
   const fn = read('supabase/functions/submit-application/index.ts');
   assert.match(fn, /const PORTFOLIO_FUNDS = \['long-short', 'multi-asset'\];/);

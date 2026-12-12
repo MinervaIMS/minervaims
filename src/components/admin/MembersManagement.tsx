@@ -837,7 +837,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
       <MemberEventsDialog target={eventsOf} onClose={() => setEventsOf(null)} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="ws-form-touch max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="ws-form-touch max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="font-serif">{editingId ? 'Edit member' : 'Add alumnus'}</DialogTitle></DialogHeader>
           <div className="space-y-4 font-body">
             <div className="flex items-start gap-4">
@@ -871,7 +871,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
               <div className="space-y-1">
                 <Label>Role</Label>
                 <Select value={normalizeRole(form.role)} onValueChange={(v) => changeFormRole(v as AppRole)} disabled={!editingId || !canAssignRoles}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>
                   <SelectContent>{ROLE_OPTIONS.map((r) => <SelectItem key={r} value={r}>{composeRoleLabel(r, null)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -886,7 +886,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
                   onValueChange={(v) => setForm({ ...form, division: v as OrgDivision, team: null })}
                   disabled={!canAssignRoles || !roleNeedsDivision(form.role) || divisionsForRole(form.role).length === 1}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Division"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {roleNeedsDivision(form.role)
                       ? divisionsForRole(form.role).map((d) => <SelectItem key={d} value={d}>{divisionLabels[d]}</SelectItem>)
@@ -927,7 +927,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
                     onValueChange={(v) => setForm({ ...form, team: v === 'none' ? null : v })}
                     disabled={!canAssignRoles}
                   >
-                    <SelectTrigger><SelectValue placeholder="Not assigned" /></SelectTrigger>
+                    <SelectTrigger aria-label={teamFieldLabel(form.division)}><SelectValue placeholder="Not assigned" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Not assigned</SelectItem>
                       {teamsFor(form.division).map((t) => (
@@ -954,7 +954,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
               <div className="space-y-1">
                 <Label>Membership</Label>
                 <Select value={form.membership_status as string} onValueChange={(v) => setForm({ ...form, membership_status: v as MemberInput['membership_status'] })} disabled={normalizeRole(form.role) === 'alumni'}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Membership"><SelectValue /></SelectTrigger>
                   <SelectContent>{MEMBERSHIP_OPTIONS.map((s) => <SelectItem key={s} value={s}>{MEMBERSHIP_STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

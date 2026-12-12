@@ -165,7 +165,7 @@ export function AlumniCallDialog({ event, canEdit, onOpenChange, onSaved }: {
         <div className="space-y-1">
           <Label>Organised by *</Label>
           <Select value={form.division || undefined} onValueChange={(v) => setForm({ ...form, division: v as OrgDivision })}>
-            <SelectTrigger><SelectValue placeholder="A division or the Board" /></SelectTrigger>
+            <SelectTrigger aria-label="Organised by"><SelectValue placeholder="A division or the Board" /></SelectTrigger>
             <SelectContent>{ORGANISERS.map((d) => <SelectItem key={d} value={d}>{divisionLabels[d]}</SelectItem>)}</SelectContent>
           </Select>
         </div>
@@ -233,7 +233,7 @@ export function AlumniCallDialog({ event, canEdit, onOpenChange, onSaved }: {
             <div className="space-y-1">
               <Label className="inline-flex items-center gap-1.5">Who can register <HelpDot page="events-create" topic="audience" /></Label>
               <Select value={form.registration_audience} onValueChange={(v) => setForm({ ...form, registration_audience: v as RegistrationAudience })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Who can register"><SelectValue /></SelectTrigger>
                 <SelectContent>{(Object.keys(AUDIENCE_LABELS) as RegistrationAudience[]).map((a) => <SelectItem key={a} value={a}>{AUDIENCE_LABELS[a]}</SelectItem>)}</SelectContent>
               </Select>
             </div>

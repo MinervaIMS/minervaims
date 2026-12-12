@@ -290,7 +290,7 @@ export default function JoinFaqsManagement() {
       {/* The editor. One question, its answer, an optional routed link and
           whether it is published. */}
       <Dialog open={dialogOpen} onOpenChange={(o) => !o && setDialogOpen(false)}>
-        <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto ws-form-touch">
+        <DialogContent aria-describedby={undefined} className="max-h-[92vh] max-w-2xl overflow-y-auto ws-form-touch">
           <DialogHeader>
             <DialogTitle className="font-serif">{editingId ? 'Edit question' : 'Add question'}</DialogTitle>
           </DialogHeader>

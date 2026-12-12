@@ -611,7 +611,7 @@ export default function TimeMachine() {
                 <div>
                   <Label>Division</Label>
                   <Select value={edit.division} onValueChange={(v) => setEdit({ ...edit, division: v, team: '' })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Division"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {ROSTER_DIVISIONS.map((d) => <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>)}
                     </SelectContent>
@@ -621,7 +621,7 @@ export default function TimeMachine() {
                   <div>
                     <Label>Team</Label>
                     <Select value={edit.team || 'none'} onValueChange={(v) => setEdit({ ...edit, team: v === 'none' ? '' : v })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Team"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">No team</SelectItem>
                         {rosterTeamsFor(edit.division).map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}

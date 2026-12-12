@@ -2001,13 +2001,23 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 /* The ticket scanner's sweeping line (Events, Attendance). */
+/* THE SCAN LINE (Step 129b): moved with transform, never with `top`,
+   which laid the scanner out again on every frame. The box is the
+   line's whole travel (8% to 92% of the frame) and the line is drawn
+   along its top edge, so moving the box by its own height carries the
+   line from 8% to 92%, as before. */
 @keyframes mims-scan {
-  0%, 100% { top: 8%; }
-  50% { top: 92%; }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(100%); }
 }
-.mims-scanline { top: 8%; animation: mims-scan 2.4s ease-in-out infinite; }
+.mims-scanline {
+  top: 8%;
+  height: 84%;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.8) 0 2px, transparent 2px);
+  animation: mims-scan 2.4s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .mims-scanline { animation: none; top: 50%; }
+  .mims-scanline { animation: none; transform: translateY(50%); }
 }
 
 /* THE TOUR'S PULSE (Step 107): one slow ring round the part a step

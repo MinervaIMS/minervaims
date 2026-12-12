@@ -602,7 +602,7 @@ const UserManagement = () => {
             <div className="space-y-1">
               <Label>Role</Label>
               <Select value={editForm.role} onValueChange={(v) => changeEditRole(v as AppRole)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {editRoleOptions.map(({ role, disabled }) => (
                     <SelectItem key={role} value={role} disabled={disabled}>
@@ -617,7 +617,7 @@ const UserManagement = () => {
                 <Label>Division</Label>
                 <Select value={editForm.division ?? ''} onValueChange={(v) => setEditForm((f) => ({ ...f, division: v as OrgDivision }))}
                   disabled={divisionsForRole(editForm.role).length === 1}>
-                  <SelectTrigger className={!editForm.division ? 'border-amber-400' : ''}><SelectValue placeholder="Select a division…" /></SelectTrigger>
+                  <SelectTrigger aria-label="Division" className={!editForm.division ? 'border-amber-400' : ''}><SelectValue placeholder="Select a division…" /></SelectTrigger>
                   <SelectContent>
                     {divisionsForRole(editForm.role).map((d) => <SelectItem key={d} value={d}>{divisionLabels[d]}</SelectItem>)}
                   </SelectContent>

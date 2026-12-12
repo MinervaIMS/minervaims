@@ -102,8 +102,8 @@ export default function ReportDeadlines() {
                 <td className="px-3 py-2">{r.division ? DIVISION_LABELS[r.division] : 'All divisions'}</td>
                 <td className="px-3 py-2 text-muted-foreground">{r.notes || '-'}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="sm" onClick={() => remove(r)}><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="sm" onClick={() => openEdit(r)} aria-label={`Edit the deadline ${r.title}`}><Pencil className="h-4 w-4" aria-hidden /></Button>
+                  <Button variant="ghost" size="sm" onClick={() => remove(r)} aria-label={`Delete the deadline ${r.title}`}><Trash2 className="h-4 w-4" aria-hidden /></Button>
                 </td>
               </tr>
             ))}
@@ -112,7 +112,7 @@ export default function ReportDeadlines() {
       </div>
 
       <Dialog open={creating} onOpenChange={(o) => !o && close()}>
-        <DialogContent className="max-w-md">
+        <DialogContent aria-describedby={undefined} className="max-w-md">
           <DialogHeader><DialogTitle className="font-serif">{editing ? 'Edit deadline' : 'New deadline'}</DialogTitle></DialogHeader>
           <div className="space-y-3 font-body">
             <div><Label>Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Monthly equity report" /></div>

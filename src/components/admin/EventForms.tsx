@@ -296,7 +296,7 @@ export default function EventForms() {
               <div className="flex items-center gap-1.5">
                 <span className="text-sm text-muted-foreground inline-flex items-center gap-1.5">Who <HelpDot page="events-forms" topic="audience" /></span>
                 <Select value={ev.registration_audience} disabled={!canEdit} onValueChange={(v) => update(ev, { registration_audience: v as RegistrationAudience })}>
-                  <SelectTrigger className="h-11 w-[220px] lg:h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={`Who can register: ${ev.title}`} className="h-11 w-[220px] lg:h-9"><SelectValue /></SelectTrigger>
                   <SelectContent>{(Object.keys(AUDIENCE_LABELS) as RegistrationAudience[]).map((a) => <SelectItem key={a} value={a}>{AUDIENCE_LABELS[a]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>

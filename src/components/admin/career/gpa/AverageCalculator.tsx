@@ -77,14 +77,14 @@ function GradeInput({ s, row, onChange, lodeValue }: {
 }
 
 /** A number field that keeps what is being typed ("27," on the way to "27,5"). */
-function NumberCell({ value, onChange, label, invalid, placeholder }: {
-  value: number | null; onChange: (n: number | null) => void; label: string; invalid?: boolean; placeholder?: string;
+function NumberCell({ value, onChange, label, invalid, placeholder, id }: {
+  value: number | null; onChange: (n: number | null) => void; label: string; invalid?: boolean; placeholder?: string; id?: string;
 }) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? (value === null ? '' : String(value));
   return (
     <Input
-      inputMode="decimal" autoComplete="off" aria-label={label} placeholder={placeholder}
+      id={id} inputMode="decimal" autoComplete="off" aria-label={label} placeholder={placeholder}
       value={shown}
       aria-invalid={invalid}
       className={`tabular-nums ${invalid ? 'border-destructive' : ''}`}
@@ -221,7 +221,7 @@ export default function AverageCalculator({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Its credits" htmlFor="next-weight">
-              <NumberCell value={nextWeight} onChange={setNextWeight} label="Credits of the next exam" placeholder="e.g. 6" />
+              <NumberCell id="next-weight" value={nextWeight} onChange={setNextWeight} label="Its credits, for the next exam" placeholder="e.g. 6" />
             </Field>
             <Field label="Average you are aiming for" htmlFor="next-target">
               <Input

@@ -81,7 +81,7 @@ export function EmptyState({ onAddAsset, onStartTour }: { onAddAsset: () => void
                 >
                   <div className="mb-2.5 flex items-center justify-between">
                     <span className="pl-eye text-accent">{c.category}</span>
-                    <span className="pl-eye opacity-0 transition-opacity group-hover:opacity-100">Load →</span>
+                    <span className="pl-eye opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">Load →</span>
                   </div>
                   <svg viewBox="0 0 200 64" className="mb-2.5 h-[52px] w-full" aria-hidden="true">
                     <line x1="0" y1="46" x2="200" y2="46" stroke="hsl(var(--separator))" strokeWidth="1" />

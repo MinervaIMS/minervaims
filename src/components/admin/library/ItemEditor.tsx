@@ -190,7 +190,7 @@ export function ItemEditor({
                 <div className="space-y-1">
                   <Label>Division</Label>
                   <Select value={form.division} onValueChange={(v) => set('division', v as OrgDivision)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Division"><SelectValue /></SelectTrigger>
                     <SelectContent>{divisions.map((d) => <SelectItem key={d} value={d}>{d === 'none' ? 'General' : divisionLabels[d]}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>

@@ -542,7 +542,7 @@ export default function EventAttendance() {
         <div className="flex-1 min-w-0">
           {/* Standard filter format: no label above the field. */}
           <Select value={eventId} onValueChange={setEventId}>
-            <SelectTrigger className="font-body h-11 lg:h-10"><SelectValue placeholder="Select an event…" /></SelectTrigger>
+            <SelectTrigger aria-label="Event" className="font-body h-11 lg:h-10"><SelectValue placeholder="Select an event…" /></SelectTrigger>
             {/* Coming up first (soonest at the top), then the past (most
                 recent first): the event wanted is nearly always near the top. */}
             <SelectContent>

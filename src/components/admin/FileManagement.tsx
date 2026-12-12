@@ -783,7 +783,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
           {/* Report creation now lives in Reports → Upload. This dialog is
               kept for editing existing reports only. */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
+          <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto ws-form-touch">
             <DialogHeader>
               <DialogTitle className="font-serif">
                 {editingFile ? 'Edit File' : 'Add New File'}
@@ -819,7 +819,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
                   onValueChange={(value: Division) => setFormData({ ...formData, division: value, fund: '' })}
                   disabled={allowedDivisions?.length === 1}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="division">
                     <SelectValue placeholder="Select division" />
                   </SelectTrigger>
                   <SelectContent>
@@ -839,7 +839,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
                     value={formData.fund}
                     onValueChange={(value: Fund) => setFormData({ ...formData, fund: value })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="fund">
                       <SelectValue placeholder="Select fund" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1010,6 +1010,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
               setDivisionFilter(next);
               if (next !== 'portfolio') setFundFilter('all');
             }}
+            aria-label="Division"
             className="font-body bg-background border border-separator px-3 h-11 lg:h-10 min-w-0 sm:min-w-[200px]"
           >
             {!allowedDivisions && <option value="all">All Divisions</option>}
@@ -1044,6 +1045,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
           <select
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
+            aria-label="Year"
             className="font-body bg-background border border-separator px-3 h-11 lg:h-10 min-w-0 sm:min-w-[120px]"
           >
             <option value="all">All Years</option>

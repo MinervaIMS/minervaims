@@ -229,7 +229,7 @@ export default function TestimonialsManagement() {
               <div className="space-y-1">
                 <Label>Alumnus</Label>
                 <Select value={form.alumni_id ?? 'none'} onValueChange={pickAlumnus}>
-                  <SelectTrigger><SelectValue placeholder="Link an alumnus" /></SelectTrigger>
+                  <SelectTrigger aria-label="Alumnus"><SelectValue placeholder="Link an alumnus" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Not linked (type name manually)</SelectItem>
                     {alumni.map((a) => (
@@ -267,7 +267,7 @@ export default function TestimonialsManagement() {
 
               <div className="flex items-center justify-between">
                 <div><Label>Published</Label><p className="text-xs text-muted-foreground">Off = kept but hidden from the homepage.</p></div>
-                <Switch checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} />
+                <Switch aria-label="Published" checked={form.published} onCheckedChange={(v) => setForm({ ...form, published: v })} />
               </div>
 
               <div className="flex gap-3 pt-1">

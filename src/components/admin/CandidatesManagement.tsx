@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -647,13 +647,13 @@ export default function CandidatesManagement() {
       <div className="mb-3 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-10 font-body h-11 lg:h-10" placeholder="Search by name, email or Bocconi ID" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="pl-10 font-body h-11 lg:h-10" aria-label="Search by name, email or Bocconi ID" placeholder="Search by name, email or Bocconi ID" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         {/* Semester scope: the working area renews itself every semester. */}
         <div className="flex items-center gap-2">
         <FilterSheet groups={filterGroups} shown={rows.length} noun={noun} onClearAll={clearAllFilters} />
         <Select value={semKey} onValueChange={setSemKey}>
-          <SelectTrigger className="w-[220px] max-lg:w-auto max-lg:flex-1 h-11 lg:h-10 font-body"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Semester" className="w-[220px] max-lg:w-auto max-lg:flex-1 h-11 lg:h-10 font-body"><SelectValue /></SelectTrigger>
           <SelectContent>
             {semesterOptions.map((s) => (
               <SelectItem key={s.key} value={s.key}>{s.label}{s.key === currentRound().key ? ' (current)' : roundIsLocked(s.key) ? ' (locked)' : ''}</SelectItem>
@@ -978,7 +978,7 @@ export default function CandidatesManagement() {
                             list, where it helps choose; in the closed
                             trigger it only pushed the division name out of
                             its own cell and left it clipped mid-word. */}
-                        <SelectTrigger className="h-8 w-[13.5rem] font-body text-sm">
+                        <SelectTrigger aria-label={`Change the division ${a.first_name} ${a.surname} is evaluated for`} className="h-8 w-[13.5rem] font-body text-sm">
                           <SelectValue>{applyDivisionLabel(evaluationDivision(a))}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -1075,6 +1075,9 @@ export default function CandidatesManagement() {
               )}
             </div>
           </DialogHeader>
+          {/* Step 130b: what the window holds, for a screen reader only, so
+              the window itself is drawn exactly as before. */}
+          <DialogDescription className="sr-only">The candidate's application, documents, notes and status.</DialogDescription>
           {detailLoading || !detail ? <WorkspaceLoader inline /> : (
             <CandidateProfile
               session={session}
@@ -1157,7 +1160,7 @@ export default function CandidatesManagement() {
                       if (v !== evaluationDivision(detail.application)) setPendingEval({ app, target: v as OrgDivision });
                     }}
                   >
-                    <SelectTrigger className="font-body">
+                    <SelectTrigger aria-label="Evaluated for" className="font-body">
                       <SelectValue>{applyDivisionLabel(evaluationDivision(detail.application))}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>

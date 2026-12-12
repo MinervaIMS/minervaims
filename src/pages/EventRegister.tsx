@@ -304,14 +304,14 @@ export default function EventRegister() {
                 </p>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label>Name *</Label><Input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="e.g. Marco" required /></div>
-                <div className="space-y-1"><Label>Surname *</Label><Input value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="e.g. Rossi" required /></div>
+                <div className="space-y-1"><Label htmlFor="er-first-name">Name *</Label><Input id="er-first-name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="e.g. Marco" required /></div>
+                <div className="space-y-1"><Label htmlFor="er-surname">Surname *</Label><Input id="er-surname" autoComplete="family-name" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="e.g. Rossi" required /></div>
               </div>
               <div className="space-y-1">
-                <Label>{bocconiOnly ? 'Bocconi email *' : 'Email *'}</Label>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bocconiOnly ? EMAIL_PLACEHOLDER : 'e.g. marco.rossi@email.com'} required />
+                <Label htmlFor="er-email">{bocconiOnly ? 'Bocconi email *' : 'Email *'}</Label>
+                <Input id="er-email" aria-describedby={bocconiOnly ? 'er-email-hint' : undefined} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={bocconiOnly ? EMAIL_PLACEHOLDER : 'e.g. marco.rossi@email.com'} required />
                 {bocconiOnly && (
-                  <p className="text-xs text-muted-foreground">Use {ALLOWED_DOMAINS_SENTENCE}. Your ticket is sent to this address.</p>
+                  <p id="er-email-hint" className="text-xs text-muted-foreground">Use {ALLOWED_DOMAINS_SENTENCE}. Your ticket is sent to this address.</p>
                 )}
               </div>
 
@@ -323,9 +323,9 @@ export default function EventRegister() {
               {isBocconi ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label>Programme *</Label>
+                    <Label htmlFor="er-programme">Programme *</Label>
                     <Select value={programme} onValueChange={setProgramme}>
-                      <SelectTrigger><SelectValue placeholder="Select your programme" /></SelectTrigger>
+                      <SelectTrigger id="er-programme"><SelectValue placeholder="Select your programme" /></SelectTrigger>
                       <SelectContent>
                         {BOCCONI_PROGRAMMES.map((g) => (
                           <SelectGroup key={g.label}>
@@ -337,17 +337,17 @@ export default function EventRegister() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Year *</Label>
+                    <Label htmlFor="er-year">Year *</Label>
                     <Select value={academicYear} onValueChange={(v) => setAcademicYear(v as AcademicYear)}>
-                      <SelectTrigger><SelectValue placeholder="Select your year" /></SelectTrigger>
+                      <SelectTrigger id="er-year"><SelectValue placeholder="Select your year" /></SelectTrigger>
                       <SelectContent>{(Object.keys(ACADEMIC_YEAR_LABELS) as AcademicYear[]).map((y) => <SelectItem key={y} value={y}>{ACADEMIC_YEAR_LABELS[y]}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <Label>{bocconiOnly ? 'Your role at Bocconi *' : 'University or company *'}</Label>
-                  <Input value={affiliation} onChange={(e) => setAffiliation(e.target.value)} placeholder={bocconiOnly ? 'e.g. Faculty, Staff, PhD' : 'e.g. Politecnico di Milano'} required />
+                  <Label htmlFor="er-affiliation">{bocconiOnly ? 'Your role at Bocconi *' : 'University or company *'}</Label>
+                  <Input id="er-affiliation" value={affiliation} onChange={(e) => setAffiliation(e.target.value)} placeholder={bocconiOnly ? 'e.g. Faculty, Staff, PhD' : 'e.g. Politecnico di Milano'} required />
                 </div>
               )}
             </>

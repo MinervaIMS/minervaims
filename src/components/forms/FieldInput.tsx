@@ -50,7 +50,7 @@ const formatSize = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b
 export function ImageZoom({ url, alt, onClose }: { url: string | null; alt: string; onClose: () => void }) {
   return (
     <Dialog open={!!url} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="w-[min(96vw,64rem)] max-w-[min(96vw,64rem)] border-0 bg-background p-2 sm:p-3">
+      <DialogContent aria-describedby={undefined} className="w-[min(96vw,64rem)] max-w-[min(96vw,64rem)] border-0 bg-background p-2 sm:p-3">
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         {url && <img src={url} alt={alt} className="mx-auto max-h-[85vh] w-auto object-contain" />}
       </DialogContent>
@@ -120,7 +120,7 @@ export function FieldInput({ field, value, onChange, error, disabled, onUpload, 
           <button type="button" data-ro onClick={() => setZoom({ url, alt: field.label || 'Picture' })}
             className="group relative block w-full overflow-hidden border border-separator bg-muted/30" aria-label={`Open the picture${field.label ? `: ${field.label}` : ''} full size`}>
             <img src={url} alt={field.label || 'Picture'} loading="lazy" className="mx-auto max-h-[30rem] w-auto object-contain" />
-            <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center bg-background/90 text-accent opacity-80 group-hover:opacity-100" aria-hidden><Maximize2 className="h-4 w-4" /></span>
+            <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center bg-background/90 text-accent opacity-80 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden><Maximize2 className="h-4 w-4" /></span>
           </button>
         ) : (
           <div className="flex h-40 items-center justify-center border border-dashed border-separator bg-muted/30 font-body text-sm text-muted-foreground">

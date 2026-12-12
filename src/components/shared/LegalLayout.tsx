@@ -249,14 +249,18 @@ interface LegalSectionBlockProps {
   children: ReactNode;
   /** When true, lifts the 68ch max-width to let wide content (tables) span full column */
   wide?: boolean;
+  /** The section's language when it is not the page's (the Statute in Italian). */
+  lang?: string;
 }
 
-export function LegalSectionBlock({ id, number, title, children, wide }: LegalSectionBlockProps) {
+export function LegalSectionBlock({ id, number, title, children, wide, lang }: LegalSectionBlockProps) {
   const cleanTitle = stripLeadingNumber(title);
   const match = title.match(/^\s*(\d+)/);
   const num = number ?? (match ? pad(parseInt(match[1], 10)) : '');
   return (
-    <section className={`lp-section${wide ? ' lp-section-wide' : ''}`} id={id} aria-labelledby={`h-${id}`}>
+    // Step 130b: a section in another language says so (WCAG 3.1.2), so a
+    // screen reader reads the Statute's Italian with an Italian voice.
+    <section className={`lp-section${wide ? ' lp-section-wide' : ''}`} id={id} aria-labelledby={`h-${id}`} lang={lang}>
       <div className="lp-num" aria-hidden="true">{num}</div>
       <div className="lp-h2-wrap">
         <h2 className="lp-h2" id={`h-${id}`}>
