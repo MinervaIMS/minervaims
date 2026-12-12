@@ -282,4 +282,4 @@
 - [x] Step 133: 14 passed, five skipped (production output / replica database); changed regressions: 90 passed, 11 skipped. Zero failures.
 - [x] Preview: About additions, Trade Ideas in Upload report and Report archive, and normal-motion beams all passed with no console error. Published HTML and retired addresses still to check.
 - [ ] Publish minervaims.org and confirm the served result where possible.
-- [ ] Answer the hosting 404 question without changing hosting behavior.
+- [x] Hosting answer: Lovable serves the app for unknown addresses and the project cannot change that status to 404; no hosting behavior changed.
