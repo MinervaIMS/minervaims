@@ -258,7 +258,10 @@
 
 ## Step 131
 - [x] Review and copy all 142 supplied files, nothing deleted.
-- [ ] Apply supplied System health migration and verify permissions and nightly cleanup.
-- [ ] Deploy and test client-errors (required Cloud CORS import only).
-- [ ] Verify five requested browser checks; analyst check requires an authorised analyst session.
-- [ ] Check preview errors and supplied rule regressions; save and request publication.
+- [x] Applied supplied migration byte-identical as 0080; table closed to anon/authenticated, System health anon denied, nightly 03:23 cleanup active.
+- [x] Deployed client-errors; required SDK CORS import pinned to 2.119.2 replaces the supplied local header object. Invalid anonymous report returns 204.
+- [x] Check 2 passed as an analyst: no Settings/System health menu and system_health returns 42501. Check 3 passed at 1440px: scale 0.85, no document overflow; screenshot inspected. Check 4 skipped because applications closed.
+- [ ] Check 1 failed as association account: System health data request times out; exact supplied SQL unchanged. Needs corrected package or approval for query/index work.
+- [ ] Check 5 failed with normal motion: existing card background throws reading tsd; reduced-motion Forgot password link succeeds after cookie answer. Needs corrected drawing package.
+- [x] Changed supplied regressions: 146 passed, 13 skipped (production output / replica database unavailable), zero failures. GitHub workflow copied; no accessibility scans or full build run locally.
+- [ ] Save and request publication after security check.

@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors';
 import { overLimit } from '../_shared/rate-limit.ts';
 import { browserLabel, cleanReport } from '../_shared/error-report.ts';
 
