@@ -182,7 +182,7 @@ export function OnboardingChecklistBlock({ onboarding, onNavigate, canOpenArchiv
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-80 p-2 font-body">
-              <p className="px-2 pb-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <p className="px-2 pb-1 text-[12px] uppercase tracking-wider text-muted-foreground">
                 {reportsOfDivision ? 'Latest from your division' : 'Latest from the Society'}
               </p>
               <ul className="space-y-1">
@@ -192,7 +192,7 @@ export function OnboardingChecklistBlock({ onboarding, onNavigate, canOpenArchiv
                       className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted focus-visible:bg-muted outline-none">
                       <span className="block font-serif text-[15px] leading-snug text-accent">{r.title}</span>
                       {r.date && (
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className="block text-[12px] text-muted-foreground">
                           {new Date(`${r.date.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}
                         </span>
                       )}
@@ -250,7 +250,7 @@ export function OnboardingChecklistBlock({ onboarding, onNavigate, canOpenArchiv
                 <button
                   key={st} type="button" role="tab" aria-selected={on} title={STEP[st].title}
                   onClick={() => setSelected(st)}
-                  className={`flex min-w-0 items-center justify-center gap-1 rounded-md border px-1 py-1.5 text-[11.5px] leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent-soft ${
+                  className={`flex min-w-0 items-center justify-center gap-1 rounded-md border px-1 py-1.5 text-[12px] leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent-soft ${
                     d ? 'border-accent bg-accent text-accent-foreground' : 'border-separator bg-background text-foreground hover:border-accent/60'
                   } ${on ? 'ring-2 ring-accent/35 ring-offset-1 ring-offset-background' : ''}`}
                 >

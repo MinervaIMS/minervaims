@@ -131,7 +131,7 @@ export function AuthLayout({
                 {cardSubtitle && (
                   <p
                     className="font-body"
-                    style={{ fontSize: '14.5px', color: '#737373', lineHeight: 1.55, whiteSpace: 'pre-line' }}
+                    style={{ fontSize: '14.5px', color: '#666666', lineHeight: 1.55, whiteSpace: 'pre-line' }}
                   >
                     {cardSubtitle}
                   </p>

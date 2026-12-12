@@ -1,11 +1,14 @@
 import { useIsomorphicLayoutEffect } from '@/hooks/use-isomorphic-layout-effect';
 
 // =====================================================================
-// THE WORKSPACE AT 90%, ON A COMPUTER (Step 103).
+// THE WORKSPACE AT 85%, ON A COMPUTER (Step 103; 85% since Step 131).
 // ---------------------------------------------------------------------
-// On a computer the workspace is drawn as it looks after one press of
-// Command + Minus in Chrome, Edge or Firefox: everything at 90%, the
-// layout unchanged. The rest of the website keeps its own size.
+// On a computer the workspace is drawn smaller than the website, as with
+// the browser zoomed out: everything at 85%, the layout unchanged, so
+// more of every page fits on the screen. Step 103 drew it at 90% (one
+// press of Command + Minus); the President chose 85% in Step 131 (D13),
+// with no label smaller than 12 px before the scale. The rest of the
+// website keeps its own size.
 //
 // HOW. CSS `zoom` on the workspace frame (`.ws-flat.ws-scale` in
 // index.css), not on the page: the browser's own zoom stays the reader's,
@@ -33,7 +36,7 @@ import { useIsomorphicLayoutEffect } from '@/hooks/use-isomorphic-layout-effect'
 // =====================================================================
 
 /** The workspace's size on a computer, as a fraction of the website's. */
-export const WORKSPACE_SCALE = 0.9;
+export const WORKSPACE_SCALE = 0.85;
 
 let verdict: boolean | undefined;
 
@@ -64,7 +67,7 @@ export function zoomMeasuresAsDrawn(): boolean {
   return verdict;
 }
 
-/** The scale the workspace is drawn at right now: 0.9, or 1. */
+/** The scale the workspace is drawn at right now: WORKSPACE_SCALE, or 1. */
 export function currentWorkspaceScale(): number {
   if (typeof document === 'undefined') return 1;
   return document.documentElement.hasAttribute('data-ws-scale') ? WORKSPACE_SCALE : 1;
@@ -73,8 +76,8 @@ export function currentWorkspaceScale(): number {
 /**
  * A drag offset measured on screen, as the CSS pixels that draw it inside
  * the scaled workspace. A drag library measures the pointer on screen,
- * and the row it moves is drawn at 90%: without this, a dragged row
- * travelled 90% as far as the pointer.
+ * and the row it moves is drawn at the workspace's scale: without this,
+ * a dragged row travelled only that share of the pointer's way.
  */
 export function unscaleTransform<T extends { x: number; y: number }>(t: T | null): T | null {
   const s = currentWorkspaceScale();

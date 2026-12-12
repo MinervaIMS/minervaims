@@ -93,7 +93,7 @@ function Detail({ label, value, copy = false, mono = false }: { label: string; v
   return (
     <div className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1">
-        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+        <dt className="text-[12px] uppercase tracking-wider text-muted-foreground">{label}</dt>
         <dd className={`mt-0.5 break-words text-sm text-foreground ${mono ? 'tabular-nums tracking-wide' : ''}`}>{value}</dd>
       </div>
       {copy && (
@@ -210,7 +210,7 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
 
                 {showHowToPay && (
                   <div className="min-w-0 rounded-xl bg-muted/40 p-4" data-fee-how-to-pay>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-accent">
                       How to pay{current.payment.method ? `: ${current.payment.method}` : ''}
                     </p>
                     <dl className="mt-3 divide-y divide-separator">
@@ -226,7 +226,7 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
 
               {earlier.length > 0 && (
                 <div className="mt-5 border-t border-separator pt-4">
-                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Earlier semesters</p>
+                  <p className="text-[12px] uppercase tracking-wider text-muted-foreground">Earlier semesters</p>
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {earlier.slice(0, 6).map((f) => {
                       const s = feeState(f);

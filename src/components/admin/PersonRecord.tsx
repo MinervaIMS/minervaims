@@ -64,7 +64,7 @@ const reportDate = (iso: string) => {
 function Figure({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="min-w-0 bg-background px-3 py-2" data-person-figure>
-      <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground truncate">{label}</p>
+      <p className="font-body text-[12px] uppercase tracking-wider text-muted-foreground truncate">{label}</p>
       <p className="font-serif text-lg text-accent leading-snug truncate">{value}</p>
     </div>
   );
@@ -165,7 +165,7 @@ export function PersonRecordDialog({ target, onClose }: { target: PersonRecordTa
           <DialogDescription className="font-body flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>{record ? standing(record) : failed ? '' : 'Opening the record'}</span>
             {record?.code ? (
-              <span className="inline-flex items-center border border-separator px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground" title="Person code" data-person-code>
+              <span className="inline-flex items-center border border-separator px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted-foreground" title="Person code" data-person-code>
                 {record.code}
               </span>
             ) : null}

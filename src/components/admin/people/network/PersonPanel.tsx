@@ -52,7 +52,7 @@ export function PersonPanel({ person, index, data, people, ties, best, onClose, 
 
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border border-separator px-4 py-3 font-body" data-network-position>
               <span>
-                <span className="block text-[11px] uppercase tracking-wider text-muted-foreground">Overall position</span>
+                <span className="block text-[12px] uppercase tracking-wider text-muted-foreground">Overall position</span>
                 <span className="font-serif text-3xl text-foreground">#{person.rank_overall}</span>
                 <span className="ml-1 text-xs text-muted-foreground">of {total}</span>
               </span>
@@ -76,7 +76,7 @@ export function PersonPanel({ person, index, data, people, ties, best, onClose, 
                           <span className="block h-1.5 bg-accent" style={{ width: `${Math.max(2, Math.round(share * 100))}%` }} />
                         </span>
                       </dd>
-                      <dd className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{f.explain}</dd>
+                      <dd className="mt-1.5 text-[12px] leading-snug text-muted-foreground">{f.explain}</dd>
                     </div>
                   );
                 })}

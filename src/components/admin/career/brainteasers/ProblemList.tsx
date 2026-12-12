@@ -199,7 +199,7 @@ export function ProblemList({
                     type="button" data-ro onClick={() => onSelect(p.id)} aria-current={on ? 'true' : undefined}
                     className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${on ? 'border-accent bg-accent/[0.05] shadow-[inset_3px_0_0_hsl(var(--accent))]' : 'border-transparent hover:border-separator hover:bg-muted/40'}`}
                   >
-                    <span className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-body text-[11px] tabular-nums ${ring}`}>
+                    <span className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-body text-[12px] tabular-nums ${ring}`}>
                       <span className="sr-only">{pr?.status === 'solved' ? vocab.solved : pr?.status === 'needed_help' ? vocab.needed : vocab.notDone}: </span>
                       <span aria-hidden="true">{i + 1}</span>
                     </span>

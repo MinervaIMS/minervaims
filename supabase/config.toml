@@ -87,6 +87,8 @@ project_id = "asjudzdgsccacpjbzsue"
     verify_jwt = false
   [functions.division-fit]
     verify_jwt = false
+  [functions.client-errors]
+    verify_jwt = false
   [functions.recruiting-calls]
     verify_jwt = false
   [functions.declarations]

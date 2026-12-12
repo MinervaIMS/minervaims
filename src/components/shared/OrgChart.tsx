@@ -819,9 +819,10 @@ export function OrgChart({ initialFocus = null, showCta = true }: OrgChartProps 
               {narrow ? 'Tap a division to explore its teams, drag sideways to look around.' : 'Select a division to explore its teams.'}
             </p>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, ...crumbText }}>
+              {/* Step 131 (D16): a 24-pixel tap area around the word, its look unchanged. */}
               <button
                 type="button"
-                className="oc-crumb"
+                className="oc-crumb tap-24"
                 onClick={toOverview}
                 style={{ border: 0, background: 'none', padding: 0, font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', color: 'hsl(var(--muted-foreground))', cursor: 'pointer' }}
               >

@@ -96,7 +96,7 @@ export default function Unsubscribe() {
         <li>Updates on new research publications from our five divisions.</li>
         <li>Occasional Society news, milestones, and alumni highlights.</li>
       </ul>
-      <p style={{ marginTop: '14px', color: '#737373' }}>
+      <p style={{ marginTop: '14px', color: '#666666' }}>
       </p>
     </div>
   );
@@ -106,7 +106,7 @@ export default function Unsubscribe() {
       <p style={{ marginBottom: '12px', color: '#141414' }}>
         You will no longer receive reminders to register for events, or thank-you notes after them.
       </p>
-      <p style={{ color: '#737373' }}>
+      <p style={{ color: '#666666' }}>
         Everything you need still reaches you: the confirmation of an event you register for, and every email about your application, your forms and your membership.
       </p>
     </div>
@@ -117,7 +117,7 @@ export default function Unsubscribe() {
       <p style={{ marginBottom: '12px', color: '#141414' }}>
         You will no longer receive the email that tells you your semester in review is ready.
       </p>
-      <p style={{ color: '#737373' }}>
+      <p style={{ color: '#666666' }}>
         The story stays on My Profile, Commitment, in the Workspace, and everything you need still reaches you: every email about your membership, your forms and the Society&rsquo;s events.
       </p>
     </div>
@@ -133,7 +133,7 @@ export default function Unsubscribe() {
         : 'Confirm below to stop receiving emails from the Society at this address.'}
     >
       {state === 'validating' && (
-        <div className="flex items-center justify-center gap-2 py-4 font-body" style={{ color: '#737373', fontSize: '14px' }}>
+        <div className="flex items-center justify-center gap-2 py-4 font-body" style={{ color: '#666666', fontSize: '14px' }}>
           <Loader2 className="h-4 w-4 animate-spin" /> Checking your link…
         </div>
       )}
@@ -149,7 +149,7 @@ export default function Unsubscribe() {
               type="button"
               onClick={() => { setState('validating'); setScope(null); }}
               className="w-full font-body underline underline-offset-4"
-              style={{ fontSize: '13px', color: '#737373' }}
+              style={{ fontSize: '13px', color: '#666666' }}
             >
               Stop every email from the Society instead
             </button>
@@ -158,7 +158,7 @@ export default function Unsubscribe() {
       )}
 
       {state === 'confirming' && (
-        <div className="flex items-center justify-center gap-2 py-4 font-body" style={{ color: '#737373', fontSize: '14px' }}>
+        <div className="flex items-center justify-center gap-2 py-4 font-body" style={{ color: '#666666', fontSize: '14px' }}>
           <Loader2 className="h-4 w-4 animate-spin" /> Processing…
         </div>
       )}

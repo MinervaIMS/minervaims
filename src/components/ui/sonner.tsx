@@ -10,6 +10,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // Step 131 (D19): a close button on every message, always visible.
+      closeButton
       toastOptions={{
         classNames: {
           toast:

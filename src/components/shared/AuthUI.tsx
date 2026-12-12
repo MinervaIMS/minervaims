@@ -5,7 +5,10 @@ import { Eye, EyeOff } from 'lucide-react';
 const NAVY = '#1F0F4D';
 const INK = '#141414';
 const HAIRLINE = '#E0E0E0';
-const MUTED = '#737373';
+/* Step 131 (D10): what outlines a field must stand out from the white card
+   (3.3:1, WCAG 1.4.11); the light hairline (1.3:1) stays for dividers. */
+const FIELD_EDGE = '#8E8E8E';
+const MUTED = '#666666';
 const ERROR = '#B23B3B';
 const GREY = '#F2F2F2';
 
@@ -38,7 +41,7 @@ export const AuthField = forwardRef<HTMLInputElement, FieldProps>(
           aria-describedby={error || hint ? `${id}-note` : undefined}
           className={`font-body w-full ${className ?? ''}`}
           style={{
-            border: `1px solid ${error ? ERROR : HAIRLINE}`,
+            border: `1px solid ${error ? ERROR : FIELD_EDGE}`,
             borderRadius: 0,
             padding: '11px 13px',
             fontSize: '14.5px',
@@ -52,7 +55,7 @@ export const AuthField = forwardRef<HTMLInputElement, FieldProps>(
             rest.onFocus?.(e);
           }}
           onBlur={(e) => {
-            if (!error) e.currentTarget.style.borderColor = HAIRLINE;
+            if (!error) e.currentTarget.style.borderColor = FIELD_EDGE;
             rest.onBlur?.(e);
           }}
         />
@@ -103,7 +106,7 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, PasswordFieldProps
             aria-describedby={error || hint ? `${id}-note` : undefined}
             className="font-body w-full"
             style={{
-              border: `1px solid ${error ? ERROR : HAIRLINE}`,
+              border: `1px solid ${error ? ERROR : FIELD_EDGE}`,
               borderRadius: 0,
               padding: '11px 42px 11px 13px',
               fontSize: '14.5px',
@@ -116,7 +119,7 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, PasswordFieldProps
               rest.onFocus?.(e);
             }}
             onBlur={(e) => {
-              if (!error) e.currentTarget.style.borderColor = HAIRLINE;
+              if (!error) e.currentTarget.style.borderColor = FIELD_EDGE;
               rest.onBlur?.(e);
             }}
           />

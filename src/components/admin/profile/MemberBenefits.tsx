@@ -83,7 +83,7 @@ function BenefitTile({ b, sought = false }: { b: MemberBenefit; sought?: boolean
             {summary && <p className="text-muted-foreground">{summary}</p>}
             {details && (
               <div className="rounded-lg bg-muted/40 px-3 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">How to use it</p>
+                <p className="text-[12px] font-semibold uppercase tracking-wider text-accent">How to use it</p>
                 <p className="mt-1 whitespace-pre-line text-foreground/85">{details}</p>
               </div>
             )}

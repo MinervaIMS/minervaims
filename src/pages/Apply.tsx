@@ -31,11 +31,12 @@ import { WORKSPACE_BASE } from '@/lib/workspace-base';
 import { isAllowedBocconiEmail, DOMAIN_REJECTED_MESSAGE, EMAIL_PLACEHOLDER, ALLOWED_DOMAINS_SENTENCE } from '@/lib/bocconi-email';
 import {
   listQuestions, getMyApplication, submitApplication,
-  ACADEMIC_YEAR_LABELS, RANKED_APPLY_DIVISIONS,
+  ACADEMIC_YEAR_LABELS, APPLY_DIVISIONS, RANKED_APPLY_DIVISIONS,
   applyDivisionLabel, hasWrittenAnswer, hasSecondChoice, isApplyDivisionOpen,
   type AcademicYear, type ApplicationQuestion,
 } from '@/lib/applications-api';
 import { PASSWORD_HINT, PASSWORD_MIN } from '@/lib/password-rule';
+import { clearApplyDraft, readApplyDraft, writeApplyDraft, type ApplyDraft } from '@/lib/apply-draft';
 
 // The divisions an applicant may choose now live in `applications-api`,
 // with the rules that go with them (which are ranked, which set a
@@ -195,6 +196,37 @@ function SuccessScreen() {
   );
 }
 
+const EMPTY_APPLICATION = {
+  first_name: '', surname: '', bocconi_id: '', email: '', phone: '', linkedin_url: '',
+  degree_course: '', academic_year: '' as AcademicYear | '', first_choice: '' as OrgDivision | '', second_choice: '' as OrgDivision | '',
+  portfolio_fund: '' as PortfolioFund | '',
+};
+type ApplicationFields = typeof EMPTY_APPLICATION;
+
+const PROGRAMME_NAMES = new Set(BOCCONI_PROGRAMMES.flatMap((g) => g.options));
+
+/**
+ * What a kept draft puts back into the form (Step 131, D17): the typed
+ * details as they were, and each choice only if it is still one of the
+ * form's own options. Never the password, the files or the consent tick,
+ * which the draft does not hold.
+ */
+function fromDraft(d: ApplyDraft | null): Partial<ApplicationFields> {
+  if (!d) return {};
+  const out: Partial<ApplicationFields> = {};
+  for (const k of ['first_name', 'surname', 'bocconi_id', 'email', 'phone', 'linkedin_url'] as const) if (d[k]) out[k] = d[k];
+  if (d.degree_course && PROGRAMME_NAMES.has(d.degree_course)) out.degree_course = d.degree_course;
+  if (d.academic_year && d.academic_year in ACADEMIC_YEAR_LABELS) out.academic_year = d.academic_year as AcademicYear;
+  if (d.first_choice && APPLY_DIVISIONS.includes(d.first_choice as OrgDivision)) out.first_choice = d.first_choice as OrgDivision;
+  if (d.second_choice && out.first_choice && hasSecondChoice(out.first_choice) && RANKED_APPLY_DIVISIONS.includes(d.second_choice as OrgDivision) && d.second_choice !== out.first_choice) {
+    out.second_choice = d.second_choice as OrgDivision;
+  }
+  if (d.portfolio_fund && (PORTFOLIO_FUNDS as string[]).includes(d.portfolio_fund) && needsFund(out.first_choice ?? '', out.second_choice ?? '')) {
+    out.portfolio_fund = d.portfolio_fund as PortfolioFund;
+  }
+  return out;
+}
+
 export default function Apply() {
   const { user, session } = useAuth();
   const { isStaff } = useAccess();
@@ -217,11 +249,12 @@ export default function Apply() {
   const [consent, setConsent] = useState(false);
   
 
-  const [f, setF] = useState({
-    first_name: '', surname: '', bocconi_id: '', email: '', phone: '', linkedin_url: '',
-    degree_course: '', academic_year: '' as AcademicYear | '', first_choice: '' as OrgDivision | '', second_choice: '' as OrgDivision | '',
-    portfolio_fund: '' as PortfolioFund | '',
-  });
+  // THE DRAFT KEPT IN THIS TAB (Step 131, D17): what was typed before the
+  // page reloaded comes back, read once when the form opens. A staff
+  // preview neither reads nor keeps one.
+  const [restored] = useState<Partial<ApplicationFields>>(() => (previewMode ? {} : fromDraft(readApplyDraft())));
+  const [draftShown, setDraftShown] = useState(() => Object.keys(restored).length > 0);
+  const [f, setF] = useState<ApplicationFields>(() => ({ ...EMPTY_APPLICATION, ...restored }));
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [cv, setCv] = useState<File | null>(null);
@@ -256,10 +289,29 @@ export default function Apply() {
           const mine = await getMyApplication();
           setAlreadyApplied(!!mine);
           setWithdrew(mine?.status === 'withdrawn');
+          // An application already sent needs no draft.
+          if (mine) clearApplyDraft();
         }
       } catch { /* ignore */ } finally { setChecking(false); }
     })();
   }, [user]);
+
+  // Keep what is typed, a moment after each change (Step 131, D17). Only the
+  // fields of `f` reach the draft: the password, the files and the consent
+  // tick live in state of their own and are never written.
+  const sentRef = useRef(false);
+  useEffect(() => {
+    if (previewMode || sentRef.current) return undefined;
+    const t = window.setTimeout(() => { if (!sentRef.current) writeApplyDraft(f); }, 400);
+    return () => window.clearTimeout(t);
+  }, [f, previewMode]);
+
+  /** Start the form again: every field empty, and no draft kept. */
+  const clearForm = () => {
+    clearApplyDraft();
+    setF({ ...EMPTY_APPLICATION });
+    setDraftShown(false);
+  };
 
   /** Whether this application needs a written answer at all. */
   const needsAnswer = hasWrittenAnswer(f.first_choice);
@@ -413,6 +465,11 @@ export default function Apply() {
         }
       }
 
+      // The application is sent: its draft is erased, and no later change
+      // of this page writes it again (Step 131, D17).
+      sentRef.current = true;
+      clearApplyDraft();
+
       // 3. Route to the right screen.
       if (hasSession) {
         // Email confirmation disabled → session already active → success.
@@ -443,7 +500,7 @@ export default function Apply() {
     return <Shell>
       <h1 className="font-serif text-3xl text-accent text-center mb-3">Applications are closed</h1>
       <p className="font-body text-muted-foreground text-center">Recruitment is not open at the moment. Please check back next semester.</p>
-      <div className="text-center mt-6"><Link to="/join" className="text-accent underline font-body">Back to Join</Link></div>
+      <div className="text-center mt-6"><Link to="/join" className="tap-24 text-accent underline font-body">Back to Join</Link></div>
     </Shell>;
   }
 
@@ -476,6 +533,13 @@ export default function Apply() {
         <p>Questions about the process? Contact us at <a href="mailto:as.minerva@unibocconi.it" className="text-accent underline">as.minerva@unibocconi.it</a>.</p>
         <p className="text-xs">Your application cannot be edited after submission. Fields marked * are required.</p>
       </div>
+      {/* Step 131 (D17): said once, when a draft kept in this tab came back. */}
+      {draftShown && (
+        <p className="-mt-4 mb-6 max-w-xl mx-auto text-center font-body text-xs text-muted-foreground" data-apply-draft>
+          We kept what you had typed in this tab. Your password and files are never kept, so please add them again.{' '}
+          <button type="button" onClick={clearForm} className="tap-24 text-accent underline underline-offset-2">Clear the form</button>
+        </p>
+      )}
 
       {/* Sectioned layout per the Minerva Forms design: personal details,
           account credentials, academic profile, division preferences and

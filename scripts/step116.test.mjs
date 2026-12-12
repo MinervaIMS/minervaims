@@ -69,7 +69,8 @@ test('Option A: the menus, with Technical and Phone Interviews, Invites in Setti
   // Step 120: Members, Alumni, Time Machine, Network (Network Analysis since Step 127).
   assert.deepEqual(menu('people'), ['Members', 'Alumni', 'Time Machine', 'Network Analysis']);
   assert.deepEqual(menu('website'), ['Pages', 'Division Pages', 'Readings', 'Testimonials', 'Partnerships', 'History', 'FAQs']);
-  assert.deepEqual(menu('settings'), ['Users', 'Invites', 'Role Permissions', 'Activity Log', 'Emails', 'Certificates', 'Declarations']);
+  // Step 131: System health, last.
+  assert.deepEqual(menu('settings'), ['Users', 'Invites', 'Role Permissions', 'Activity Log', 'Emails', 'Certificates', 'Declarations', 'System health']);
   // The two pages reached from a button stay pages: their address, their permission, their case.
   const reports = everything.find((s) => s.key === 'reports');
   const upload = reports.subItems.find((s) => s.key === 'reports-upload');

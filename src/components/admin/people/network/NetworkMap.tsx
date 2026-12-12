@@ -17,7 +17,7 @@ import type { NetworkPerson, NetworkTieRow } from '@/lib/people-network-api';
 //
 // Two canvases: the drawing, redone only when something it shows
 // changes, and above it the name under the pointer. A pointer is read as
-// a share of the box it is drawn in, so the workspace's 90% scale
+// a share of the box it is drawn in, so the workspace's scale
 // (Step 103) cannot move it off its person.
 // =====================================================================
 

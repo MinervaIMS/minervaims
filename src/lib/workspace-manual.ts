@@ -1356,6 +1356,16 @@ export const PAGE_DETAIL: Record<string, PageDetail> = {
     ],
     related: ['applications-website', 'applications-joiners', 'people-members', 'my-commitment'],
   },
+  'settings-health': {
+    detail: [
+      "Step 131: what runs behind the scenes, for whoever looks, with no email. Three figures at the top count the scheduled jobs that failed, the emails set aside and the errors people met in the last 24 hours.",
+      "Scheduled jobs lists every job the database runs by itself, with its schedule, its last run, its result and its failures in the last 24 hours and 7 days. A job that keeps failing stops doing its work until it is fixed; the error text of a run is not shown, because it can quote a row of data.",
+      "Emails shows the emails waiting in the queue, those held until working hours and when the next goes, the attempts that failed (tried again by themselves), and by kind the emails set aside in the last 7 days. Each one is also in Settings, Emails, Sent Emails.",
+      "Errors people met lists the failures reported by the website and the Workspace in the last thirty days, newest first: the page, the message, the browser and how many times. No name, email address or account is ever sent; reports are deleted after thirty days (Privacy Policy, sections 4, 5 and 15).",
+      "Only the association account, the President, the Vice President and the Head of Operations open this page, and the database answers those four alone. It is a fixed page in Settings, Role Permissions, and read only.",
+    ],
+    related: ['settings-emails', 'settings-activity'],
+  },
   'people-members': {
     detail: [
       "Step 127: the member directory and the association register. Every member opens it and sees every current member, in every division, with the details members share with one another: the name, the photograph, the division, the role, the telephone number, the email address, the LinkedIn profile and the semester they joined (Privacy Policy, section 8). The rest of each record (membership status, events attended, the commitment, the emails received, the public page switch, the CSV) is for the Board of Directors and Operations: the President, the Vice President, the Head of Asset Management, the Heads of Division, the Head of Media and Communication, the Head of Operations and the Operations Analysts, and a role given Full on the page in Settings, Role Permissions. The database answers each reader with exactly that.",

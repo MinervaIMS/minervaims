@@ -74,6 +74,7 @@ const CandidateOffer = lazy(() => import('@/components/admin/CandidateOffer'));
 const CallCandidate = lazy(() => import('@/components/admin/CallCandidate'));
 const PhoneCalls = lazy(() => import('@/components/admin/PhoneCalls'));
 const SettingsDeclarations = lazy(() => import('@/components/admin/SettingsDeclarations'));
+const SettingsSystemHealth = lazy(() => import('@/components/admin/SettingsSystemHealth'));
 const ReportUpload = lazy(() => import('@/components/admin/ReportUpload'));
 const ResourceManager = lazy(() => import('@/components/admin/ResourceManager'));
 const FundsPerformances = lazy(() => import('@/components/admin/FundsPerformances'));
@@ -171,6 +172,7 @@ const SUBSECTION_CHUNK: Record<string, () => Promise<unknown>> = {
   'applications-call': () => import('@/components/admin/CallCandidate'),
   'applications-calls': () => import('@/components/admin/PhoneCalls'),
   'settings-declarations': () => import('@/components/admin/SettingsDeclarations'),
+  'settings-health': () => import('@/components/admin/SettingsSystemHealth'),
   'applications-faqs': () => import('@/components/admin/CandidateFaqs'),
   'events-create': () => import('@/components/admin/EventCreate'),
   'events-forms': () => import('@/components/admin/EventForms'),
@@ -362,8 +364,8 @@ const MinervaWorkspace = () => {
   const access = useAccess();
   const isCandidate = access.isCandidate;
   const isDesktop = useIsDesktop();
-  // On a computer the workspace is drawn at 90%, as after one Command +
-  // Minus (Step 103, lib/workspace-scale.ts); phones keep their size.
+  // On a computer the workspace is drawn at 85% (Step 103 at 90%, Step 131
+  // at 85%, lib/workspace-scale.ts); phones keep their size.
   const scaled = useWorkspaceScale(isDesktop);
   // The workspace's own "Are you sure?" (Step 98), for deleting an event.
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirm();
@@ -1339,6 +1341,8 @@ const MinervaWorkspace = () => {
         return <CertificateRegister />;
       case 'settings-declarations':
         return <SettingsDeclarations />;
+      case 'settings-health':
+        return <SettingsSystemHealth />;
       case 'smm-editorial':
         return <EditorialCalendar />;
       case 'smm-ads':
@@ -1431,7 +1435,7 @@ const MinervaWorkspace = () => {
       >
         <Globe className={`h-3.5 w-3.5 ${onWeb ? 'text-emerald-700' : 'text-muted-foreground'}`} aria-hidden="true" />
         <span className="flex flex-col leading-tight">
-          <span className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">Public website</span>
+          <span className="text-[12px] uppercase tracking-[0.08em] text-muted-foreground">Public website</span>
           <span className={`text-xs ${onWeb ? 'text-emerald-700' : 'text-foreground'}`}>{onWeb ? 'Listed' : 'Not listed'}</span>
         </span>
         {togglingWebsite === event.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
@@ -1689,12 +1693,12 @@ const MinervaWorkspace = () => {
                   {/* Details */}
                   <div className="flex-1 min-w-0 font-body">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-accent/10 text-accent">{typeLabel}</span>
-                      <span className={`inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded ${onWeb ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
+                      <span className="text-[12px] px-1.5 py-0.5 rounded bg-accent/10 text-accent">{typeLabel}</span>
+                      <span className={`inline-flex items-center gap-1 text-[12px] px-1.5 py-0.5 rounded ${onWeb ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
                         <Globe className="h-3 w-3" />{onWeb ? 'On website' : 'Not on website'}
                       </span>
                       {event.event_type === 'company_visit' && event.interest_closes_at && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-foreground" title="Members and alumni register their interest; the President and the Vice President select the participants in Attendance.">Selects participants</span>
+                        <span className="text-[12px] px-1.5 py-0.5 rounded bg-muted text-foreground" title="Members and alumni register their interest; the President and the Vice President select the participants in Attendance.">Selects participants</span>
                       )}
                     </div>
                     <h3 className="font-serif text-lg text-foreground truncate">{event.title}</h3>

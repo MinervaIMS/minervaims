@@ -516,9 +516,9 @@ export function QuestionsEditor({ fields, onChange, answerCount, readOnly, revea
                       {f.showIf && <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground"><Eye aria-hidden className="h-3 w-3 shrink-0" />{ruleText(f, fields)}</span>}
                     </span>
                     <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{fieldTypeLabel(f.type)}{summaryOf(f) ? ` · ${summaryOf(f)}` : ''}</span>
-                    {several && isQuestion(f) && !repeats(f) && <span className="hidden shrink-0 border border-separator px-1.5 text-[11px] text-muted-foreground sm:inline" title={`Answered once, not again for each extra ${word}`}>Asked once</span>}
-                    {guestsOnly && f.type === 'file' && <span className="hidden shrink-0 border border-amber-300 px-1.5 text-[11px] text-amber-900 dark:border-amber-800 dark:text-amber-300 sm:inline" title="Guests never see questions that ask for a file">Not for guests</span>}
-                    {f.required && <span className="shrink-0 border border-destructive/40 px-1.5 text-[11px] text-destructive">Required</span>}
+                    {several && isQuestion(f) && !repeats(f) && <span className="hidden shrink-0 border border-separator px-1.5 text-[12px] text-muted-foreground sm:inline" title={`Answered once, not again for each extra ${word}`}>Asked once</span>}
+                    {guestsOnly && f.type === 'file' && <span className="hidden shrink-0 border border-amber-300 px-1.5 text-[12px] text-amber-900 dark:border-amber-800 dark:text-amber-300 sm:inline" title="Guests never see questions that ask for a file">Not for guests</span>}
+                    {f.required && <span className="shrink-0 border border-destructive/40 px-1.5 text-[12px] text-destructive">Required</span>}
                   </button>
                   {!readOnly && (
                     <div className="flex shrink-0">
@@ -608,7 +608,7 @@ export function QuestionsEditor({ fields, onChange, answerCount, readOnly, revea
             {fields.length === 0 && <p className="font-body text-sm text-muted-foreground">Add a question to see it here.</p>}
             {(() => { let k = 0; return fields.map((f) => (
               <div key={f.id} className={openId === f.id ? 'outline outline-2 outline-offset-4 outline-accent/40' : ''}>
-                {f.showIf && <p className="mb-1.5 flex items-center gap-1 font-body text-[11px] uppercase tracking-wider text-muted-foreground"><Eye aria-hidden className="h-3 w-3" />{ruleText(f, fields)}</p>}
+                {f.showIf && <p className="mb-1.5 flex items-center gap-1 font-body text-[12px] uppercase tracking-wider text-muted-foreground"><Eye aria-hidden className="h-3 w-3" />{ruleText(f, fields)}</p>}
                 <FieldInput field={f} number={isQuestion(f) ? ++k : undefined} value={undefined} onChange={() => undefined} disabled imageUrls={media.imageUrls} />
               </div>
             )); })()}

@@ -139,7 +139,7 @@ export function CertificatePreview({ version, label }: {
         {state !== 'ready' && (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground" aria-hidden="true">
             <Award className={`h-6 w-6 text-accent/60 ${state === 'loading' ? 'motion-safe:animate-pulse' : ''}`} />
-            <span className="px-2 text-center text-[11px] leading-tight">{state === 'failed' ? 'The preview could not be drawn' : 'Drawing your certificate'}</span>
+            <span className="px-2 text-center text-[12px] leading-tight">{state === 'failed' ? 'The preview could not be drawn' : 'Drawing your certificate'}</span>
           </span>
         )}
         {state === 'ready' && (

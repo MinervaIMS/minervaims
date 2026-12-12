@@ -224,7 +224,7 @@ export default function CertificateRegister() {
               key={r.id}
               title={r.holder_name}
               meta={r.role_label}
-              aside={<span className={`whitespace-nowrap text-[11px] px-1.5 py-0.5 ${r.status === 'valid' ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'}`}>{STATUS_LABEL[r.status]}</span>}
+              aside={<span className={`whitespace-nowrap text-[12px] px-1.5 py-0.5 ${r.status === 'valid' ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'}`}>{STATUS_LABEL[r.status]}</span>}
               lines={(
                 <div className="text-muted-foreground">
                   <a data-ro href={verifyPath(r.code)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center tabular-nums text-accent underline-offset-2 hover:underline">{r.code}</a>
@@ -271,7 +271,7 @@ export default function CertificateRegister() {
                   <td className="px-3 py-2 whitespace-nowrap">{r.semester_label}</td>
                   <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{day(r.issued_at)}</td>
                   <td className="px-3 py-2">
-                    <span className={`whitespace-nowrap text-[11px] px-1.5 py-0.5 ${
+                    <span className={`whitespace-nowrap text-[12px] px-1.5 py-0.5 ${
                       r.status === 'valid' ? 'bg-accent/10 text-accent' : 'bg-destructive/10 text-destructive'
                     }`}>
                       {STATUS_LABEL[r.status]}

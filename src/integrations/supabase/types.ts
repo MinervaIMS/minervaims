@@ -1813,6 +1813,49 @@ export type Database = {
         }
         Relationships: []
       }
+      client_error_reports: {
+        Row: {
+          area: string
+          browser: string
+          day: string
+          fingerprint: string
+          first_seen: string
+          id: string
+          kind: string
+          last_seen: string
+          message: string
+          occurrences: number
+          page: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          browser: string
+          day?: string
+          fingerprint: string
+          first_seen?: string
+          id?: string
+          kind: string
+          last_seen?: string
+          message: string
+          occurrences?: number
+          page: string
+        }
+        Update: {
+          area?: string
+          browser?: string
+          day?: string
+          fingerprint?: string
+          first_seen?: string
+          id?: string
+          kind?: string
+          last_seen?: string
+          message?: string
+          occurrences?: number
+          page?: string
+        }
+        Relationships: []
+      }
       commitment_campaigns: {
         Row: {
           closed_at: string | null
@@ -5808,6 +5851,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      client_error_add: {
+        Args: {
+          p_area: string
+          p_browser: string
+          p_fingerprint: string
+          p_kind: string
+          p_message: string
+          p_page: string
+        }
+        Returns: boolean
+      }
+      client_error_reports_prune: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       clock12: { Args: { p_time: string }; Returns: string }
       commitment_launch: {
         Args: { p_by: string; p_kind: string; p_label: string }
@@ -6446,6 +6504,7 @@ export type Database = {
         Returns: boolean
       }
       step_up_required: { Args: { uid: string }; Returns: boolean }
+      system_health: { Args: Record<PropertyKey, never>; Returns: Json }
       time_machine: { Args: Record<PropertyKey, never>; Returns: Json }
       time_machine_for: { Args: { p_uid: string }; Returns: Json }
       url_query_value: { Args: { p: string }; Returns: string }

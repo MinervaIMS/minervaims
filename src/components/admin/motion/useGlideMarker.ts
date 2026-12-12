@@ -10,7 +10,7 @@ import { EASE_OUT, prefersLessMotion } from '@/lib/motion';
 //
 // Step 121 drew one band for the whole menu and placed it by measuring
 // the item it had to cover. When a measurement came out wrong (the menu
-// laid out again after it was taken: a font, the 90% frame, the panel
+// laid out again after it was taken: a font, the scaled frame, the panel
 // opening), the band stayed where the measurement put it, half over two
 // items or over none, and the page you were on looked unmarked.
 //
@@ -19,7 +19,7 @@ import { EASE_OUT, prefersLessMotion } from '@/lib/motion';
 // exactly on it, whatever the layout does. The glide is played on top:
 // when the page changes within the section, the item you left is
 // measured at that moment and the band starts from there, moved with a
-// transform (both items' offsetTop, in the menu's own units, so the 90%
+// transform (both items' offsetTop, in the menu's own units, so the scaled
 // frame is right too), and ends at rest in its item. A measurement that
 // is off can only change where the glide starts, never where it ends.
 // Reduced motion: no glide, the band simply moves.

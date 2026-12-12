@@ -220,7 +220,7 @@ function TemplateTab({ which, file, serverCanManage, onReplaced }: {
               <ol className="space-y-3">
                 {c.steps.map((s, i) => <Step key={i} n={i + 1}>{s}</Step>)}
               </ol>
-              <h3 className="mt-6 mb-3 pb-1.5 border-b border-separator text-[11px] uppercase tracking-wider font-semibold text-accent">Disclaimer</h3>
+              <h3 className="mt-6 mb-3 pb-1.5 border-b border-separator text-[12px] uppercase tracking-wider font-semibold text-accent">Disclaimer</h3>
               <ul className="space-y-3">
                 {disclaimer.map((d) => (
                   <li key={d.title} className="text-sm leading-relaxed text-foreground">

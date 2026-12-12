@@ -88,14 +88,14 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-separator bg-background px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="truncate font-serif text-lg leading-tight text-accent tabular-nums sm:text-2xl">{value}</div>
-      <div className="mt-0.5 text-[11px] uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">{label}</div>
+      <div className="mt-0.5 text-[12px] uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">{label}</div>
     </div>
   );
 }
 
 /**
  * THE MAP ON THE WHOLE SCREEN (Step 127). A layer of its own in <body>,
- * outside the workspace's 90% frame (and never a body-level dialog, which
+ * outside the workspace's scaled frame (and never a body-level dialog, which
  * the frame's rule would shrink), over the dock and the help button: the
  * search, the map filling what is left, and the person chosen with the
  * way to their window. Esc or Close full screen brings the page back, and

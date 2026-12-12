@@ -26,7 +26,7 @@ export function Recommendation({ title, children, collapsible = true }: {
       >
         <span aria-hidden className="text-xl leading-none shrink-0">💡</span>
         <span className="min-w-0">
-          <span className="block text-[11px] uppercase tracking-[0.14em] text-accent font-semibold">Non-binding recommendation</span>
+          <span className="block text-[12px] uppercase tracking-[0.14em] text-accent font-semibold">Non-binding recommendation</span>
           <span className="block font-serif text-[15px] text-foreground leading-snug truncate">{title}</span>
         </span>
         {collapsible && (

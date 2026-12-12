@@ -320,7 +320,7 @@ export function CompanyVisitSelection({ eventId, title, onChanged }: { eventId: 
         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Selection in numbers">
           {tiles.map((t) => (
             <li key={t.label} className={`border px-3 py-2 ${t.strong ? 'border-accent/50 bg-accent/5' : 'border-separator'}`}>
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{t.label}</div>
+              <div className="text-[12px] uppercase tracking-wider text-muted-foreground">{t.label}</div>
               <div className={`tabular-nums text-lg ${t.strong ? 'text-accent font-semibold' : 'text-foreground'}`}>{t.value}</div>
             </li>
           ))}

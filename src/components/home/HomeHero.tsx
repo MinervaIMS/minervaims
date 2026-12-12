@@ -126,7 +126,7 @@ export function HomeHero({
               <Link
                 to="/archive"
                 title={reportsFigure ? describeKeyNumber(reportsFigure) : undefined}
-                className="text-center py-4 md:py-6 border-r border-separator last:border-r-0 hover:opacity-80 transition-opacity"
+                className="text-center py-4 md:py-6 border-r border-separator last:border-r-0 hover:opacity-90 transition-opacity"
               >
                 <p className="font-serif text-[clamp(1.95rem,9.6vw,2.25rem)] sm:text-5xl md:text-hero text-primary mb-1 md:mb-2 whitespace-nowrap">
                   <HeroFigure figure={reportsFigure} countFrom={countFrom} />
@@ -136,7 +136,7 @@ export function HomeHero({
               <Link
                 to="/people/members"
                 title={membersFigure ? describeKeyNumber(membersFigure) : undefined}
-                className="text-center py-4 md:py-6 border-r border-separator last:border-r-0 hover:opacity-80 transition-opacity"
+                className="text-center py-4 md:py-6 border-r border-separator last:border-r-0 hover:opacity-90 transition-opacity"
               >
                 <p className="font-serif text-[clamp(1.95rem,9.6vw,2.25rem)] sm:text-5xl md:text-hero text-primary mb-1 md:mb-2 whitespace-nowrap">
                   <HeroFigure figure={membersFigure} countFrom={countFrom} />
@@ -146,7 +146,7 @@ export function HomeHero({
               <Link
                 to="/people/alumni"
                 title={alumniFigure ? describeKeyNumber(alumniFigure) : undefined}
-                className="text-center py-4 md:py-6 hover:opacity-80 transition-opacity"
+                className="text-center py-4 md:py-6 hover:opacity-90 transition-opacity"
               >
                 <p className="font-serif text-[clamp(1.95rem,9.6vw,2.25rem)] sm:text-5xl md:text-hero text-primary mb-1 md:mb-2 whitespace-nowrap">
                   <HeroFigure figure={alumniFigure} countFrom={countFrom} />

@@ -108,7 +108,7 @@ export function CurrentUpdateBlock({ update, ok, onNavigate, canOpenMyEvents = f
           data-dashboard-fee
           className={`${shell} group flex min-h-0 flex-col p-4 text-left sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft`}
         >
-          <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-accent-foreground/70">{update.category}</span>
+          <span className="shrink-0 text-[12px] uppercase tracking-[0.14em] text-accent-foreground/70">{update.category}</span>
           <h3 className="mt-1.5 shrink-0 font-serif text-[19px] leading-[1.16] line-clamp-1 sm:text-[24px] sm:line-clamp-2">{update.title}</h3>
           {update.detail && (
             <p className="mt-2 min-h-0 overflow-hidden text-[13px] leading-[1.45] text-accent-foreground/80 line-clamp-1 sm:text-sm sm:line-clamp-2">{update.detail}</p>
@@ -138,7 +138,7 @@ export function CurrentUpdateBlock({ update, ok, onNavigate, canOpenMyEvents = f
               />
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Discover the latest report</span>
+              <span className="shrink-0 text-[12px] uppercase tracking-[0.14em] text-muted-foreground">Discover the latest report</span>
               <h3 className="mt-1.5 min-h-0 overflow-hidden font-serif text-[17px] leading-snug text-foreground line-clamp-2 sm:text-[20px] sm:line-clamp-3">{report.title}</h3>
               {report.date && <span className="mt-1 shrink-0 text-xs text-muted-foreground">{formatDate(report.date)}</span>}
               <span className="mt-auto shrink-0 pt-2 text-sm text-accent underline-offset-4 group-hover:underline">

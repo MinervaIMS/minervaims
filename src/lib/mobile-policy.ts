@@ -151,6 +151,9 @@ export const MOBILE_FULL_SUBSECTIONS = new Set<string>([
   // President, an alumnus, a head of division and an advisor.
   'people-network',
   'settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'settings-declarations',
+  // Step 131: Settings, System health (read only; checked at 360 and 390
+  // pixels for the four roles that open it).
+  'settings-health',
   // Reports and the rest of Career (Step 98, Batch 5). GPA Converter and
   // Brainteasers were already here.
   'reports-upload', 'reports-archive', 'reports-templates', 'reports-funds', 'reports-divisions',

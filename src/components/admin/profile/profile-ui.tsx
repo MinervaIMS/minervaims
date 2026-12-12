@@ -100,7 +100,7 @@ export function ProfileCard({ title, titleItalic = false, subtitle, action, chil
 export function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section>
-      <div className="text-[11px] uppercase tracking-wider text-accent font-semibold mb-2 pb-1.5 border-b border-separator">
+      <div className="text-[12px] uppercase tracking-wider text-accent font-semibold mb-2 pb-1.5 border-b border-separator">
         {label}
       </div>
       {children}
@@ -257,7 +257,7 @@ export function EmptyState({ icon, title, children, action }: {
 
 /** The small caps label over a block inside a card. */
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`text-[11px] uppercase tracking-wider text-accent font-semibold ${className}`}>{children}</div>;
+  return <div className={`text-[12px] uppercase tracking-wider text-accent font-semibold ${className}`}>{children}</div>;
 }
 
 /** 12 April 2027. */

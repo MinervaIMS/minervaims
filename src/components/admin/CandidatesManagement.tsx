@@ -901,8 +901,8 @@ export default function CandidatesManagement() {
                       data-screening-pick
                     />
                     {a.first_name} {a.surname}
-                    {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
-                    {a.unconfirmed && <UnconfirmedMark className="ml-2 align-middle text-[10px]" />}
+                    {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[12px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
+                    {a.unconfirmed && <UnconfirmedMark className="ml-2 align-middle text-[12px]" />}
                     {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}
                     {/* Step 126: the email and the code are in the candidate's window, not the register. */}
                   </td>
@@ -994,7 +994,7 @@ export default function CandidatesManagement() {
                       <span className="text-foreground">{applyDivisionLabel(evaluationDivision(a))}</span>
                     )}
                     {isReEvaluated(a) && (
-                      <div className="mt-0.5 text-[11px] text-amber-700">Re-evaluated, not a stated preference</div>
+                      <div className="mt-0.5 text-[12px] text-amber-700">Re-evaluated, not a stated preference</div>
                     )}
                   </td>
                   {/* The fund, for a Portfolio Management applicant (Step 119). */}

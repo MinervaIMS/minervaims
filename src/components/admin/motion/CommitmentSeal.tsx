@@ -74,7 +74,7 @@ export function CommitmentSeal({ name, semester, onFinish }: { name: string; sem
               <span ref={ink} className="inline-block max-w-full truncate font-serif text-3xl italic text-accent sm:text-[2.1rem]" style={{ clipPath: 'inset(0 100% 0 0)' }}>{name}</span>
             </span>
             <span ref={nib} className="absolute bottom-3 left-0 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.15)]" aria-hidden="true" />
-            <span className="mt-1 block text-left font-body text-[11px] uppercase tracking-wider text-muted-foreground">Signed for {semester}</span>
+            <span className="mt-1 block text-left font-body text-[12px] uppercase tracking-wider text-muted-foreground">Signed for {semester}</span>
           </div>
           <span className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
             <img ref={stamp} src={seal} alt="" className="relative h-full w-full" style={{ opacity: 0 }} />

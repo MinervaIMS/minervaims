@@ -8,7 +8,9 @@ export function Toaster() {
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
-          <Toast key={id} {...props}>
+          // Step 131 (D19): a message with a button in it stays until it is
+          // closed, so its button cannot vanish before it is reached.
+          <Toast key={id} {...props} duration={props.duration ?? (action ? Infinity : undefined)}>
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && <ToastDescription>{description}</ToastDescription>}

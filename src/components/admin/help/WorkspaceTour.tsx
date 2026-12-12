@@ -18,10 +18,10 @@
 // the direction the reader was going, so a tour never points at nothing.
 //
 // IT IS DRAWN IN THE PAGE'S OWN PIXELS, outside the workspace's frame:
-// the frame is drawn at 90% on a computer (Step 103), and a highlight
+// the frame is drawn at 85% on a computer (Step 103, Step 131), and a highlight
 // placed from a measured position must not be scaled a second time. So
 // the tour is a plain layer in <body>, and deliberately NOT a
-// `role="dialog"` that is a direct child of <body>, which the 90% rule
+// `role="dialog"` that is a direct child of <body>, which the scale rule
 // would shrink; the card inside it is the dialog.
 //
 // NOTHING IS CHANGED BY A TOUR. While it runs, the page underneath is
@@ -416,8 +416,8 @@ export default function WorkspaceTour({ tour, onClose }: { tour: FittedTour; onC
               {last ? 'Finish' : 'Next'}
             </button>
           </div>
-          {!phone && <p className="mt-2.5 text-[11px] text-muted-foreground">The arrow keys move between the steps; Esc leaves the tour.</p>}
-          {phone && steps.length > 1 && <p className="mt-2 text-center text-[11px] text-muted-foreground">Swipe the card to move between the steps.</p>}
+          {!phone && <p className="mt-2.5 text-[12px] text-muted-foreground">The arrow keys move between the steps; Esc leaves the tour.</p>}
+          {phone && steps.length > 1 && <p className="mt-2 text-center text-[12px] text-muted-foreground">Swipe the card to move between the steps.</p>}
         </div>
       </div>
     </div>,

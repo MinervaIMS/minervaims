@@ -97,7 +97,7 @@ function readSaved(key: string): Saved {
 const emptyProgress = (): IbProgress => ({ status: null, choice: null, attempts: 0, flagged: false, note: null, revealed_at: null, status_at: null });
 
 // ── Each guide's words ──────────────────────────────────────────────
-const CHAPTER_HEAD = 'mb-1 mt-6 border-b border-separator pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent';
+const CHAPTER_HEAD = 'mb-1 mt-6 border-b border-separator pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-accent';
 function Chapters({ rows }: { rows: { page: string; title: string; here: string | null }[] }) {
   return (
     <>

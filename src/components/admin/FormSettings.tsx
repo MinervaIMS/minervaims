@@ -25,7 +25,7 @@ const CORE: OrgDivision[] = ['equity', 'investment', 'macro', 'portfolio', 'quan
 
 function Kicker({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-[11px] uppercase tracking-[0.14em] text-accent font-semibold mb-3 pb-2 border-b border-separator">
+    <div className="text-[12px] uppercase tracking-[0.14em] text-accent font-semibold mb-3 pb-2 border-b border-separator">
       {children}
     </div>
   );

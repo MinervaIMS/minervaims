@@ -110,6 +110,8 @@ export const MATRIX: Record<string, Grants> = {
     'ops-newsletter': 'view', 'ops-auto-emails': 'view',
     'settings-users': 'view', 'settings-roles': 'view', 'settings-activity': 'view',
     'settings-certificates': 'manage', 'settings-declarations': 'manage',
+    // Step 131: Settings > System health, to read.
+    'settings-health': 'view',
     'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage',
     'ops-forms': 'manage',
   },
@@ -206,6 +208,8 @@ export const MATRIX: Record<string, Grants> = {
   head_of_operations: {
     // Step 128: sends the invitations (alumni only).
     'people-invites': 'manage',
+    // Step 131: Settings > System health, to read.
+    'settings-health': 'view',
     'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage',
     'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view',
     'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage',

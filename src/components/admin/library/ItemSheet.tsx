@@ -109,7 +109,7 @@ export function ItemSheet({
                       return (
                         <li key={`${f.value}-${i}`} className="flex items-center gap-3 px-3 py-2.5">
                           <button type="button" data-ro onClick={() => handlers.onPreview(item, i)} aria-label={`Preview ${f.label || `file ${i + 1}`}`}
-                            className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-separator text-[10px] font-semibold tracking-wide ${thumb ? '' : tile}`}>
+                            className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border border-separator text-[12px] font-semibold tracking-wide ${thumb ? '' : tile}`}>
                             <Thumb url={thumb} id={f.value} fallback={fileBadge(f)} />
                           </button>
                           <div className="min-w-0 flex-1">

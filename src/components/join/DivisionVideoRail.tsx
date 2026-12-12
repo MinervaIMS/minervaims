@@ -4,7 +4,7 @@ import { JOIN_DIVISIONS, type JoinDivision } from '@/lib/join-content';
 import { bindPinnedScroll } from '@/lib/pinned-scroll';
 import ScrollStack, { ScrollStackItem } from '@/components/shared/ScrollStack';
 import './DivisionVideoRail.css';
-import { clsx } from 'clsx';
+import { DotPager } from '@/components/shared/DotPager';
 
 // =====================================================================
 // Our Divisions — vertical-to-horizontal-to-vertical scroll sequence.
@@ -654,30 +654,32 @@ export function DivisionVideoRail() {
           </div>
         </div>
 
-        {/* Step 130: a pointer's shortcut only, so hidden from assistive
-            technology AND out of the tab order (a focusable control inside
-            aria-hidden is announced as nothing); the keyboard moves the rail
-            itself. */}
-        <div className="mdots mt-6" aria-hidden="true">
-          {JOIN_DIVISIONS.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => {
-                if (pinned && sectionRef.current) {
-                  const maxScroll = sectionRef.current.offsetHeight - window.innerHeight;
-                  const targetProgress = i / (JOIN_DIVISIONS.length - 1);
-                  window.scrollTo({ top: sectionRef.current.offsetTop + maxScroll * targetProgress, behavior: 'smooth' });
-                } else if (railRef.current) {
-                  const max = railRef.current.scrollWidth - railRef.current.clientWidth;
-                  railRef.current.scrollTo({ left: max * (i / (JOIN_DIVISIONS.length - 1)), behavior: 'smooth' });
-                }
-              }}
-              className={clsx('mdot', i === activeIndex && 'is-on')}
-              tabIndex={-1}
-              aria-label={`Go to division ${i + 1}`}
-            />
-          ))}
+        {/* Step 131 (D16): the dots are one control, the site's DotPager,
+            as on every other carousel. Each dot was a 6 px button, which a
+            finger can hardly hit; the strip is now at least 24 px tall and
+            answers wherever it is pressed, the dots drawn exactly as before.
+            It is a single stop for the keyboard (the arrow keys move one
+            division), where Step 130 had taken the dots out of the tab
+            order because they were hidden from screen readers. */}
+        <div className="mdots mt-6">
+          <DotPager
+            count={JOIN_DIVISIONS.length}
+            active={activeIndex}
+            onSelect={(i) => {
+              if (pinned && sectionRef.current) {
+                const maxScroll = sectionRef.current.offsetHeight - window.innerHeight;
+                const targetProgress = i / (JOIN_DIVISIONS.length - 1);
+                window.scrollTo({ top: sectionRef.current.offsetTop + maxScroll * targetProgress, behavior: 'smooth' });
+              } else if (railRef.current) {
+                const max = railRef.current.scrollWidth - railRef.current.clientWidth;
+                railRef.current.scrollTo({ left: max * (i / (JOIN_DIVISIONS.length - 1)), behavior: 'smooth' });
+              }
+            }}
+            label="Divisions"
+            valueText={(i, n) => `Division ${i + 1} of ${n}`}
+            dotClass="mdot"
+            activeClass="is-on"
+          />
         </div>
 
       </div>

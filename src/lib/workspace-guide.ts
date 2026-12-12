@@ -1131,6 +1131,22 @@ export const GUIDE: GuideEntry[] = [
       { id: 'retention', title: 'How long signatures are kept', body: 'Signed declarations and semester commitments are kept while the person is a member and for twelve months after their membership ends (moving to Alumni, an expulsion, or the record being deleted), then deleted automatically, as the Privacy Policy says. A declaration of somebody who never joined goes with their application file.' },
     ],
   },
+  {
+    // Step 131 (D5 and D8).
+    key: 'settings-health', section: 'Settings', label: 'System health',
+    purpose: 'What runs behind the scenes, for whoever looks: the scheduled jobs and whether they failed, the emails set aside, held or waiting, and the errors people met on the website and in the Workspace.',
+    view: ['Read the three figures at the top, the scheduled jobs with their last run and their failures, the emails waiting, held or set aside, and the errors reported in the last thirty days. Refresh reads it all again.'],
+    manage: [],
+    warnings: [
+      'Only the association account, the President, the Vice President and the Head of Operations open this page. It is read only: nothing here changes anything.',
+      'No email is sent about what this page shows: it is there for whoever looks (the President\u2019s choice, Step 131).',
+    ],
+    topics: [
+      { id: 'jobs', title: 'Scheduled jobs', body: 'The jobs the database runs by itself (the reminders, the email queue, the clean-ups), each with its schedule, its last run on Rome\u2019s clock, its result and how many of its runs failed in the last 24 hours and 7 days. A job that keeps failing stops doing its work until it is fixed: tell the web team, with the job\u2019s name. The error text of a failed run is never shown here, because it can quote a row of data.' },
+      { id: 'emails', title: 'Emails', body: 'How many emails wait in the queue and for how long the oldest; how many are held until working hours and when the next goes; how many attempts failed in the last 24 hours (they are tried again by themselves); and, by kind, the emails set aside in the last 7 days, after an hour of attempts. Each email set aside is also in Settings, Emails, Sent Emails, marked Set aside, with its recipient for the roles that read that tab.' },
+      { id: 'errors', title: 'Errors people met', body: 'When a page fails on the website or in the Workspace, the browser sends the error message, the page and the kind of failure; the browser type and the time are added by the server. Nothing else: no name, no email address, no account, and every address, number, code or token is removed from the message first. The same error on the same page in the same browser is one line a day, with the number of times it happened. Reports are kept thirty days and then deleted by themselves, as the Privacy Policy says (sections 4, 5 and 15).' },
+    ],
+  },
   // ===================================================================
   // THE APPLICANT'S OWN HELP.
   // -------------------------------------------------------------------

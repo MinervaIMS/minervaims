@@ -32,7 +32,7 @@ export function NetworkTrend({ points, series, height = 320 }: {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 16, right: 16, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="hsl(var(--separator))" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} interval="preserveStartEnd" tickMargin={6} />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} interval="preserveStartEnd" tickMargin={6} />
           {/* A logarithmic axis: the first places, where most of the
               movement that matters happens, get the room. */}
           <YAxis
@@ -43,7 +43,7 @@ export function NetworkTrend({ points, series, height = 320 }: {
             ticks={[1, 2, 5, 10, 20, 50, 100, 200, 500].filter((t) => t <= Math.max(5, worst))}
             width={40}
             interval={0}
-            tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+            tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
             tickFormatter={(v: number) => `#${v}`}
           />
           <Tooltip

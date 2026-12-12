@@ -11,7 +11,7 @@ import { EASE_OUT, play, prefersLessMotion } from '@/lib/motion';
 //
 // Each row carries `data-flip="<stable key>"`. After every change the
 // hook reads each row's offsetTop (the container's own units, so it is
-// right inside the 90% frame), compares it with the last reading, and
+// right inside the scaled frame), compares it with the last reading, and
 // plays the difference backwards (the FLIP technique: first, last,
 // invert, play). Only rows on screen move; at most twelve rise in; the
 // rest simply appear. Nothing moves under reduced motion.

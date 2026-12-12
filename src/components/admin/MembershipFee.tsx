@@ -452,7 +452,7 @@ export default function MembershipFee() {
                   key={m.id}
                   title={`${m.first_name} ${m.surname}`}
                   meta={m.email || undefined}
-                  aside={<span className={`whitespace-nowrap text-[11px] px-1.5 py-0.5 ${FEE_STATE_CLASS[st]}`}>{FEE_STATE_LABEL[st]}</span>}
+                  aside={<span className={`whitespace-nowrap text-[12px] px-1.5 py-0.5 ${FEE_STATE_CLASS[st]}`}>{FEE_STATE_LABEL[st]}</span>}
                   lines={(
                     <span className="block truncate text-xs text-muted-foreground">
                       {[m.division !== 'none' ? divisionLabels[m.division] : null, composeRoleLabel(m.role, m.division), m.phone].filter(Boolean).join(' · ')}
@@ -505,7 +505,7 @@ export default function MembershipFee() {
                       <td className="px-3 py-2 whitespace-nowrap">{composeRoleLabel(m.role, m.division)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{m.phone || '-'}</td>
                       <td className="px-3 py-2">
-                        <span className={`whitespace-nowrap text-[11px] px-1.5 py-0.5 ${FEE_STATE_CLASS[st]}`}>{FEE_STATE_LABEL[st]}</span>
+                        <span className={`whitespace-nowrap text-[12px] px-1.5 py-0.5 ${FEE_STATE_CLASS[st]}`}>{FEE_STATE_LABEL[st]}</span>
                         {st === 'exempt' && row?.exempted_at && (
                           <p className="mt-1 text-xs text-muted-foreground whitespace-nowrap">By the President, {dayMonthYear(row.exempted_at.slice(0, 10))}</p>
                         )}
@@ -584,7 +584,7 @@ export default function MembershipFee() {
                             <tr key={i} className="border-t border-separator">
                               <td className="px-3 py-1.5 text-foreground">
                                 {r.first_name} {r.surname}
-                                {r.outside && <span className="ml-2 inline-flex items-center rounded border border-separator px-1.5 py-px text-[11px] text-muted-foreground" data-outside-register>Outside the register</span>}
+                                {r.outside && <span className="ml-2 inline-flex items-center rounded border border-separator px-1.5 py-px text-[12px] text-muted-foreground" data-outside-register>Outside the register</span>}
                               </td>
                               <td className="px-3 py-1.5">{r.division && r.division !== 'none' && r.division !== 'board' ? (divisionLabels[r.division as keyof typeof divisionLabels] ?? r.division) : '-'}</td>
                               <td className="px-3 py-1.5">{r.role ? composeRoleLabel(r.role as never, (r.division ?? null) as never) : '-'}</td>

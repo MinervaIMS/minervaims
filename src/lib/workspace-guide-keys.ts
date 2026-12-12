@@ -37,7 +37,7 @@ export const GUIDE_KEYS: ReadonlySet<string> = new Set([
   'website-pages', 'website-history', 'website-faqs', 'website-readings', 'website-testimonials', 'website-partnerships',
   'career-smart', 'career-templates', 'career-linkedin', 'career-gpa', 'career-brainteasers', 'career-gmat', 'career-ib',
   'settings-users', 'settings-roles', 'settings-activity', 'settings-emails', 'settings-sent-emails', 'settings-certificates',
-  'settings-declarations',
+  'settings-declarations', 'settings-health',
   // The applicant's pages.
   'candidate-my-role', 'applications-status', 'applications-interview', 'applications-call',
   'applications-offer', 'applications-faqs',

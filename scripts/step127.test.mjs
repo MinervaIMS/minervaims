@@ -411,7 +411,7 @@ test('the Privacy Policy carries the two paragraphs the President approved', () 
   // Step 128: alumni read the directory too, without the telephone and the email address (approved wording).
   assert.ok(policy.includes('every member on the current register, and every alumnus with a Workspace account, can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile and joining semester of the current members; alumni do not see the telephone number or the email address'));
   assert.ok(policy.includes('is visible only to the Board of Directors and Operations'));
-  assert.match(policy, /lastUpdated="December (10th|11th), 2026"/);
+  assert.match(policy, /lastUpdated="December (10th|11th|12th), 2026"/);
 });
 
 test('no em dash in anything Step 127 added or changed', () => {

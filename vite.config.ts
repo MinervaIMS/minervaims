@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { keyNumbersPlugin } from "./vite.key-numbers";
 import { staticPagesPlugin } from "./vite.static-pages";
 import { prerenderPlugin } from "./vite.prerender";
+import { cardCodePlugin } from "./vite.card-code";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -22,6 +23,9 @@ export default defineConfig(({ mode }) => {
     // The reports, the archive, the funds, the divisions and the track
     // record as static HTML, with their data files (Step 93).
     staticPagesPlugin({ url: env.VITE_SUPABASE_URL ?? "", anonKey: env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "", root: __dirname }),
+    // A card page's own code, fetched with the app's from the head of the
+    // page instead of after the app has started (Step 131).
+    cardCodePlugin(),
     // The homepage's first screen, drawn into its HTML so that it is on
     // screen before the app's scripts have arrived (Step 102).
     prerenderPlugin({ url: env.VITE_SUPABASE_URL ?? "", anonKey: env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "", root: __dirname }),

@@ -100,9 +100,9 @@ export function RegBadge({ state, compact = false }: { state: RegState; compact?
 export function DateBlock({ ymd, muted = false }: { ymd: string; muted?: boolean }) {
   return (
     <div className={`flex w-12 shrink-0 flex-col items-center justify-center border py-1 font-body leading-none ${muted ? 'border-separator text-muted-foreground' : 'border-accent/30 text-accent'}`}>
-      <span className="text-[10px] uppercase tracking-wider">{weekdayShort(ymd)}</span>
+      <span className="text-[12px] uppercase tracking-wider">{weekdayShort(ymd)}</span>
       <span className="font-serif text-[22px] leading-[1.1]">{Number(ymd.slice(8, 10))}</span>
-      <span className="text-[10px] uppercase tracking-wider">{monthShort(ymd)}</span>
+      <span className="text-[12px] uppercase tracking-wider">{monthShort(ymd)}</span>
     </div>
   );
 }
@@ -139,7 +139,7 @@ export function AgendaRow({ item, state, placesText, onOpen, action }: {
           <span className="block font-body text-[15px] font-medium leading-snug text-foreground group-hover:text-accent">{item.title}</span>
           <span className="mt-0.5 block font-body text-[13px] leading-snug text-muted-foreground">
             {meta.join(' · ')}
-            {isBoardOnly(item) && <span className="ml-1.5 border border-separator px-1 text-[11px] uppercase tracking-wide">Board only</span>}
+            {isBoardOnly(item) && <span className="ml-1.5 border border-separator px-1 text-[12px] uppercase tracking-wide">Board only</span>}
           </span>
         </span>
       </button>

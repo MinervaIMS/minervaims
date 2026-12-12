@@ -10,7 +10,7 @@ import { EASE_OUT, prefersLessMotion } from '@/lib/motion';
 // and Agenda, a section's pages on a phone). The items carry
 // `data-glide-tab="<key>"`; the row is the pill's positioning box.
 // Measured with offsetLeft and offsetWidth, in the row's own units, so it
-// is right inside the 90% frame; the first placement, a resize and
+// is right inside the scaled frame; the first placement, a resize and
 // reduced motion place it without moving. The row may scroll sideways
 // (the phone's chips): the pill lives inside the scrolled content.
 // =====================================================================

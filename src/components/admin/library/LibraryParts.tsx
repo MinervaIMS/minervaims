@@ -31,7 +31,7 @@ import { useImageBackdrop, type LibraryView } from './library-data';
 export function TypeBadge({ look, className = '' }: { look: ItemLook; className?: string }) {
   const { tile } = lookStyle(look.kind);
   return (
-    <span className={`inline-flex h-5 items-center px-1.5 font-body text-[11px] font-semibold tracking-wide ${tile} ${className}`}>
+    <span className={`inline-flex h-5 items-center px-1.5 font-body text-[12px] font-semibold tracking-wide ${tile} ${className}`}>
       {look.badge}
     </span>
   );
@@ -192,7 +192,7 @@ export function GridCard({ item, thumbs, selected, selecting, onSelect, onOpen, 
       <div className="relative">
         <ItemVisual item={item} thumbs={thumbs} size="cover" />
         {item.is_favourite && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-accent px-1.5 py-0.5 font-body text-[11px] text-accent-foreground">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-accent px-1.5 py-0.5 font-body text-[12px] text-accent-foreground">
             <Pin aria-hidden className="h-3 w-3" />Pinned
           </span>
         )}

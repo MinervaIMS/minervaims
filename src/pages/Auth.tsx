@@ -347,7 +347,7 @@ const Auth = () => {
           </label>
           <Link
             to="/forgot-password"
-            className="font-body"
+            className="font-body tap-24"
             style={{ color: AUTH_TOKENS.NAVY, fontSize: '13px', textDecoration: 'underline' }}
           >
             Forgot password?
@@ -368,7 +368,7 @@ const Auth = () => {
         <button
           type="button"
           onClick={() => setMode('signup')}
-          className="font-body"
+          className="font-body tap-24"
           style={{
             color: AUTH_TOKENS.NAVY,
             textDecoration: 'underline',

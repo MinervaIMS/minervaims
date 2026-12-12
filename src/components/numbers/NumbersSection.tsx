@@ -167,7 +167,7 @@ export function NumbersSection({ pageKey, title, subtitle }: { pageKey: string; 
         </div>
 
         <details className="kn-defs mx-auto mt-8 max-w-3xl text-center font-body text-sm text-background/70">
-          <summary className="inline">
+          <summary className="tap-24 inline">
             {asOf ? <>Figures as of {asOf}. </> : null}
             <span className="underline underline-offset-4 hover:text-background">Definitions</span>
           </summary>

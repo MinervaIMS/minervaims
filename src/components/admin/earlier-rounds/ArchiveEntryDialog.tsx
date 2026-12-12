@@ -92,7 +92,7 @@ function NoteItem({ note, round }: { note: ArchiveNote; round: string }) {
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-foreground">{round} reviewers</span>
         {note.language === 'it' && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-accent" data-translated>
+          <span className="inline-flex items-center gap-1 text-[12px] text-accent" data-translated>
             <Languages className="h-3 w-3" aria-hidden="true" />Translated from Italian
           </span>
         )}
@@ -159,7 +159,7 @@ function DocumentPane({ title, file, url, loading, empty, savesAs, busy, onDownl
             </Button>
           )}
         </div>
-        {file && <span className="truncate text-[11px] text-muted-foreground" title={savesAs}>{savesAs}</span>}
+        {file && <span className="truncate text-[12px] text-muted-foreground" title={savesAs}>{savesAs}</span>}
       </div>
     </div>
   );
@@ -489,7 +489,7 @@ export function ArchiveEntryDialog({ id, onClose, onDeleted, onOpenOther, sequen
                     <div className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
                       <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />Notes
                     </div>
-                    <span className="text-[11px] text-muted-foreground">{notes.length === 0 ? 'no notes' : notes.length === 1 ? '1 note' : `${notes.length} notes`}</span>
+                    <span className="text-[12px] text-muted-foreground">{notes.length === 0 ? 'no notes' : notes.length === 1 ? '1 note' : `${notes.length} notes`}</span>
                   </div>
                   <div className="max-h-[40rem] space-y-2 overflow-y-auto pr-1">
                     {notes.length === 0

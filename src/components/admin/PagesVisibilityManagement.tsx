@@ -158,8 +158,8 @@ const PagesVisibilityManagement = () => {
                 meta={<code className="text-xs">{p.path}</code>}
                 aside={(
                   <span className={hidden
-                    ? 'inline-block px-2.5 py-0.5 text-[11px] font-body uppercase tracking-wider bg-accent text-accent-foreground'
-                    : 'inline-block px-2.5 py-0.5 text-[11px] font-body uppercase tracking-wider border border-separator text-foreground'}
+                    ? 'inline-block px-2.5 py-0.5 text-[12px] font-body uppercase tracking-wider bg-accent text-accent-foreground'
+                    : 'inline-block px-2.5 py-0.5 text-[12px] font-body uppercase tracking-wider border border-separator text-foreground'}
                   >
                     {hidden ? 'Hidden' : 'Visible'}
                   </span>
@@ -212,8 +212,8 @@ const PagesVisibilityManagement = () => {
                       <span
                         className={
                           hidden
-                            ? 'inline-block px-2.5 py-0.5 text-[11px] font-body uppercase tracking-wider bg-accent text-accent-foreground'
-                            : 'inline-block px-2.5 py-0.5 text-[11px] font-body uppercase tracking-wider border border-separator text-foreground'
+                            ? 'inline-block px-2.5 py-0.5 text-[12px] font-body uppercase tracking-wider bg-accent text-accent-foreground'
+                            : 'inline-block px-2.5 py-0.5 text-[12px] font-body uppercase tracking-wider border border-separator text-foreground'
                         }
                       >
                         {hidden ? 'Hidden' : 'Visible'}

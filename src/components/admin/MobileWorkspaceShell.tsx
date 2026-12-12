@@ -214,7 +214,7 @@ export default function MobileWorkspaceShell({
     return () => root.removeAttribute('data-ws-dock');
   }, [bar.length]);
 
-  const barButton = 'flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 font-body text-[11px] font-medium leading-tight transition-colors';
+  const barButton = 'flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 font-body text-[12px] font-medium leading-tight transition-colors';
 
   return (
     // Until Step 113 the shell was fixed to the viewport with a panel

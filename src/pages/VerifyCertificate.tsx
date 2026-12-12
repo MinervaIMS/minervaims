@@ -22,7 +22,7 @@ import { verifyCertificate, verifyPath, type CertificateCheck } from '@/lib/cert
 // =====================================================================
 
 const INK = '#141414';
-const MUTED = '#737373';
+const MUTED = '#666666';
 const NAVY = '#1F0F4D';
 const HAIRLINE = '#E0E0E0';
 

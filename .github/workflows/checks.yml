@@ -1,0 +1,65 @@
+# =====================================================================
+# Automatic checks on every change (Step 131, decision D6).
+# ---------------------------------------------------------------------
+# Every change saved to GitHub (by Lovable or anybody else) is checked
+# here: the types, the build and the tests that need no database. A
+# failure shows on GitHub, and GitHub can email it; nothing is blocked,
+# because Lovable publishes on its own. The accessibility checks
+# (decision D12: the code checker and the full page scans) run as
+# warnings and never turn the run red.
+#
+# No secret is used. The build reads the website's public data with the
+# public key of .env, exactly as Lovable's build does. The tests that
+# need a database are skipped by themselves; the browser in the scans
+# answers every database call locally, so they reach nothing live.
+# =====================================================================
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Types
+        run: npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.node.json
+
+      - name: Build
+        run: npx vite build
+
+      - name: Tests (no database)
+        run: DIST=dist FUNDS_JSON=dist/data/funds.json node --test --test-concurrency=1 scripts/*.test.mjs
+
+      - name: Accessibility code check (warnings only)
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund eslint-plugin-jsx-a11y@6.10.2
+          npx eslint --no-inline-config -c scripts/a11y/eslint.a11y.config.js src
+
+      - name: Accessibility page scans (warnings only)
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund axe-core@4.10.2 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          A11Y_SCAN=1 DIST=dist node --test scripts/a11y-scan.test.mjs

@@ -255,3 +255,10 @@
 - [x] Checks 1 and 2 skipped as instructed: /apply says Applications are closed; checked under reduced motion to avoid the known beams issue.
 - [x] Check 3: Membership opens as association account; certificate preview inapplicable (Society account is not a member). Check 4: Division filter changes 175 reports to 58 Equity reports; only Equity cards visible.
 - [x] Saved as c117455e and requested publication for minervaims.org; deployment completion unconfirmed.
+
+## Step 131
+- [x] Review and copy all 142 supplied files, nothing deleted.
+- [ ] Apply supplied System health migration and verify permissions and nightly cleanup.
+- [ ] Deploy and test client-errors (required Cloud CORS import only).
+- [ ] Verify five requested browser checks; analyst check requires an authorised analyst session.
+- [ ] Check preview errors and supplied rule regressions; save and request publication.

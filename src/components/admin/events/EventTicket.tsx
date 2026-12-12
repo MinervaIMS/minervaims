@@ -72,7 +72,7 @@ function StatePill({ state }: { state: MyTicket['state'] }) {
   } as const;
   const { Icon, text } = map[state];
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent-foreground/15 px-2.5 py-1 font-body text-[11px] uppercase tracking-[0.12em] text-accent-foreground">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent-foreground/15 px-2.5 py-1 font-body text-[12px] uppercase tracking-[0.12em] text-accent-foreground">
       <Icon aria-hidden className="h-3.5 w-3.5" />{text}
     </span>
   );
@@ -192,7 +192,7 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={seal} alt="" aria-hidden className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
-              <p className="truncate text-[11px] uppercase tracking-[0.16em] text-accent-foreground/70">{whenWords(t)}</p>
+              <p className="truncate text-[12px] uppercase tracking-[0.16em] text-accent-foreground/70">{whenWords(t)}</p>
               <p className="font-serif text-[1.05rem] leading-tight">{end ? `${start} to ${end}` : start}</p>
             </div>
           </div>
@@ -200,7 +200,7 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
         </header>
 
         <div className="relative mt-6">
-          <p className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-accent-foreground/65">
+          <p className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.18em] text-accent-foreground/65">
             <KindIcon aria-hidden className="h-3.5 w-3.5" />{kindLine}
           </p>
           {kind === 'speaker' && guests ? (
@@ -219,11 +219,11 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
         <div className="relative mt-auto flex items-end justify-between gap-4 pt-6">
           <dl className="min-w-0 space-y-3">
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.18em] text-accent-foreground/60">Ticket holder</dt>
+              <dt className="text-[12px] uppercase tracking-[0.18em] text-accent-foreground/60">Ticket holder</dt>
               <dd className="truncate font-serif text-[1.15rem] leading-tight">{holder || 'Member'}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-[0.18em] text-accent-foreground/60">{kind === 'virtual' ? 'Where' : 'Place'}</dt>
+              <dt className="text-[12px] uppercase tracking-[0.18em] text-accent-foreground/60">{kind === 'virtual' ? 'Where' : 'Place'}</dt>
               <dd className="text-[14px] leading-snug text-accent-foreground/90">{kind === 'virtual' ? (platform ? `Online, on ${platform}` : 'Online') : (t.place || 'To be announced')}</dd>
             </div>
           </dl>
@@ -253,7 +253,7 @@ export function EventTicket({ ticket: t, holder }: { ticket: MyTicket; holder: s
         <Guilloche />
         {stub.map((s, i) => (
           <div key={s.label} className={`relative min-w-0 px-1 ${i ? 'border-l border-accent-foreground/15' : ''}`}>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-accent-foreground/60">{s.label}</p>
+            <p className="text-[12px] uppercase tracking-[0.16em] text-accent-foreground/60">{s.label}</p>
             <p className="mt-1 truncate font-serif text-[1.2rem] leading-tight tabular-nums">{s.value}</p>
           </div>
         ))}
@@ -288,7 +288,7 @@ export function UsedTicket({ ticket: t }: { ticket: MyTicket }) {
           <img src={seal} alt="" aria-hidden className="h-7 w-7" />
           <KindIcon aria-hidden className="h-4 w-4 text-accent-foreground/70" />
         </div>
-        <p className="mt-5 text-[10px] uppercase tracking-[0.18em] text-accent-foreground/65">{TICKET_KIND_LABELS[kind]}</p>
+        <p className="mt-5 text-[12px] uppercase tracking-[0.18em] text-accent-foreground/65">{TICKET_KIND_LABELS[kind]}</p>
         <p className="mt-1 line-clamp-4 font-serif text-[1.12rem] leading-[1.15]">{t.title}</p>
         {guests && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-accent-foreground/75">With {guests}</p>}
         <p className="mt-auto pt-3 text-[12px] text-accent-foreground/80">{longDay(t)}</p>
@@ -314,10 +314,10 @@ export function AwaitingTicket({ ticket: t }: { ticket: MyTicket }) {
             <KindIcon aria-hidden className="h-3.5 w-3.5 text-accent-foreground/70" />
           </div>
           <p className="mt-3 line-clamp-3 font-serif text-[0.98rem] leading-[1.15]">{t.title}</p>
-          <p className="mt-auto pt-2 text-[11px] text-accent-foreground/75">{shortDay(t)}</p>
+          <p className="mt-auto pt-2 text-[12px] text-accent-foreground/75">{shortDay(t)}</p>
         </div>
         <Perforation />
-        <div className="flex h-[2.375rem] items-center justify-center gap-1.5 bg-[hsl(var(--overlay)/0.24)] px-2 text-[10px] uppercase tracking-[0.12em]">
+        <div className="flex h-[2.375rem] items-center justify-center gap-1.5 bg-[hsl(var(--overlay)/0.24)] px-2 text-[12px] uppercase tracking-[0.12em]">
           <Hourglass aria-hidden className="h-3.5 w-3.5" />Awaiting
         </div>
         <div aria-hidden className="ticket-gloss" />
@@ -396,7 +396,7 @@ function ArrivingTicket({ ticket, width, height, top, onLand, onDone }: {
         <div ref={stub} className="ticket-shadow absolute inset-x-0" style={{ top: height - 5, height: stubH + 5, transformOrigin: '0% 0%' }} data-motion>
           <div className="ticket-stub-torn relative flex h-full flex-col items-center justify-end overflow-hidden rounded-b-[1.1rem] bg-accent pb-[9%] font-body text-accent-foreground">
             <Guilloche />
-            <span className="relative text-[9px] uppercase tracking-[0.2em] text-accent-foreground/70">Admit one</span>
+            <span className="relative text-[12px] uppercase tracking-[0.2em] text-accent-foreground/70">Admit one</span>
             <span className="relative mt-0.5 font-serif text-[13px] tabular-nums">No. {ticket.number.slice(-4)}</span>
           </div>
         </div>

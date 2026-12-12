@@ -31,12 +31,12 @@ import { DEVICES, type DeviceFamily, type DeviceKey } from '@/lib/device-frames'
 // is laid out at the device's own width and height and scaled to the
 // screen with a transform, which changes how it is drawn and never how it
 // is laid out, so the page inside always has exactly the device's size.
-// No CSS zoom is ever around the frame: the workspace's 90% (Step 103) is
+// No CSS zoom is ever around the frame: the workspace's scale (Step 103) is
 // given back on the showcase itself (index.css, Step 103 block,
 // [data-device-showcase]), because Safari, once it measured zoom the
 // standard way (late 2025), drew a frame inside a zoom smaller than its
 // box, and the page filled only the top left of the screen. Its sizes are
-// the 90% ones all the same (`var(--ws-scale)` below), so the device is
+// the scaled ones all the same (`var(--ws-scale)` below), so the device is
 // drawn exactly as large as before.
 // =====================================================================
 

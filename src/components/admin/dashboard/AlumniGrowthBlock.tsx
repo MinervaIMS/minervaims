@@ -57,7 +57,7 @@ export function AlumniGrowthBlock({ years, narrow, animate = true, enterDelay = 
   enterDelay?: number;
 }) {
   const chart = useChartEntry(animate, enterDelay + DRAW_BEGIN + LINE_LAG + LINE_MS + 250);
-  const tickText = { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontVariantNumeric: 'tabular-nums' as const };
+  const tickText = { fontSize: 12, fill: 'hsl(var(--muted-foreground))', fontVariantNumeric: 'tabular-nums' as const };
 
   if (!years || years.length < 2) {
     return (

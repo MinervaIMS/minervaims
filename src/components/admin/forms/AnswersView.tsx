@@ -273,7 +273,7 @@ export function AnswersView({ form, responses, setResponses, session, readOnly }
                 {s.kind === 'numbers' && (
                   <dl className="mb-3 grid grid-cols-4 gap-2 text-center">
                     {[['Total', s.total], ['Average', Math.round(s.mean * 100) / 100], ['Lowest', s.min], ['Highest', s.max]].map(([k, v]) => (
-                      <div key={k as string} className="bg-muted/40 px-1 py-2"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt><dd className="font-serif text-xl text-accent tabular-nums">{v as number}</dd></div>
+                      <div key={k as string} className="bg-muted/40 px-1 py-2"><dt className="text-[12px] uppercase tracking-wider text-muted-foreground">{k}</dt><dd className="font-serif text-xl text-accent tabular-nums">{v as number}</dd></div>
                     ))}
                   </dl>
                 )}
@@ -380,7 +380,7 @@ export function AnswersView({ form, responses, setResponses, session, readOnly }
                       <button type="button" data-ro onClick={() => setOpenId(r.id)} className="text-left">
                         <span className="block font-medium text-accent underline-offset-2 hover:underline">{r.member_name || (r.respondent === 'guest' ? 'Guest' : 'Member')}</span>
                         <span className="block text-xs text-muted-foreground">{r.member_email}</span>
-                        {r.respondent === 'guest' && <span className="mt-1 inline-block border border-separator px-1.5 text-[11px] text-muted-foreground">Guest</span>}
+                        {r.respondent === 'guest' && <span className="mt-1 inline-block border border-separator px-1.5 text-[12px] text-muted-foreground">Guest</span>}
                       </button>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 align-top text-muted-foreground">{stamp(r.submitted_at)}{r.edit_count > 0 && <span className="block text-xs">changed {r.edit_count}x</span>}</td>

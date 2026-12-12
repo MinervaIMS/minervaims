@@ -154,7 +154,7 @@ export default function CandidateFaqs() {
                       ABOVE the questions it introduced. */}
                   <h2
                     id={`faq-${group.key}`}
-                    className="mb-2 text-[11px] uppercase tracking-[0.14em] text-accent"
+                    className="mb-2 text-[12px] uppercase tracking-[0.14em] text-accent"
                   >
                     {group.label}
                   </h2>

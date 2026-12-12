@@ -89,7 +89,7 @@ export function AlumniImport({ directory, onDone }: { directory: DirectoryAlumnu
                   ['Not in the file', plan.untouched], ['Cannot be taken', plan.problems.length],
                 ].map(([k, v]) => (
                   <div key={k as string} className="bg-background px-3 py-2">
-                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                    <dt className="text-[12px] uppercase tracking-wider text-muted-foreground">{k}</dt>
                     <dd className="font-serif text-2xl tabular-nums text-foreground">{v}</dd>
                   </div>
                 ))}

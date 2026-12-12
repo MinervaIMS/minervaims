@@ -265,7 +265,7 @@ export const WORKSPACE_SHARE_SECTIONS: WorkspaceShareSection[] = [
   { slug: 'social-media', label: 'Social Media', card: 'ws-social-media', subs: [['editorial-calendar', 'Editorial Calendar'], ['social-templates', 'Social Templates'], ['graphics', 'MIMS Graphics'], ['design-system', 'Design System'], ['ads-and-spending', 'Ads & Spending']] },
   { slug: 'operations', label: 'Operations', card: 'ws-operations', subs: [['membership-fees', 'Membership Fees'], ['treasury', 'Treasury'], ['forms', 'Forms'], ['external-relations', 'External Relations'], ['statute-and-documents', 'Statute & Documents']] },
   { slug: 'website', label: 'Website', card: 'ws-website', subs: [['pages', 'Pages'], ['division-pages', 'Division Pages'], ['readings', 'Readings'], ['testimonials', 'Testimonials'], ['partnerships', 'Partnerships'], ['history', 'History'], ['faqs', 'FAQs']] },
-  { slug: 'settings', label: 'Settings', card: 'ws-settings', subs: [['users', 'Users'], ['invites', 'Invites'], ['role-permissions', 'Role Permissions'], ['activity-log', 'Activity Log'], ['emails', 'Emails'], ['certificates', 'Certificates'], ['declarations', 'Declarations']] },
+  { slug: 'settings', label: 'Settings', card: 'ws-settings', subs: [['users', 'Users'], ['invites', 'Invites'], ['role-permissions', 'Role Permissions'], ['activity-log', 'Activity Log'], ['emails', 'Emails'], ['certificates', 'Certificates'], ['declarations', 'Declarations'], ['system-health', 'System health']] },
   { slug: 'how-to-use', label: 'How To Use', card: 'ws-how-to-use', subs: [] },
 ];
 

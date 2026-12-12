@@ -30,9 +30,11 @@ const KB = 1024;
 
 // The scripts index.html starts every page with: the entry and the vendor
 // chunks the boot script lists (the homepage's first screen starts the app
-// itself, once its logo is painted).
+// itself, once its logo is painted). The card pages' own files, which the
+// head fetches only at a card page's address (Step 131, vite.card-code.ts),
+// are not part of it.
 function firstLoad() {
-  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8').replace(/<script id="mims-card-code">[\s\S]*?<\/script>/, '');
   return [...new Set([...html.matchAll(/\/assets\/([A-Za-z0-9._-]+\.js)/g)].map((m) => m[1]))];
 }
 const gz = (file) => gzipSync(readFileSync(join(DIST, 'assets', file)), { level: 9 }).length;

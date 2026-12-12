@@ -56,7 +56,7 @@ function Figures({ figures }: { figures: TrackFigure[] }) {
             <dt className="order-2 mt-3 font-body text-xs uppercase tracking-wider text-muted-foreground md:text-sm">
               {f.label}
               <sup className="ml-0.5 normal-case tracking-normal">
-                <a href={`#note-${f.note}`} id={`ref-${f.note}`} className="!text-accent no-underline hover:underline" aria-label={`Note ${f.note}`}>{f.note}</a>
+                <a href={`#note-${f.note}`} id={`ref-${f.note}`} className="tap-24 !text-accent no-underline hover:underline" aria-label={`Note ${f.note}`}>{f.note}</a>
               </sup>
             </dt>
             <dd className="order-1 whitespace-nowrap font-serif text-[2.5rem] leading-none text-primary sm:text-5xl md:text-[3.5rem]">

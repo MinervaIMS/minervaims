@@ -91,9 +91,12 @@ test('the axe findings fixed: named filters, reachable tables and dots, focus af
   for (const l of ['Division', 'Year', 'Fund']) assert.match(archive, new RegExp(`aria-label="${l}"`));
   const alumni = read('src/pages/Alumni.tsx');
   for (const l of ['Career area', 'Company', 'City']) assert.match(alumni, new RegExp(`aria-label="${l}"`));
+  // Step 131 (D16): the /join dots became the shared DotPager, one control a
+  // finger can press and a single stop for the keyboard, so none of them is
+  // a hidden focusable button any more.
   const rail = read('src/components/join/DivisionVideoRail.tsx');
-  const dots = rail.slice(rail.indexOf('<div className="mdots mt-6" aria-hidden="true">'));
-  assert.match(dots.slice(0, 1500), /tabIndex=\{-1\}\s*aria-label=\{`Go to division/, 'hidden dots are out of the tab order');
+  assert.match(rail, /<div className="mdots mt-6">\s*<DotPager/, 'the /join dots are one control');
+  assert.doesNotMatch(rail, /aria-label=\{`Go to division/, 'no hidden dot buttons are left');
   assert.equal((read('src/pages/TrackRecord.tsx').match(/tabIndex=\{0\} role="region" aria-label="[^"]+ \(scrolls sideways\)"/g) || []).length, 4);
   assert.equal((read('src/pages/FundDetail.tsx').match(/tabIndex=\{0\} role="region"/g) || []).length, 2);
   assert.equal((read('src/components/funds/FundTrackRecord.tsx').match(/tabIndex=\{0\} role="region"/g) || []).length, 2);

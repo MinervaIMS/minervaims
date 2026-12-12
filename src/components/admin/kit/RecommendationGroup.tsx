@@ -20,7 +20,7 @@ export function RecommendationGroup({ items }: { items: RecommendationItem[] }) 
     <div className="border border-accent/40 border-l-4 border-l-accent bg-accent/[0.06] font-body shadow-[0_1px_0_rgba(31,15,77,0.06)]">
       <div className="flex items-center gap-3 px-4 pt-3 pb-1">
         <span aria-hidden className="text-xl leading-none shrink-0">💡</span>
-        <span className="block text-[11px] uppercase tracking-[0.14em] text-accent font-semibold">
+        <span className="block text-[12px] uppercase tracking-[0.14em] text-accent font-semibold">
           {items.length} non-binding recommendations
         </span>
       </div>

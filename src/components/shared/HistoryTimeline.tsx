@@ -333,7 +333,7 @@ function MilestoneCard({
       {overflowing && (
         <button
           type="button"
-          className="tl-toggle"
+          className="tl-toggle tap-24"
           aria-expanded={open}
           aria-controls={descId}
           onClick={() => setOpen((v) => !v)}

@@ -492,7 +492,7 @@ const ApplicationSettings = ({ embedded = false, questions = null }: { embedded?
                     ) : (
                       <div className="mt-2 flex items-start gap-3 border-l-2 border-separator pl-3" data-question-read>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Written question</div>
+                          <div className="text-[12px] uppercase tracking-wider text-muted-foreground">Written question</div>
                           <p className={`mt-0.5 whitespace-pre-wrap text-sm ${q ? 'text-foreground/85' : 'text-amber-700'}`}>{questions.loading ? 'Reading the question' : (q || 'No question set yet.')}</p>
                         </div>
                         {questions.editable(d) && (

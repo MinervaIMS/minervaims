@@ -377,7 +377,7 @@ test('the Privacy Policy says what alumni read, in the approved words', () => {
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.ok(policy.includes('So that members and alumni can reach one another, every member on the current register, and every alumnus with a Workspace account, can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile and joining semester of the current members; alumni do not see the telephone number or the email address.'));
   assert.ok(policy.includes('members from Analyst upward can see the past rosters of their own division, and alumni with a Workspace account can see every past roster.'));
-  assert.match(policy, /lastUpdated="December 11th, 2026"/);
+  assert.match(policy, /lastUpdated="December (11th|12th), 2026"/);
 });
 
 test('the help, the manual, How To Use, the tours and the rules', () => {

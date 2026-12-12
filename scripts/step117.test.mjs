@@ -132,7 +132,7 @@ test('the Privacy Policy keeps the partner codes revealed for as long as the acc
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.match(policy, /<strong>Partner codes revealed in the Workspace:<\/strong> for as long as the account exists; deleted with it\./);
   // Updated again since (Step 119: the expulsion line in section 8).
-  assert.match(policy, /lastUpdated="December (3rd|5th|6th|8th|10th|11th), 2026"/);
+  assert.match(policy, /lastUpdated="December (3rd|5th|6th|8th|10th|11th|12th), 2026"/);
 });
 
 // ── Help, manual, How To Use ────────────────────────────────────────

@@ -1148,7 +1148,7 @@ const FileManagement = ({ allowedDivisions }: FileManagementProps) => {
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <time className="font-body text-[0.65rem] md:text-xs text-muted-foreground uppercase tracking-wider block leading-tight">
+                    <time className="font-body text-[12px] md:text-xs text-muted-foreground uppercase tracking-wider block leading-tight">
                       {formatDate(file.date)}
                       <span className="block md:inline md:ml-4 text-primary">
                         {divisionLabels[file.division as Division]}

@@ -44,7 +44,7 @@ export function Block({ title, aside, children, filled = false, className = '' }
         <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 mb-2">
           {title && <h2 className={`font-serif text-lg leading-tight ${filled ? '' : 'text-accent'}`}>{title}</h2>}
           {aside && (
-            <div className={`font-body text-[11px] ${filled ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>
+            <div className={`font-body text-[12px] ${filled ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>
               {aside}
             </div>
           )}

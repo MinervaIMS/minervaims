@@ -405,7 +405,7 @@ export default function TimeMachine() {
             <button type="button" data-ro onClick={() => setLanded(null)} className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground lg:min-h-0">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />Every semester
             </button>
-            <p className="text-[11px] uppercase tracking-[0.24em] text-accent">Arrived</p>
+            <p className="text-[12px] uppercase tracking-[0.24em] text-accent">Arrived</p>
             <h3 className="font-serif text-4xl leading-tight text-foreground sm:text-5xl">{s.label}</h3>
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted-foreground">
               <span><strong className="font-medium text-foreground">{s.count}</strong> {s.count === 1 ? 'person' : 'people'}</span>

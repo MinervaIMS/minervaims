@@ -61,7 +61,7 @@ function FormFace({ f }: { f: MyFormSummary }) {
         </div>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 pr-9">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <ClipboardList aria-hidden className="h-3.5 w-3.5 text-accent" />Form for you
         </p>
         <h2 className="mt-1.5 line-clamp-2 font-serif text-[22px] leading-tight text-accent">{f.title}</h2>

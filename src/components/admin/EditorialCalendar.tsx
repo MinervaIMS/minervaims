@@ -189,12 +189,12 @@ export default function EditorialCalendar() {
     <Popover key={e.id}>
       <PopoverTrigger asChild>
         <button data-ro type="button" onClick={(ev) => ev.stopPropagation()}
-          className="flex w-full items-center gap-1 truncate border-b border-dotted border-accent/40 pb-[1px] text-left text-[11px] text-accent/80 hover:text-accent">
+          className="flex w-full items-center gap-1 truncate border-b border-dotted border-accent/40 pb-[1px] text-left text-[12px] text-accent/80 hover:text-accent">
           <CalendarDays aria-hidden className="h-3 w-3 shrink-0" /><span className="truncate">{e.title}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3 font-body" onClick={(ev) => ev.stopPropagation()}>
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Association event</p>
+        <p className="text-[12px] uppercase tracking-wider text-muted-foreground">Association event</p>
         <p className="font-serif text-lg leading-snug text-accent">{e.title}</p>
         <p className="mt-1 text-[13px] text-muted-foreground">{formatEventWhen(e)}{e.place ? ` · ${e.place}` : ''}</p>
         <p className="mt-2 text-[13px] text-foreground">
@@ -230,7 +230,7 @@ export default function EditorialCalendar() {
     return (
       <div className="mt-1 flex flex-1 flex-col gap-1">
         {evs.slice(0, 1).map((e) => eventMarker(e))}
-        {evs.length > 1 && <span className="text-[11px] text-accent/80">+{evs.length - 1} more event{evs.length > 2 ? 's' : ''}</span>}
+        {evs.length > 1 && <span className="text-[12px] text-accent/80">+{evs.length - 1} more event{evs.length > 2 ? 's' : ''}</span>}
         {shown.map((i) => chip(i))}
         {more > 0 && (
           <Popover>
@@ -269,7 +269,7 @@ export default function EditorialCalendar() {
         </span>
         <span className="col-start-2 font-body text-[13px] text-muted-foreground sm:col-start-auto"><Destinations item={i} /></span>
         <span className="col-start-2 font-body text-[13px] text-muted-foreground sm:col-start-auto">
-          {i.responsible_person || ''}{i.paid && <span className="ml-1.5 inline-flex items-center gap-0.5 border border-separator px-1 text-[11px]"><Euro className="h-3 w-3" />Paid</span>}
+          {i.responsible_person || ''}{i.paid && <span className="ml-1.5 inline-flex items-center gap-0.5 border border-separator px-1 text-[12px]"><Euro className="h-3 w-3" />Paid</span>}
         </span>
       </button>
     );
@@ -453,7 +453,7 @@ export default function EditorialCalendar() {
 
         {view === 'list' && (
           <div className="border border-separator">
-            <div className="hidden grid-cols-[6.5rem_8.5rem_minmax(0,1fr)_11rem_8rem] gap-x-3 border-b border-separator bg-muted/50 px-4 py-2 font-body text-[11px] uppercase tracking-wider text-muted-foreground sm:grid">
+            <div className="hidden grid-cols-[6.5rem_8.5rem_minmax(0,1fr)_11rem_8rem] gap-x-3 border-b border-separator bg-muted/50 px-4 py-2 font-body text-[12px] uppercase tracking-wider text-muted-foreground sm:grid">
               <span>Date</span><span>Status</span><span>Item</span><span>Where</span><span>Responsible</span>
             </div>
             {monthList.length === 0 && unscheduled.length === 0 ? (

@@ -173,7 +173,7 @@ function FlowCaption({ text, first }: { text: string; first: boolean }) {
   return (
     <>
       {!first && <span aria-hidden />}
-      <span className="min-w-0 self-start text-center text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{text}</span>
+      <span className="min-w-0 self-start text-center text-[12px] leading-tight text-muted-foreground sm:text-[12px]">{text}</span>
     </>
   );
 }
@@ -500,7 +500,7 @@ export default function CareerLinkedIn() {
                   type="button" data-ro-allow
                   onClick={() => setShowFrame((v) => !v)}
                   aria-pressed={showFrame}
-                  className={`relative shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] transition-colors max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-3 max-lg:after:content-[''] ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] transition-colors max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-3 max-lg:after:content-[''] ${
                     showFrame ? 'border-accent bg-accent text-accent-foreground' : 'border-separator text-muted-foreground hover:text-foreground'
                   }`}
                 >

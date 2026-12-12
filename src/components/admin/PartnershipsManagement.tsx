@@ -234,9 +234,9 @@ export default function PartnershipsManagement() {
 
   const logo = (p: Partner) => (p.logo_url
     ? <img src={p.logo_url} alt="" className="h-10 w-16 shrink-0 border border-separator bg-background object-contain p-1" loading="lazy" />
-    : <span className="flex h-10 w-16 shrink-0 items-center justify-center border border-dashed border-separator text-[10px] uppercase tracking-wider text-muted-foreground">Logo</span>);
+    : <span className="flex h-10 w-16 shrink-0 items-center justify-center border border-dashed border-separator text-[12px] uppercase tracking-wider text-muted-foreground">Logo</span>);
   const shown = (p: Partner) => (
-    <span className={`whitespace-nowrap text-[11px] px-1.5 py-0.5 ${p.published ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground'}`}>{p.published ? 'On the website' : 'Hidden'}</span>
+    <span className={`whitespace-nowrap text-[12px] px-1.5 py-0.5 ${p.published ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground'}`}>{p.published ? 'On the website' : 'Hidden'}</span>
   );
   // What each kind adds: a company's code for members, an association's joint work.
   const extra = (p: Partner) => {

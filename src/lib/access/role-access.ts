@@ -162,6 +162,7 @@ export const FIXED_NAMES: Record<ResourceKey, string> = {
   'people-invites': 'Settings > Invites',
   'settings-activity': 'Settings > Activity Log',
   'settings-declarations': 'Settings > Declarations',
+  'settings-health': 'Settings > System health',
 };
 
 /** An applicant's own pages: not listed when changing a member role. */
@@ -183,6 +184,7 @@ export const FIXED_REASONS: Record<ResourceKey, string> = {
   'people-invites': 'An invitation gives an account access: it is sent by the President, the association account and Operations (Step 128).',
   'settings-activity': 'The audit trail stays with the roles that read it today.',
   'settings-declarations': 'The signed declarations stay with the roles that keep them today.',
+  'settings-health': 'The association account, the President, the Vice President and the Head of Operations (Step 131).',
   'applications-joiners': 'Offers are the President\'s.',
   'applications-preview': 'Follows Candidates Screening.',
   'applications-archive': 'The President\'s and the Vice President\'s: the applications of the rounds before the website (Privacy Policy, section 15).',

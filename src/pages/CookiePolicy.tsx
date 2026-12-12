@@ -27,7 +27,7 @@ const CookiePolicy = () => (
     <LegalLayout
       title="Cookie Policy"
       description="How this website uses cookies and similar technologies, and how you control them."
-      lastUpdated="October 22nd, 2026"
+      lastUpdated="December 12th, 2026"
       currentId="cookies"
       sections={sections}
     >
@@ -122,6 +122,10 @@ const CookiePolicy = () => (
           <li>
             <strong>__module_reload_attempted__</strong> (session storage). Set only if a page fails to load after
             the website has been updated, so that it reloads once and not in a loop. Duration: the browser session.
+          </li>
+          <li>
+            <strong>Application form draft</strong> (session storage). Keeps what you have typed in the application
+            form so it is not lost if the page reloads. Duration: until you send the application or close the tab.
           </li>
           <li>
             <strong>mims_key_figures</strong> and <strong>mims_page_visibility_v1</strong> (local storage). Keep a copy

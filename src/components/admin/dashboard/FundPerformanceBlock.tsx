@@ -182,7 +182,7 @@ export function FundPerformanceBlock({ series, animate = true, enterDelay = 0 }:
   const strokeZero = boxZero(rawHi, rawLo);
   const gradientId = `dashFund-${drawn.map((s) => s.fund).join('-') || 'none'}`;
 
-  const tickText = { fontSize: 11, fill: INK, fontVariantNumeric: 'tabular-nums' as const };
+  const tickText = { fontSize: 12, fill: INK, fontVariantNumeric: 'tabular-nums' as const };
   const gridStroke = GRID;
 
   const axes = (

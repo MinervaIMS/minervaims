@@ -79,7 +79,7 @@ export function ItemDetailSheet({
                 <span className={`inline-flex h-6 items-center gap-1.5 px-2 text-[12px] ${cat.chip}`}>
                   {cat.icon('h-3.5 w-3.5')}{e ? eventTypeLabel(e.event_type) : item.entry ? CALENDAR_ENTRY_LABELS[item.entry.entry_type] : cat.label}
                 </span>
-                {isBoardOnly(item) && <span className="border border-separator px-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">Board only</span>}
+                {isBoardOnly(item) && <span className="border border-separator px-1.5 text-[12px] uppercase tracking-wide text-muted-foreground">Board only</span>}
                 {e?.division && <span className="text-[12px] text-muted-foreground">{divisionLabels[e.division]}</span>}
               </div>
               <SheetTitle className="font-serif text-[26px] font-normal leading-tight text-accent">{item.title}</SheetTitle>

@@ -114,7 +114,7 @@ function SortableReadingItem({ reading, onEdit, onDelete, canManage, onMove, can
   } = useSortable({ id: reading.id });
 
   const style = {
-    // Measured on screen, drawn inside the 90% workspace (Step 103): so
+    // Measured on screen, drawn inside the scaled workspace (Step 103): so
     // the row follows the pointer exactly.
     transform: CSS.Transform.toString(unscaleTransform(transform)),
     transition,

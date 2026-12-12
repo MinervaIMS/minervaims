@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { installInputZoomGuard } from "./lib/input-zoom-guard";
 import { installLinkGuard } from "./lib/link-guard";
+import { installErrorReporter, reportError } from "./lib/error-reporter";
 import { initPerfMode } from "./lib/perf";
 import { PRERENDER_ATTRIBUTE } from "./lib/prerender";
 
@@ -103,6 +104,9 @@ class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps, Modu
   componentDidCatch(error: Error, info: ErrorInfo) {
     const details = `${error.message}\n${error.stack ?? ""}\n${info.componentStack ?? ""}`;
     if (isRecoverableModuleError(details)) tryReload();
+    // Step 131 (D8): a failure the reader is left with goes to the site's
+    // own error log (lib/error-reporter.ts), unless a reload is fixing it.
+    if (!reloading) reportError(error, "render");
   }
 
   render() {
@@ -134,6 +138,9 @@ class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps, Modu
 installInputZoomGuard();
 // A link opens a page; it never runs a script (Step 106, lib/link-guard.ts).
 installLinkGuard();
+// A page that fails is reported to the site's own error log, with no name,
+// email address or account (Step 131, D8; lib/error-reporter.ts).
+installErrorReporter();
 
 // Decide the motion budget BEFORE React renders, so no component ever mounts
 // an ambient WebGL layer and then discards it. See lib/perf.ts: this is what

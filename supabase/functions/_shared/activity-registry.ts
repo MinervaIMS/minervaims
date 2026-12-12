@@ -391,6 +391,7 @@ export const NOT_WORKSPACE: Record<string, string> = {
   'report-file': 'Serves published reports to the public; reads only.',
   'send-auth-email': 'Sends authentication emails for the authentication service.',
   'send-transactional-email': 'Queues emails on behalf of other functions, which record the action themselves.',
+  'client-errors': 'The website\'s own error log (Step 131): a page that fails sends a short cleaned report, with no account involved; nothing a person does.',
 };
 
 /**
@@ -456,6 +457,8 @@ export const CLIENT_READ_RPCS: string[] = [
   'my_role_access', 'role_access_overview',
   // Step 128: the applicant's own application, as their pages show it.
   'my_application',
+  // Step 131: Settings, System health (the four roles that open it; counts only).
+  'system_health',
 ];
 
 /** Files the workspace uploads straight to storage, and what records them. */

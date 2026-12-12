@@ -27,7 +27,7 @@ export const prefilledNoteId = (fieldId: string) => `${fieldId}-prefilled`;
 export function PrefilledTag({ fieldId, className = '' }: { fieldId: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap font-body text-[11px] leading-none text-accent ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap font-body text-[12px] leading-none text-accent ${className}`}
       title={PREFILLED_NOTE}
       data-prefilled-tag=""
     >

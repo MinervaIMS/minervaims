@@ -560,10 +560,10 @@ export default function ActivityManagement() {
                   <span className="block text-sm leading-snug" data-activity-compact>
                     {getActivityDescription(activity)}
                     {wasRefused(activity) && (
-                      <span className="ml-2 whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-red-700">refused</span>
+                      <span className="ml-2 whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-red-700">refused</span>
                     )}
                     {isAutomaticEntry(activity) && (
-                      <span className="ml-2 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">automatic</span>
+                      <span className="ml-2 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-muted-foreground">automatic</span>
                     )}
                   </span>
                 )}
@@ -595,7 +595,7 @@ export default function ActivityManagement() {
                       {roleLabels[activity.user_role] || composeRoleLabel(activity.user_role as never, null)}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
-                      <span className="text-[11px] px-1.5 py-0.5 bg-accent/10 text-accent whitespace-nowrap">
+                      <span className="text-[12px] px-1.5 py-0.5 bg-accent/10 text-accent whitespace-nowrap">
                         {place.section}{place.subsection ? ` › ${place.subsection}` : ''}
                       </span>
                     </td>
@@ -607,12 +607,12 @@ export default function ActivityManagement() {
                           It must never read as though it went through, so it
                           is marked rather than merely present. */}
                       {wasRefused(activity) && (
-                        <span className="ml-2 whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-red-700">
+                        <span className="ml-2 whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-red-700">
                           refused
                         </span>
                       )}
                       {isAutomaticEntry(activity) && (
-                        <span className="ml-2 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground" title="Run by the workspace itself, not at anybody's press">
+                        <span className="ml-2 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-muted-foreground" title="Run by the workspace itself, not at anybody's press">
                           automatic
                         </span>
                       )}

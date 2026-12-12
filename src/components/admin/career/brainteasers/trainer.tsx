@@ -72,7 +72,7 @@ export function ProgressStrip({ total, solved, needed, flagged, words }: {
           <span className="h-full bg-emerald-600 transition-[width] duration-500" style={{ width: `${pct(solved, total)}%` }} />
           <span className="h-full bg-amber-400 transition-[width] duration-500" style={{ width: `${pct(needed, total)}%` }} />
         </span>
-        <span className="mt-1.5 flex justify-between font-body text-[10px] tabular-nums text-muted-foreground">
+        <span className="mt-1.5 flex justify-between font-body text-[12px] tabular-nums text-muted-foreground">
           {ticks.map((t) => <span key={t}>{t}%</span>)}
         </span>
       </div>
@@ -104,7 +104,7 @@ export function TrainerCard({ eyebrow, meta, index, count, title, actions, child
   const head = (
     <div className="shrink-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-body text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{eyebrow}</span>
+        <span className="font-body text-[12px] font-semibold uppercase tracking-[0.16em] text-accent">{eyebrow}</span>
         {meta && <span className="min-w-0 truncate font-body text-xs text-muted-foreground">{meta}</span>}
         <span className="ml-auto flex items-center gap-1">
           <span className="font-body text-xs tabular-nums text-muted-foreground" aria-live="polite">

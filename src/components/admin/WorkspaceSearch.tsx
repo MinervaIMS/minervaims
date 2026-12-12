@@ -438,7 +438,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
     >
       <Search className="h-4 w-4 text-muted-foreground group-hover:text-accent shrink-0" />
       <span className="font-body text-sm text-muted-foreground flex-1">Search the workspace</span>
-      <kbd className="font-body text-[11px] text-muted-foreground border border-separator px-1.5 py-0.5 leading-none">
+      <kbd className="font-body text-[12px] text-muted-foreground border border-separator px-1.5 py-0.5 leading-none">
         Ctrl K
       </kbd>
     </button>
@@ -455,7 +455,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
           inside it: the whole search window was squeezed into the dock, so
           nobody could see what they typed. Drawn on the body, it covers the
           screen wherever its button is. On a computer (the `bar` variant)
-          it stays where it was, inside the workspace's 90% frame. */}
+          it stays where it was, inside the workspace's scaled frame. */}
       {open && inPortal((
         <div
           ref={overlayRef}
@@ -524,7 +524,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                   type="button"
                   onClick={() => { setQuery(''); inputRef.current?.focus(); }}
                   aria-label="Clear the search"
-                  className="font-body text-[11px] uppercase tracking-wider text-muted-foreground hover:text-accent shrink-0"
+                  className="font-body text-[12px] uppercase tracking-wider text-muted-foreground hover:text-accent shrink-0"
                 >
                   Clear
                 </button>
@@ -556,7 +556,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
               </div>
             ) : (
               <>
-                <p className="px-4 pt-3 pb-1 font-body text-[10px] uppercase tracking-[0.14em] text-muted-foreground/80 shrink-0">
+                <p className="px-4 pt-3 pb-1 font-body text-[12px] uppercase tracking-[0.14em] text-muted-foreground/80 shrink-0">
                   {q ? 'Results' : recentItems.length ? 'Recently visited' : '\n'}
                 </p>
                 {/* `overflow-y-auto`, not `overflow-hidden`. The list is
@@ -586,7 +586,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                       return (
                         <li key={row.id} className="ws-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 18}ms` }}>
                           {firstContent && (
-                            <p className="px-4 pt-3 pb-1 font-body text-[10px] uppercase tracking-[0.14em] text-muted-foreground/80 border-t border-separator mt-1">
+                            <p className="px-4 pt-3 pb-1 font-body text-[12px] uppercase tracking-[0.14em] text-muted-foreground/80 border-t border-separator mt-1">
                               In the workspace
                             </p>
                           )}
@@ -613,7 +613,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                                   <span className="min-w-0 text-sm text-foreground truncate">
                                     <Highlight text={hit.label} q={q} />
                                   </span>
-                                  <span className="shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground/80">
+                                  <span className="shrink-0 text-[12px] uppercase tracking-wider text-muted-foreground/80">
                                     {hit.source}
                                   </span>
                                 </span>
@@ -663,7 +663,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
                               <span className="min-w-0 text-sm text-foreground truncate">
                                 <Highlight text={item.label} q={q} />
                               </span>
-                              <span className="shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground/80">
+                              <span className="shrink-0 text-[12px] uppercase tracking-wider text-muted-foreground/80">
                                 {item.kind === 'topic' ? 'Help' : item.canManage ? 'Manage' : 'View'}
                               </span>
                             </span>
@@ -685,7 +685,7 @@ export function WorkspaceSearch({ onNavigate, variant = 'bar', className = '' }:
               </>
             )}
 
-            <div className="flex items-center gap-4 px-4 h-10 border-t border-separator font-body text-[11px] text-muted-foreground shrink-0">
+            <div className="flex items-center gap-4 px-4 h-10 border-t border-separator font-body text-[12px] text-muted-foreground shrink-0">
               <span className="hidden sm:inline-flex items-center gap-1"><ArrowUp className="h-3 w-3" /><ArrowDown className="h-3 w-3" />move</span>
               <span className="hidden sm:inline-flex items-center gap-1"><CornerDownLeft className="h-3 w-3" />open</span>
               <span className="hidden sm:inline">esc to close</span>

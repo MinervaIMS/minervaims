@@ -266,7 +266,7 @@ export default function RolePermissionsTable() {
                   <th className={`sticky left-0 top-0 z-30 bg-muted text-left px-3 py-2 font-serif text-sm border-b border-r border-separator min-w-[160px] sm:min-w-[210px] lg:-top-6 ${FIRST_STRIP}`}>Subsection</th>
                   {ROLES.map((r) => (
                     <th key={r.key} className="sticky top-0 z-20 bg-muted px-2 py-2 border-b border-separator align-bottom min-w-[84px] max-w-[110px] lg:-top-6">
-                      <div className="text-[11px] font-normal text-muted-foreground text-center leading-tight">
+                      <div className="text-[12px] font-normal text-muted-foreground text-center leading-tight">
                         {r.label}{LOCKED_ROLES[r.key] && <Lock className="ml-0.5 inline h-2.5 w-2.5 align-baseline opacity-60" aria-label="Fixed" />}
                       </div>
                     </th>
@@ -278,7 +278,7 @@ export default function RolePermissionsTable() {
                   <Fragment key={sec.section}>
                     <tr>
                       <td colSpan={ROLES.length + 1} className="bg-accent/5 border-b border-separator p-0">
-                        <span className="sticky left-0 inline-block text-accent font-serif px-3 py-1.5 uppercase tracking-wider text-[11px]">{sec.section}</span>
+                        <span className="sticky left-0 inline-block text-accent font-serif px-3 py-1.5 uppercase tracking-wider text-[12px]">{sec.section}</span>
                       </td>
                     </tr>
                     {sec.items.map((it) => (

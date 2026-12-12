@@ -31,7 +31,7 @@ export default function CareerComingSoon({ which }: { which: Which }) {
     <CareerPage title={c.title} description={c.description}>
       <div className="flex items-center justify-center rounded-xl border border-dashed border-separator bg-muted/20 px-6 py-16 text-center lg:min-h-0 lg:flex-1">
         <div className="max-w-md">
-          <span className="inline-block rounded-full bg-accent px-3 py-1 text-[11px] uppercase tracking-wider text-accent-foreground">
+          <span className="inline-block rounded-full bg-accent px-3 py-1 text-[12px] uppercase tracking-wider text-accent-foreground">
             Coming soon
           </span>
           <p className="mt-4 font-serif text-2xl text-accent">{c.headline}</p>

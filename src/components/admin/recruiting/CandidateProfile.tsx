@@ -218,7 +218,7 @@ export function CandidateProfile({
           {/* Step 128 (S-12): the account has not confirmed its address. */}
           {app.unconfirmed && (
             <p className="mb-3 text-xs text-muted-foreground">
-              <UnconfirmedMark className="mr-2 align-middle text-[10px]" explained />
+              <UnconfirmedMark className="mr-2 align-middle text-[12px]" explained />
               {UNCONFIRMED_TITLE}
             </p>
           )}
@@ -323,7 +323,7 @@ export function CandidateProfile({
             <Mail className="h-3.5 w-3.5" aria-hidden />
             {emailsOpen ? 'Hide emails sent' : 'Emails sent to this candidate'}
             {detail.emails && detail.emails.length > 0 && (
-              <span className="text-[11px] text-muted-foreground">({detail.emails.length})</span>
+              <span className="text-[12px] text-muted-foreground">({detail.emails.length})</span>
             )}
           </button>
         </div>
@@ -402,7 +402,7 @@ function NoteThread({
         <div className="text-xs uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1.5">
           <MessageSquare className="h-3.5 w-3.5" aria-hidden />Notes
         </div>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           {humanCount === 0 ? 'no notes yet' : humanCount === 1 ? '1 note' : `${humanCount} notes`}
         </span>
       </div>
@@ -422,7 +422,7 @@ function NoteThread({
             }}
           />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               Visible to <strong>everyone with access to this page</strong>. Technical and formal remarks only.
             </p>
             <Button size="sm" onClick={onSubmit} disabled={savingNote || !noteText.trim()}>
@@ -460,7 +460,7 @@ function NoteThread({
           <div key={n.id} className="border border-separator bg-background p-2.5">
             <div className="flex items-baseline justify-between gap-2 mb-1">
               <span className="text-xs font-medium text-foreground">{n.author_name || 'Unknown'}</span>
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+              <span className="text-[12px] text-muted-foreground whitespace-nowrap">
                 {longDate(n.created_at)}
               </span>
             </div>
@@ -583,7 +583,7 @@ function DocPane({ title, url, loading, empty, onDownload, downloading, download
             ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</>
             : <><Download className="h-4 w-4 mr-2" />{downloadLabel}</>}
         </Button>
-        <span className="text-[11px] text-muted-foreground truncate" title={savesAs}>{savesAs}</span>
+        <span className="text-[12px] text-muted-foreground truncate" title={savesAs}>{savesAs}</span>
       </div>
     </div>
   );

@@ -176,7 +176,7 @@ export default function AverageCalculator({
 
           {/* One line per course only where the card is wide (2xl); below
               that, the name above and credits and grade under it. */}
-          <div className="hidden 2xl:grid grid-cols-[minmax(0,1fr)_6rem_9rem_2.25rem] gap-2 px-0.5 mb-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <div className="hidden 2xl:grid grid-cols-[minmax(0,1fr)_6rem_9rem_2.25rem] gap-2 px-0.5 mb-1.5 text-[12px] uppercase tracking-wider text-muted-foreground">
             <span>Course</span><span>Credits</span><span>Grade</span><span />
           </div>
           <ul className="space-y-3 2xl:space-y-2">
@@ -205,7 +205,7 @@ export default function AverageCalculator({
               figure itself is repeated here, where the grades are typed. */}
           {avg.average !== null && (
             <div className="lg:hidden mt-4 flex items-baseline justify-between gap-3 rounded-lg bg-accent px-4 py-3 text-accent-foreground" aria-hidden>
-              <span className="text-[11px] uppercase tracking-wider opacity-80">Weighted average</span>
+              <span className="text-[12px] uppercase tracking-wider opacity-80">Weighted average</span>
               <span className="font-serif text-2xl tabular-nums">{fmtAverage(avg.average)}</span>
             </div>
           )}
@@ -274,7 +274,7 @@ export default function AverageCalculator({
       <div className="min-w-0 flex lg:col-span-5 lg:min-h-0 xl:col-span-4">
         <CareerCard title="Your average" subtitle={s.name} scroll>
           <div className={`rounded-lg p-4 sm:p-5 ${avg.average !== null ? 'bg-accent text-accent-foreground' : 'bg-muted/50'}`} aria-live="polite">
-            <div className="text-[11px] uppercase tracking-wider opacity-80">Weighted average</div>
+            <div className="text-[12px] uppercase tracking-wider opacity-80">Weighted average</div>
             {avg.average !== null ? (
               <>
                 <div className="mt-1 font-serif text-4xl leading-tight tabular-nums">{fmtAverage(avg.average)}</div>
@@ -287,12 +287,12 @@ export default function AverageCalculator({
 
           {avg.average !== null && (
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Credits counted</dt><dd className="tabular-nums">{Number(avg.totalWeight.toFixed(2))}</dd></div>
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Courses counted</dt><dd className="tabular-nums">{avg.count}</dd></div>
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Simple average</dt><dd className="tabular-nums">{fmtAverage(avg.simple!)}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-wider text-muted-foreground">Credits counted</dt><dd className="tabular-nums">{Number(avg.totalWeight.toFixed(2))}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-wider text-muted-foreground">Courses counted</dt><dd className="tabular-nums">{avg.count}</dd></div>
+              <div><dt className="text-[12px] uppercase tracking-wider text-muted-foreground">Simple average</dt><dd className="tabular-nums">{fmtAverage(avg.simple!)}</dd></div>
               {s.id === 'it30' && (
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Degree mark base</dt>
+                  <dt className="text-[12px] uppercase tracking-wider text-muted-foreground">Degree mark base</dt>
                   <dd className="tabular-nums">{fmtAverage(degreeBase110(avg.average))}/110</dd>
                 </div>
               )}
@@ -304,7 +304,7 @@ export default function AverageCalculator({
 
           {avg.average !== null && passes(s, avg.average) && (
             <div className="mt-5">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">Your average in other systems</div>
+              <div className="text-[12px] uppercase tracking-wider text-muted-foreground mb-2">Your average in other systems</div>
               <EverySystem from={s} value={avg.average} method="bands" only={showAll ? undefined : featured(s)} />
               <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-xs text-accent underline-offset-2 hover:underline">
                 {showAll ? 'Show fewer systems' : 'Show every system'}

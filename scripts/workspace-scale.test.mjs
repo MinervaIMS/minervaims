@@ -39,11 +39,11 @@ const walk = (dir) => readdirSync(join(ROOT, dir)).flatMap((f) => {
 const WORKSPACE_FILES = [...walk('src/components/admin'), 'src/pages/MinervaWorkspace.tsx', 'src/components/forms/FieldInput.tsx'];
 
 const css = read('src/index.css');
-const start = css.indexOf('THE WORKSPACE AT 90%, ON A COMPUTER (Step 103)');
+const start = css.indexOf('THE WORKSPACE AT 85%, ON A COMPUTER (Step 103; 85% since Step 131)');
 const block = (() => {
   assert.ok(start > 0, 'index.css has the Step 103 block');
   const from = css.lastIndexOf('/*', start);
-  const end = css.indexOf('/* End of the workspace at 90% (Step 103). */', start);
+  const end = css.indexOf('/* End of the workspace at 85% (Step 103, Step 131). */', start);
   assert.ok(end > start, 'index.css closes the Step 103 block');
   return css.slice(from, end);
 })();
@@ -52,7 +52,7 @@ const rules = block.replace(/\/\*[\s\S]*?\*\//g, '');
 test('the scale is one number, in the code and in the stylesheet', () => {
   const ts = Number(/export const WORKSPACE_SCALE = ([0-9.]+);/.exec(read('src/lib/workspace-scale.ts'))[1]);
   const cs = Number(/--ws-scale:\s*([0-9.]+)/.exec(rules)[1]);
-  assert.equal(ts, 0.9);
+  assert.equal(ts, 0.85, 'Step 131 (D13): the workspace at 85%');
   assert.equal(cs, ts);
 });
 

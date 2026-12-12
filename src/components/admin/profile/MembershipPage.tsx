@@ -78,7 +78,7 @@ function Stat({ value, label, turn, factKey }: { value: string; label: string; t
         {/* On a phone the label may take two lines (three below 380 pixels,
             where People you worked with needs them), always reserved, so the
             card keeps its height as the figures take turns. */}
-        <div className="mt-0.5 min-h-[2.5em] text-[11px] uppercase leading-tight tracking-normal text-accent-foreground/75 max-[379px]:min-h-[3.75em] sm:min-h-0 sm:truncate sm:text-xs sm:leading-snug sm:tracking-wider">{label}</div>
+        <div className="mt-0.5 min-h-[2.5em] text-[12px] uppercase leading-tight tracking-normal text-accent-foreground/75 max-[379px]:min-h-[3.75em] sm:min-h-0 sm:truncate sm:text-xs sm:leading-snug sm:tracking-wider">{label}</div>
       </div>
     </div>
   );
@@ -121,7 +121,7 @@ function WelcomeCard({ firstName, groups, published, loading }: {
         />
       </div>
       <div className="relative p-5 sm:p-7">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-accent-foreground/70">Minerva Investment Management Society</p>
+        <p className="text-[12px] uppercase tracking-[0.18em] text-accent-foreground/70">Minerva Investment Management Society</p>
         <h2 id="ms-welcome" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
           {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
         </h2>

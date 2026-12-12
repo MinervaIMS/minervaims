@@ -503,9 +503,9 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
     const more = list.length - shown.length;
     return (
       <div className="mt-1 flex flex-1 flex-col gap-1">
-        {hol && <span className="truncate text-[11px] font-medium leading-tight text-red-700" title={`${hol}: Italian public holiday, no events on this day`}>{hol}</span>}
+        {hol && <span className="truncate text-[12px] font-medium leading-tight text-red-700" title={`${hol}: Italian public holiday, no events on this day`}>{hol}</span>}
         {brk && (d === brk.start_date || new Date(`${d}T12:00:00Z`).getUTCDay() === 1) && (
-          <span className="truncate text-[11px] leading-tight text-muted-foreground" title={`${brk.label}: exam session break, no events on this day`}>{brk.label}</span>
+          <span className="truncate text-[12px] leading-tight text-muted-foreground" title={`${brk.label}: exam session break, no events on this day`}>{brk.label}</span>
         )}
         {shown.map((it) => <ItemChip key={it.key} item={it} state={stateOf(it)} onOpen={() => setDetail(it)} />)}
         {more > 0 && (

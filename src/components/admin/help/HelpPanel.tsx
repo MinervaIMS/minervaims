@@ -182,7 +182,7 @@ export default function HelpPanel() {
                   <h3 className="font-serif text-[17px] text-accent">What you are looking at</h3>
                   {/* The level, stated rather than inferred from which
                       buttons happen to be faded. */}
-                  <span className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${
+                  <span className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-[12px] uppercase tracking-wider ${
                     canManage ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                   }`}>
                     {canManage ? 'Full interact' : 'Interact only'}

@@ -88,7 +88,7 @@ export function HelpDot({ page, topic, className = '' }: { page: string; topic?:
       onClick={(e) => { e.stopPropagation(); openHelp(page, topic); }}
       title="What is this?"
       aria-label="Open contextual help"
-      className={`inline-flex items-center justify-center w-5 h-5 rounded-full border border-separator text-muted-foreground hover:text-accent hover:border-accent transition-colors align-middle shrink-0 ${className}`}
+      className={`tap-24 inline-flex items-center justify-center w-5 h-5 rounded-full border border-separator text-muted-foreground hover:text-accent hover:border-accent transition-colors align-middle shrink-0 ${className}`}
     >
       <HelpCircle className="h-3.5 w-3.5" />
     </button>

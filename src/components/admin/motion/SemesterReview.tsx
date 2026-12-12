@@ -92,7 +92,7 @@ function StorySky({ semesterKey }: { semesterKey: string }) {
 }
 
 function Kicker({ children, delay = 0 }: { children: string; delay?: number }) {
-  return <p className="sr-in text-[11px] uppercase tracking-[0.24em] text-accent-foreground/70 sm:text-xs" style={{ animationDelay: `${delay}s` }}>{children}</p>;
+  return <p className="sr-in text-[12px] uppercase tracking-[0.24em] text-accent-foreground/70 sm:text-xs" style={{ animationDelay: `${delay}s` }}>{children}</p>;
 }
 
 function Scene({ scene }: { scene: StoryScene }) {

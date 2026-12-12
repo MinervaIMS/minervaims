@@ -153,7 +153,7 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
         >
           <img src={logoMark} alt="" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] uppercase tracking-[0.16em] opacity-80">Member code</span>
+            <span className="block text-[12px] uppercase tracking-[0.16em] opacity-80">Member code</span>
             <span className="mpack-tile__mask block overflow-hidden whitespace-nowrap text-base leading-tight" aria-hidden="true">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span>
           </span>
           <span className="mpack-tile__cta relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-accent" aria-hidden="true">
@@ -189,7 +189,7 @@ export function ScratchCode({ code, name, logo, revealed: initiallyRevealed, onR
                       ? <img src={logo} alt="" className="max-h-12 max-w-[70%] object-contain" />
                       : <span className="flex items-center gap-2 text-accent"><Gift className="h-5 w-5" aria-hidden="true" /><span className="font-serif text-xl">{name}</span></span>}
                   </div>
-                  <p className="mt-3 font-body text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Your member code</p>
+                  <p className="mt-3 font-body text-[12px] uppercase tracking-[0.18em] text-muted-foreground">Your member code</p>
                   <p className="mt-2 break-all font-body text-2xl font-semibold tracking-wider text-accent select-all" data-pack-code>{code}</p>
                   <p className="mt-3 font-body text-xs text-muted-foreground">For you alone: please keep it within Minerva.</p>
                   <span className="mpack__cardshine" aria-hidden="true" />

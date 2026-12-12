@@ -103,7 +103,7 @@ export function EverySystem({
           key={g.region ?? 'featured'}
           className={twoColumns ? 'break-inside-avoid pb-3 mb-1 border-b border-separator last:border-b-0' : 'py-2 first:pt-0 last:pb-0'}
         >
-          {g.region && <div className="text-[11px] uppercase tracking-wider text-accent font-serif mb-1">{g.region}</div>}
+          {g.region && <div className="text-[12px] uppercase tracking-wider text-accent font-serif mb-1">{g.region}</div>}
           <ul>
             {g.list.map((s) => {
               const self = s.id === from.id;
@@ -116,13 +116,13 @@ export function EverySystem({
                 >
                   <span className="min-w-0">
                     <span className={`block text-sm ${on ? 'text-accent font-medium' : 'text-foreground'}`}>{s.name}</span>
-                    <span className="block text-[11px] text-muted-foreground">{self ? 'Your grade' : s.scale}</span>
+                    <span className="block text-[12px] text-muted-foreground">{self ? 'Your grade' : s.scale}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className={`block text-sm tabular-nums ${c.fail ? 'text-destructive' : 'text-foreground'} ${on ? 'font-semibold' : ''}`}>
                       {self ? formatSelf(s, value) : c.text}
                     </span>
-                    {!c.fail && <span className="block text-[11px] text-muted-foreground">{self ? bandOf(s, value) : c.band}</span>}
+                    {!c.fail && <span className="block text-[12px] text-muted-foreground">{self ? bandOf(s, value) : c.band}</span>}
                   </span>
                 </li>
               );

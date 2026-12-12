@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { reportError } from '@/lib/error-reporter';
 
 // =====================================================================
 // ONE PAGE THAT FAILS IS ONE PAGE, NOT THE WORKSPACE (Step 123).
@@ -33,6 +34,9 @@ export class WorkspacePageBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('A workspace page could not be shown', error, info.componentStack);
+    // Step 131 (D8): told to the site's own error log, with no name, email
+    // address or account (lib/error-reporter.ts).
+    reportError(error, 'render');
   }
 
   render() {

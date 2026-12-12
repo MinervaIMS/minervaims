@@ -106,12 +106,17 @@ html:has(body[data-scroll-locked]) {
     --secondary-foreground: 0 0% 8%;
 
     --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 45%;
+    /* Step 131 (D10): one shade darker (#666666), so grey text reads at
+       4.5:1 or better on the grey cards and tinted panels too, not only
+       on white (it was #737373: 4.16 to 4.46 on those surfaces). */
+    --muted-foreground: 0 0% 40%;
 
     --accent: 252 68% 18%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
+    /* Step 131 (D10): a deeper red (#DC2626), 4.8:1 as text on white and
+       for white text on it; it was 3.8:1. */
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 0 0% 88%;
@@ -1297,18 +1302,18 @@ html.ws-active body {
 .ws-flat table tbody tr:hover { background-color: hsl(var(--muted) / 0.4); }
 
 /* =====================================================================
-   THE WORKSPACE AT 90%, ON A COMPUTER (Step 103).
+   THE WORKSPACE AT 85%, ON A COMPUTER (Step 103; 85% since Step 131).
    ---------------------------------------------------------------------
-   As after one press of Command + Minus in Chrome, Edge or Firefox, on
-   the workspace only. Switched on by src/lib/workspace-scale.ts: the
+   As with the browser zoomed out, on the workspace only (90% from Step
+   103, 85% since Step 131, decision D13). Switched on by src/lib/workspace-scale.ts: the
    frame gets .ws-scale, <html> gets data-ws-scale, and only on the
    computer layout of a browser that measures zoom the standard way.
    Phones, and the rest of the website, keep their own size.
    ===================================================================== */
-html[data-ws-scale], .ws-scale { --ws-scale: 0.9; }
+html[data-ws-scale], .ws-scale { --ws-scale: 0.85; }
 
-/* The frame. Inside a zoomed box 100vh is drawn at 90% of the window, so
-   the frame asks for 100vh / 0.9 to still reach the bottom of the screen. */
+/* The frame. Inside a zoomed box 100vh is drawn at 85% of the window, so
+   the frame asks for 100vh / 0.85 to still reach the bottom of the screen. */
 .ws-flat.ws-scale { zoom: var(--ws-scale); height: calc(100vh / var(--ws-scale)); }
 
 /* What the workspace opens outside its frame. Each is PLACED in the
@@ -1331,13 +1336,13 @@ html[data-ws-scale] [data-radix-select-viewport] {
 }
 
 /* Sizes tied to the window. Inside a zoomed box vh and vw are drawn at
-   90%, where browser zoom keeps them a share of the window: each one the
+   the scale, where browser zoom keeps them a share of the window: each one the
    workspace uses is given back here, so a window that takes 92% of the
    screen still does. scripts/workspace-scale.test.mjs fails if a class
    with vh or vw is added to the workspace without its line below. */
 /* Step 114: a live page shown in a device (DeviceShowcase) is never inside
    a zoom. Safari draws a frame inside a zoom smaller than its box, so the
-   showcase gives the 90% back and draws itself at the 90% sizes instead. */
+   showcase gives the scale back and draws itself at the scaled sizes instead. */
 html[data-ws-scale] [data-device-showcase] { zoom: calc(1 / var(--ws-scale)); }
 /* Step 119: the partner code's pack opens on a stage as large as the screen. */
 html[data-ws-scale] .mpack-stage { width: calc(100vw / var(--ws-scale)) !important; height: calc(100dvh / var(--ws-scale)) !important; }
@@ -1386,14 +1391,14 @@ html[data-ws-scale] [class~="sm:pt-[11vh]"] { padding-top: calc(11vh / var(--ws-
 html[data-ws-scale] [class~="lg:min-h-[clamp(210px,25vh,300px)]"] { min-height: clamp(210px, calc(25vh / var(--ws-scale)), 300px); }
 @media (min-width: 1280px) { html[data-ws-scale] [class~="xl:auto-rows-[clamp(116px,15vh,156px)]"] { grid-auto-rows: clamp(116px, calc(15vh / var(--ws-scale)), 156px); } }
 @media (min-width: 1280px) { html[data-ws-scale] [class~="xl:min-h-[clamp(210px,25vh,300px)]"] { min-height: clamp(210px, calc(25vh / var(--ws-scale)), 300px); } }
-/* End of the workspace at 90% (Step 103). */
+/* End of the workspace at 85% (Step 103, Step 131). */
 
 /* THE HELP SITS BESIDE THE PAGE (Step 106). While the help panel is
    open on a computer, the page's content moves over by the panel's
    width instead of lying under it, so every button stays in reach and
    the help can be followed while working. The panel and the content
    are drawn in the same frame, so the room made is the panel's own
-   380px whether or not the frame is at 90%. */
+   380px whatever the frame's scale. */
 @media (min-width: 1024px) {
   #ws-content { transition: margin-right 200ms ease-out; }
   html[data-help-open] #ws-content { margin-right: 380px; }
@@ -3468,3 +3473,18 @@ html[data-ws-dock] .trm-launch {
 #main-content:focus,
 #ws-content:focus,
 #mobile-ws-content:focus { outline: none; }
+
+/* =====================================================================
+   STEP 131 (D16): A FINGER-SIZED TARGET WITHOUT CHANGING THE LOOK.
+   ---------------------------------------------------------------------
+   A small control (a help dot, a footnote mark, a text link on its own
+   line) keeps its box and its drawing; an invisible layer centred on it,
+   at least 24 by 24 pixels (WCAG 2.5.8), answers the press. Nothing
+   moves, because the layer is absolutely placed and draws nothing.
+   ===================================================================== */
+.tap-24 { position: relative; }
+.tap-24::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 24px) / 2));
+}

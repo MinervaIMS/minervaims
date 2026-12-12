@@ -221,7 +221,7 @@ export function PracticeView({
           </div>
           {missed.length > 0 && (
             <div>
-              <h3 className="mb-1 border-b border-separator pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Answered wrong</h3>
+              <h3 className="mb-1 border-b border-separator pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-accent">Answered wrong</h3>
               <ul className="divide-y divide-separator">
                 {missed.map((id) => {
                   const q = byId.get(id)!;

@@ -290,7 +290,7 @@ function Dial({ handles, firstOrd, presentOrd, ticks, season, year, caption, pha
       </div>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground">{caption}</span>
+        <span className="text-[12px] uppercase tracking-[0.28em] text-muted-foreground">{caption}</span>
         <span className="mt-1 text-xs uppercase tracking-[0.3em] text-accent">{season}</span>
         <span className="font-serif text-[2.6rem] leading-none tabular-nums text-foreground sm:text-5xl">{year}</span>
       </div>
@@ -432,7 +432,7 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
         const s = stage.getBoundingClientRect();
         const d = dial.getBoundingClientRect();
         // Rectangles are in the window's pixels; the canvas is in the page's,
-        // which differ by the workspace's 90% (src/lib/workspace-scale.ts).
+        // which differ by the workspace's scale (src/lib/workspace-scale.ts).
         const k = stage.offsetWidth ? s.width / stage.offsetWidth : 1;
         engine.current.cx = (d.left + d.width / 2 - s.left) / k;
         engine.current.cy = (d.top + d.height / 2 - s.top) / k;
@@ -574,7 +574,7 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
             ['Distance', known ? `${distance} ${distance === 1 ? 'semester' : 'semesters'} back` : '-'],
           ].map(([k, v]) => (
             <div key={k} className="rounded-lg border border-separator/80 bg-background/60 px-3 py-2">
-              <dt className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">{k}</dt>
+              <dt className="text-[12px] uppercase tracking-[0.22em] text-muted-foreground">{k}</dt>
               <dd className={`mt-0.5 truncate font-serif text-base sm:text-lg ${k === 'Destination' ? 'text-accent' : 'text-foreground'}`}>{v}</dd>
             </div>
           ))}
@@ -582,7 +582,7 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
 
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <div>
-            <span className="mb-1 block text-[10px] uppercase tracking-[0.22em] text-muted-foreground" id="tm-season-label">Season</span>
+            <span className="mb-1 block text-[12px] uppercase tracking-[0.22em] text-muted-foreground" id="tm-season-label">Season</span>
             <div className="inline-flex rounded-lg border border-separator p-0.5" role="radiogroup" aria-labelledby="tm-season-label">
               {(['spring', 'fall'] as const).map((sn) => (
                 <button
@@ -600,7 +600,7 @@ export function TimeMachineConsole({ semesters, currentKey, currentLabel, onArri
             </div>
           </div>
           <div>
-            <span className="mb-1 block text-[10px] uppercase tracking-[0.22em] text-muted-foreground" id="tm-year-label">Year</span>
+            <span className="mb-1 block text-[12px] uppercase tracking-[0.22em] text-muted-foreground" id="tm-year-label">Year</span>
             <div className="flex items-center gap-1.5" role="group" aria-labelledby="tm-year-label">
               <button type="button" disabled={running || yearIndex <= 0} onClick={() => choose(season, years[yearIndex - 1])}
                 className="flex h-11 w-10 items-center justify-center rounded-md border border-separator hover:bg-muted disabled:opacity-35 lg:h-10" aria-label="An earlier year">

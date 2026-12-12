@@ -55,7 +55,7 @@ export function greenbookCopy(greenbook: Greenbook | null): BookCopy {
     aboutSubtitle: 'Who it is for, and why it matters',
     readWith: (
       <>
-        <h3 className="mb-1 mt-6 border-b border-separator pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">Read it with the questions</h3>
+        <h3 className="mb-1 mt-6 border-b border-separator pb-1.5 text-[12px] font-semibold uppercase tracking-wider text-accent">Read it with the questions</h3>
         {isTheBook ? (
           <ul className="divide-y divide-separator">
             {CHAPTERS.map((c) => (

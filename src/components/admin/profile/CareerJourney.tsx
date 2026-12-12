@@ -42,7 +42,7 @@ function ReportLine({ r }: { r: ProjectReport }) {
           ) : (
             <span className="font-body text-sm leading-snug text-foreground">{r.title}</span>
           )}
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             {[r.date ? monthYear(r.date) : null, r.status === 'draft' ? 'In progress' : r.status === 'blocked' ? 'Not published' : null].filter(Boolean).join(' · ')}
           </p>
         </div>
@@ -112,7 +112,7 @@ export function CareerJourney({ history, historyError, projects, projectsError, 
       data-play={play ? '' : undefined}
       style={{ '--cj-step': `${STEP_MS}ms`, '--cj-last': `${lastMs}ms` } as CSSProperties}
     >
-      <p className="text-[11px] uppercase tracking-[0.18em] text-accent" id="ms-career">Career inside Minerva</p>
+      <p className="text-[12px] uppercase tracking-[0.18em] text-accent" id="ms-career">Career inside Minerva</p>
       {history === null && !historyError ? (
         <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Reading your semesters</div>
       ) : historyError ? (
@@ -157,7 +157,7 @@ export function CareerJourney({ history, historyError, projects, projectsError, 
                   data-motion
                 />
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  <p className="text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
                     {chapterSpan(c)}{c.current ? <span className="text-accent"> · Now</span> : null}
                   </p>
                   <p className={`mt-1 font-serif leading-tight ${c.current ? 'text-2xl text-accent' : 'text-xl text-foreground'}`}>{c.title}</p>

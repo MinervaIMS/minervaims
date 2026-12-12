@@ -20,7 +20,7 @@ import { prefersLessMotion } from '@/lib/motion';
 //     a glossy card a diagonal streak that slides across as it tilts.
 //     White paper takes the light as shading, so the ink is never washed
 //     out. Transform and opacity only, written straight onto the layers'
-//     style, measured in the surface's own units (the 90% frame is right).
+//     style, measured in the surface's own units (the scaled frame is right).
 //   * EASED IN TIME, NOT IN FRAMES. Each value closes on its target with
 //     an exponential ease measured in milliseconds, so the motion feels
 //     the same on a 60 Hz and a 120 Hz screen and never steps.

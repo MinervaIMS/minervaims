@@ -242,7 +242,7 @@ export function ItemEditor({
                   <ul className="divide-y divide-separator border border-separator">
                     {form.files.map((f) => (
                       <li key={f.key} className="flex items-start gap-2 px-2 py-2">
-                        <span className="mt-1 inline-flex h-6 min-w-[2.75rem] shrink-0 items-center justify-center bg-muted px-1 text-[10px] font-semibold tracking-wide text-foreground">{fileBadge({ value: f.value || f.label, label: f.label })}</span>
+                        <span className="mt-1 inline-flex h-6 min-w-[2.75rem] shrink-0 items-center justify-center bg-muted px-1 text-[12px] font-semibold tracking-wide text-foreground">{fileBadge({ value: f.value || f.label, label: f.label })}</span>
                         <div className="min-w-0 flex-1 space-y-1">
                           <Input value={f.label} onChange={(e) => patchFile(f.key, { label: e.target.value })} className="h-8 text-sm" maxLength={300}
                             aria-label="The file's name as people will see it" disabled={!!f.error} />

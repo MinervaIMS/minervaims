@@ -170,7 +170,7 @@ export default function GradeConvert() {
           className={`rounded-lg p-4 sm:p-5 ${result && !result.fail ? 'bg-accent text-accent-foreground' : 'bg-muted/50 text-foreground'}`}
           aria-live="polite"
         >
-          <div className="text-[11px] uppercase tracking-wider opacity-80">In {to.name}</div>
+          <div className="text-[12px] uppercase tracking-wider opacity-80">In {to.name}</div>
           {result ? (
             <>
               <div className="mt-1 font-serif text-3xl sm:text-4xl leading-tight tabular-nums">{result.text}</div>

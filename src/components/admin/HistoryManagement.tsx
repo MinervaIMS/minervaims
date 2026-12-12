@@ -181,7 +181,7 @@ export default function HistoryManagement() {
               <div key={year} className="flex items-start gap-4 px-4 py-3 font-body">
                 <div className="w-16 shrink-0">
                   <div className="font-serif text-xl text-accent leading-none">{year}</div>
-                  <div className={`mt-1 text-[11px] uppercase tracking-wider ${active ? 'text-accent' : 'text-muted-foreground/70'}`}>
+                  <div className={`mt-1 text-[12px] uppercase tracking-wider ${active ? 'text-accent' : 'text-muted-foreground/70'}`}>
                     {active ? 'Active' : 'Quiet'}
                   </div>
                 </div>

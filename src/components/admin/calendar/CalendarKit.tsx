@@ -197,7 +197,7 @@ export function MonthGrid({
       <div role="row" className="grid grid-cols-7">
         {WEEKDAYS_SHORT.map((d, i) => (
           <div key={d} role="columnheader" aria-label={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]}
-            className={`border-b border-r border-separator bg-muted/50 text-muted-foreground text-[11px] uppercase tracking-wider text-center ${compact ? 'py-1.5' : 'px-2 py-2'}`}>
+            className={`border-b border-r border-separator bg-muted/50 text-muted-foreground text-[12px] uppercase tracking-wider text-center ${compact ? 'py-1.5' : 'px-2 py-2'}`}>
             {compact ? d.slice(0, 1) : d}
           </div>
         ))}

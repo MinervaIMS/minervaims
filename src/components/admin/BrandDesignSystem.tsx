@@ -138,7 +138,7 @@ const SPECIMENS: Record<string, ReactNode> = {
             <div style={{ fontFamily: 'Times New Roman, EB Garamond, serif', fontSize: '1.5rem', lineHeight: 1.3, color: '#141414' }}>Subheading H3: 24px</div>
             <div style={{ fontFamily: 'Calibri, Carlito, sans-serif', fontSize: '1.125rem', color: '#141414' }}>Lead paragraph: 18px, Calibri body.</div>
             <div style={{ fontFamily: 'Calibri, Carlito, sans-serif', fontSize: '1rem', color: '#141414' }}>Body: 16px, line-height 1.6.</div>
-            <div style={{ fontFamily: 'Calibri, Carlito, sans-serif', fontSize: '0.875rem', color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Eyebrow / small: 14px</div>
+            <div style={{ fontFamily: 'Calibri, Carlito, sans-serif', fontSize: '0.875rem', color: '#666666', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Eyebrow / small: 14px</div>
           </div>
   ),
   '6': (
@@ -151,7 +151,7 @@ const SPECIMENS: Record<string, ReactNode> = {
         <Swatch name="Grey (surface)" hex="#F5F5F5" note="The single light surface" />
         <Swatch name="Separator" hex="#D9D9D9" note="Hairline rules" />
         <Swatch name="Border" hex="#E0E0E0" note="UI chrome: header, dropdowns, inputs" />
-        <Swatch name="Muted text" hex="#737373" note="Secondary text" />
+        <Swatch name="Muted text" hex="#666666" note="Secondary text" />
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Swatch name="Void" hex="#05030F" note="Animated backdrops" dark />

@@ -406,7 +406,7 @@ const Alumni = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${founder.name} ${founder.surname} LinkedIn profile`}
-                      className="inline-flex text-accent"
+                      className="tap-24 inline-flex text-accent"
                     >
                       <img src={linkedinIcon} alt="LinkedIn" width={23} height={23} className="w-[1.4375rem] h-[1.4375rem] shrink-0 object-contain" />
                     </a>

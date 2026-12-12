@@ -16,7 +16,7 @@ export function ExpelledTag({ semester, className = '' }: { semester: string | n
     <span
       data-expelled={semester}
       title={`Expelled${label ? ` in ${label}` : ''} (Statute, Art. 9)`}
-      className={`inline-flex items-center whitespace-nowrap border border-destructive/40 bg-destructive/[0.06] px-1.5 py-0.5 align-middle font-body text-[10px] uppercase tracking-wide text-destructive ${className}`}
+      className={`inline-flex items-center whitespace-nowrap border border-destructive/40 bg-destructive/[0.06] px-1.5 py-0.5 align-middle font-body text-[12px] uppercase tracking-wide text-destructive ${className}`}
     >
       Expelled{label ? ` · ${label}` : ''}
     </span>

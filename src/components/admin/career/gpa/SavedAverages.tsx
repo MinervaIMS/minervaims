@@ -104,9 +104,9 @@ export default function SavedAverages({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-serif text-lg text-accent leading-tight break-words">{c.name}</p>
-                      <p className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{f.s.name}</p>
+                      <p className="mt-0.5 text-[12px] uppercase tracking-wider text-muted-foreground">{f.s.name}</p>
                     </div>
-                    {c.id === currentId && <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-accent">Open</span>}
+                    {c.id === currentId && <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-[12px] uppercase tracking-wider text-accent">Open</span>}
                   </div>
                   <div className="mt-2 flex items-baseline gap-2">
                     <span className="font-serif text-2xl tabular-nums text-foreground">{f.average !== null ? fmtAverage(f.average) : 'None'}</span>
@@ -149,12 +149,12 @@ export default function SavedAverages({
               <table className="w-full min-w-[32rem] text-sm">
                 <thead>
                   <tr className="border-b border-separator">
-                    <th className="sticky left-0 z-10 bg-background py-2 pr-3 text-left text-[11px] font-normal uppercase tracking-wider text-muted-foreground w-28 sm:w-40" />
+                    <th className="sticky left-0 z-10 bg-background py-2 pr-3 text-left text-[12px] font-normal uppercase tracking-wider text-muted-foreground w-28 sm:w-40" />
                     {rows.map((r) => (
                       <th key={r.c.id} className="py-2 px-2 text-left align-bottom font-serif font-normal text-accent">
                         <span className="break-words">{r.c.name}</span>
                         {r.level !== null && r.level === topLevel && (
-                          <span className="ml-2 inline-block rounded-full bg-accent px-2 py-0.5 align-middle font-body text-[10px] uppercase tracking-wider text-accent-foreground">Highest</span>
+                          <span className="ml-2 inline-block rounded-full bg-accent px-2 py-0.5 align-middle font-body text-[12px] uppercase tracking-wider text-accent-foreground">Highest</span>
                         )}
                       </th>
                     ))}

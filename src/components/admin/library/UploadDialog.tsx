@@ -254,7 +254,7 @@ export function UploadDialog({
                 const locked = running || e.status === 'done' || e.status === 'saving' || e.status === 'uploading';
                 return (
                   <li key={e.id} className="flex items-start gap-3 px-3 py-3" data-upload-row={e.status}>
-                    <span className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-separator text-[10px] font-semibold tracking-wide ${e.preview ? '' : tile}`}>
+                    <span className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-separator text-[12px] font-semibold tracking-wide ${e.preview ? '' : tile}`}>
                       <Thumb url={e.preview} id={`${e.id}:${e.file.name}`} fallback={fileBadge({ value: e.file.name })} />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">

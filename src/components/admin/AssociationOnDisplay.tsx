@@ -210,7 +210,7 @@ export default function AssociationOnDisplay() {
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                   {AOD_SLOTS.filter((slot) => daySignups.some((su) => su.slot_time === slot)).map((slot) => (
                                     <div key={slot} className="border border-separator bg-background p-3 font-body">
-                                      <div className="text-sm font-medium text-foreground">{formatSlotTime(slot)} <span className="text-[11px] font-normal text-muted-foreground">to {formatSlotTime(slotEndTime(slot))}</span></div>
+                                      <div className="text-sm font-medium text-foreground">{formatSlotTime(slot)} <span className="text-[12px] font-normal text-muted-foreground">to {formatSlotTime(slotEndTime(slot))}</span></div>
                                       <ul className="mt-1.5 space-y-0.5">
                                         {daySignups.filter((su) => su.slot_time === slot).map((su) => (
                                           <li key={su.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -306,9 +306,9 @@ function DayBlock({ day, isSenior, userId, signupsFor, busySlot, onSignup, onRem
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-foreground">{formatSlotTime(slot)}</div>
-                  <div className="text-[11px] text-muted-foreground">to {formatSlotTime(slotEndTime(slot))} {zoneOnDate(day.event_date)}</div>
+                  <div className="text-[12px] text-muted-foreground">to {formatSlotTime(slotEndTime(slot))} {zoneOnDate(day.event_date)}</div>
                 </div>
-                <span className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded ${covered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                <span className={`shrink-0 text-[12px] px-1.5 py-0.5 rounded ${covered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                   {/* The headcount shows in BOTH states. It used to be
                       replaced by the word "Covered", so the one slot whose
                       numbers somebody might want to check was the one that
@@ -341,14 +341,14 @@ function DayBlock({ day, isSenior, userId, signupsFor, busySlot, onSignup, onRem
               </div>
               {/* Registered people + how many divisions are represented. */}
               <div className="mt-2 space-y-0.5">
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <div className="text-[12px] uppercase tracking-wider text-muted-foreground">
                   {people.length} registered · {divCount} division{divCount === 1 ? '' : 's'} covered
                 </div>
                 {/* Said on the slot itself, and not only in the day header,
                     because this is the exact spot where a green badge might
                     otherwise be read as "no more needed". */}
                 {covered && day.registration_open && !mine && (
-                  <div className="text-[11px] text-emerald-700">Covered, and more are still welcome</div>
+                  <div className="text-[12px] text-emerald-700">Covered, and more are still welcome</div>
                 )}
                 {people.length === 0 ? (
                   <span className="text-xs text-amber-600">No one yet</span>

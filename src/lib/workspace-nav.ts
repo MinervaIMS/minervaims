@@ -255,6 +255,8 @@ export const NAV: NavSection[] = [
       { key: 'settings-certificates', slug: 'certificates', label: 'Certificates', allowed: (p) => p.can('settings-certificates') },
       // Step 97: the one-association declaration and the semester commitment.
       { key: 'settings-declarations', slug: 'declarations', label: 'Declarations', allowed: (p) => p.can('settings-declarations') },
+      // Step 131: the scheduled jobs, the emails and the errors people met, to read.
+      { key: 'settings-health', slug: 'system-health', label: 'System health', allowed: (p) => p.can('settings-health') },
     ],
   },
   {
