@@ -12,7 +12,7 @@
 // =====================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -37,14 +37,24 @@ const load = async (p, name) => {
 const MIGRATION = 'supabase/migrations/20261109090200_alumni_call_prefill.sql';
 const LEGACY = { head_of_division: ['head_of_equity', 'head_of_investment', 'head_of_macro', 'head_of_portfolio', 'head_of_quant'], advisor: ['silent_advisor'] };
 
+// Step 128: the latest migration that writes the function, not the first:
+// the lists were rewritten when the advisors became alumni.
+const latestFunction = (name) => {
+  const dir = join(ROOT, 'supabase', 'migrations');
+  const marker = `CREATE OR REPLACE FUNCTION public.${name}(`;
+  const file = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().filter((f) => readFileSync(join(dir, f), 'utf8').includes(marker)).pop();
+  const text = readFileSync(join(dir, file), 'utf8');
+  const at = text.lastIndexOf(marker);
+  return text.slice(at, text.indexOf('$$;', at));
+};
+
 test('the database answers exactly the roles that open Create Event or manage alumni calls', async () => {
   const { DEFAULT_MATRIX, resolveLevel, atLeast } = await load('src/lib/access/matrix.ts', 'matrix');
   // As workspace-nav.ts opens Create Event: p.can('events-create') || p.can('events-alumni-calls', 'manage').
   const planners = Object.keys(DEFAULT_MATRIX).filter((r) =>
     resolveLevel([r], 'events-create') !== 'none' || atLeast(resolveLevel([r], 'events-alumni-calls'), 'manage'));
   const expected = new Set(planners.flatMap((r) => [r, ...(LEGACY[r] ?? [])]));
-  const sql = read(MIGRATION);
-  const fn = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.plans_alumni_calls'), sql.indexOf('REVOKE EXECUTE ON FUNCTION public.plans_alumni_calls'));
+  const fn = latestFunction('plans_alumni_calls');
   const listed = new Set([...fn.slice(fn.indexOf('IN (')).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
   assert.deepEqual([...listed].sort(), [...expected].sort());
   assert.match(read('src/lib/workspace-nav.ts'), /key: 'events-create', slug: 'create', label: 'Create Event', allowed: \(p\) => p\.can\('events-create'\) \|\| p\.can\('events-alumni-calls', 'manage'\)/);

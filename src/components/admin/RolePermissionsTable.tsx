@@ -20,6 +20,7 @@ import {
 } from '@/lib/access/role-access';
 import type { AppRole } from '@/lib/roles';
 import { SECTIONS } from '@/lib/workspace-sections';
+import { isStepUpError, requestStepUp } from '@/lib/step-up';
 
 // =====================================================================
 // SETTINGS > ROLE PERMISSIONS (Step 124: changed here, by the President).
@@ -44,7 +45,8 @@ const ROLES: { key: AppRole; label: string }[] = [
   { key: 'head_of_asset_management', label: 'Head of Asset Management' }, { key: 'head_of_division', label: 'Head of Division' },
   { key: 'portfolio_manager', label: 'Portfolio Manager' }, { key: 'team_leader', label: 'Team Leader' }, { key: 'senior_analyst', label: 'Senior Analyst' },
   { key: 'analyst', label: 'Analyst' }, { key: 'head_of_media', label: 'Head of Media & Communication' }, { key: 'media_analyst', label: 'Media & Comm. Analyst' }, { key: 'operations_analyst', label: 'Operations Analyst' },
-  { key: 'head_of_operations', label: 'Head of Operations' }, { key: 'advisor', label: 'Advisor' },
+  { key: 'head_of_operations', label: 'Head of Operations' },
+  // Step 128: one alumni role, former advisors included.
   { key: 'alumni', label: 'Alumni' }, { key: 'member', label: 'Member' }, { key: 'candidate', label: 'Applicant' }, { key: 'pending', label: 'Pending' },
 ];
 const roleName = (r: AppRole) => ROLES.find((x) => x.key === r)?.label ?? r;
@@ -99,6 +101,16 @@ interface Overview {
 interface OpenCell { role: AppRole; resource: ResourceKey; label: string }
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+
+/**
+ * Step 128: a change asks for the six-digit code (src/lib/step-up.ts); the
+ * window opens and, once the code is confirmed, the change is sent again.
+ */
+async function withCode(run: () => PromiseLike<{ data: unknown; error: { message?: string } | null }>) {
+  const first = await run();
+  if (first.error && isStepUpError(first.error) && await requestStepUp()) return run();
+  return first;
+}
 
 /** The workspace's date and time, on Rome's clock. */
 function when(iso: string): string {
@@ -174,11 +186,12 @@ export default function RolePermissionsTable() {
   const apply = async (level: AccessLevel) => {
     if (!cell || saving) return;
     setSaving(true);
-    const { data, error } = await rpc('role_access_apply', {
+    // Step 128: a change of permissions asks for the six-digit code.
+    const { data, error } = await withCode(() => rpc('role_access_apply', {
       p_changes: [{ role: cell.role, resource: cell.resource, level }],
-    });
+    }));
     setSaving(false);
-    if (error) { toast.error(error.message ?? 'The change could not be applied.'); return; }
+    if (error) { toast.error(isStepUpError(error) ? 'Not changed: the change needs the code we email you.' : (error.message ?? 'The change could not be applied.')); return; }
     setOverview(data as Overview);
     toast.success(`${roleName(cell.role)} · ${named ? fullName : cell.label}: ${LEVEL_NAMES[level]}`);
     setCell(null);
@@ -191,8 +204,8 @@ export default function RolePermissionsTable() {
       action: 'Undo change',
     });
     if (!ok) return;
-    const { data, error } = await rpc('role_access_undo', { p_id: h.id });
-    if (error) { toast.error(error.message ?? 'The change could not be undone.'); return; }
+    const { data, error } = await withCode(() => rpc('role_access_undo', { p_id: h.id }));
+    if (error) { toast.error(isStepUpError(error) ? 'Not undone: the change needs the code we email you.' : (error.message ?? 'The change could not be undone.')); return; }
     setOverview(data as Overview);
     toast.success('Change undone');
   };

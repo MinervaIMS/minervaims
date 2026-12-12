@@ -14,7 +14,7 @@
 // =====================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -41,13 +41,23 @@ const MIGRATION = 'supabase/migrations/20261109090100_event_places_organisers.sq
 // division and the silent advisor are the same roles under older names.
 const LEGACY = { head_of_division: ['head_of_equity', 'head_of_investment', 'head_of_macro', 'head_of_portfolio', 'head_of_quant'], advisor: ['silent_advisor'] };
 
+// Step 128: the latest migration that writes the function, not the first:
+// the lists were rewritten when the advisors became alumni.
+const latestFunction = (name) => {
+  const dir = join(ROOT, 'supabase', 'migrations');
+  const marker = `CREATE OR REPLACE FUNCTION public.${name}(`;
+  const file = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().filter((f) => readFileSync(join(dir, f), 'utf8').includes(marker)).pop();
+  const text = readFileSync(join(dir, file), 'utf8');
+  const at = text.lastIndexOf(marker);
+  return text.slice(at, text.indexOf('$$;', at));
+};
+
 test('the database lists exactly the roles the matrix lets organise events', async () => {
   const { DEFAULT_MATRIX, resolveLevel } = await load('src/lib/access/matrix.ts', 'matrix');
   const organisers = Object.keys(DEFAULT_MATRIX)
     .filter((r) => resolveLevel([r], 'events-create') !== 'none' || resolveLevel([r], 'events-attendance') !== 'none');
   const expected = new Set(organisers.flatMap((r) => [r, ...(LEGACY[r] ?? [])]));
-  const sql = read(MIGRATION);
-  const fn = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.sees_event_places'), sql.indexOf('REVOKE EXECUTE ON FUNCTION public.sees_event_places'));
+  const fn = latestFunction('sees_event_places');
   const listed = new Set([...fn.slice(fn.indexOf('IN (')).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
   assert.deepEqual([...listed].sort(), [...expected].sort());
   assert.match(fn, /'as\.minerva@unibocconi\.it'/, 'the association account sees the numbers');

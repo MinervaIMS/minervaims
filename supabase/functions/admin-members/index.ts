@@ -4,6 +4,9 @@ import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { readFileField } from '../_shared/form-file.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
+import { stepUpNeeded, stepUpResponse } from '../_shared/step-up.ts';
+import { roleLabel, securityNotice } from '../_shared/security-notice.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 // Raster images only — SVG is XML and can carry executable script content.
 const ALLOWED_IMAGE_TYPES = ['image/png','image/jpeg','image/jpg','image/gif','image/webp'];
@@ -28,8 +31,10 @@ const DIVISIONS = ['equity', 'investment', 'macro', 'portfolio', 'quant', 'media
 const ASSIGNABLE_ROLES = [
   'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
   'team_leader', 'senior_analyst', 'portfolio_manager', 'analyst', 'head_of_media',
-  'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor', 'alumni', 'member',
+  'media_analyst', 'operations_analyst', 'head_of_operations', 'alumni', 'member',
 ] as const;
+// Step 128: the advisor role is merged into the alumni role; a row with
+// the alumni role always carries the status Alumni.
 
 // ── Role ⇄ division pairing rules (mirror of src/lib/roles.ts) ─────────
 // Board and advisor roles carry NO division; department roles are pinned;
@@ -110,8 +115,12 @@ const MoveToAlumniSchema = z.object({
   company: z.string().max(200).trim().nullable().optional(),
   city: z.string().max(120).nullable().optional(),
   job_area: z.string().max(200).nullable().optional(),
-  /** Keep the person in the workspace as an advisor (hidden by default). */
-  keep_role: z.enum(['advisor']).optional(),
+  /**
+   * Keep the person's member row, as an alumnus (Step 128: the advisor
+   * role is the alumni role; 'advisor' is still read from an older page).
+   * Without it the row is removed and the account keeps the alumni role.
+   */
+  keep_role: z.enum(['advisor', 'alumni']).optional(),
 });
 const ActionSchema = z.enum(['create', 'update', 'delete', 'move-to-alumni', 'upload-photo']);
 
@@ -274,6 +283,15 @@ Deno.serve(audited('admin-members', async (req, audit) => {
     const action = actionResult.data;
     audit.request(action, body);
 
+    // Step 128: a change of role asks for the six-digit code (two-step
+    // confirmation, _shared/step-up.ts), and is told in the next security
+    // summary. Asked only of the roles that may make the change.
+    const needCode = async (): Promise<boolean> => isRoleAuthority && await stepUpNeeded(supabase, user.id, req);
+    const notice = async (text: string) => securityNotice(supabase, 'role',
+      { id: user.id, name: await actorName(supabase, user) }, `People, Members: ${text}`);
+    const roleText = (role: string | null | undefined, division?: string | null) =>
+      `${roleLabel(role)}${division && division !== 'none' && division !== 'board' ? ` (${division})` : ''}`;
+
     if (action === 'delete') {
       // Removing someone from the register removes their role: President/admin only.
       if (!isRoleAuthority) return json({ error: ROLE_AUTHORITY_ERROR }, 403);
@@ -284,10 +302,12 @@ Deno.serve(audited('admin-members', async (req, audit) => {
         .from('members').select('first_name, surname, division, role, user_id, email').eq('id', parsed.data.id).single();
       const guardError = guardTarget(existing);
       if (guardError) return json({ error: guardError }, 403);
+      if (await needCode()) return stepUpResponse(corsHeaders);
 
       const { error } = await supabase.from('members').delete().eq('id', parsed.data.id);
       if (error) throw error;
       audit.subject(existing ? `${existing.first_name} ${existing.surname}` : null, parsed.data.id);
+      if (existing) await notice(`${existing.first_name} ${existing.surname} removed from the register (was ${roleText(existing.role, existing.division)})`);
       return json({ success: true });
     }
 
@@ -331,6 +351,7 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       if (!member) return json({ error: 'Member not found' }, 404);
       const guardError = guardTarget(member);
       if (guardError) return json({ error: guardError }, 403);
+      if (await needCode()) return stepUpResponse(corsHeaders);
 
       const { data: alum, error: alumErr } = await supabase.from('alumni').insert({
         name: member.first_name, surname: member.surname,
@@ -345,7 +366,7 @@ Deno.serve(audited('admin-members', async (req, audit) => {
         await supabase.from('alumni_contacts').insert({ alumni_id: alum.id, phone: member.phone || null, email: member.email || null });
       }
 
-      if (keepRole === 'advisor') {
+      if (keepRole) {
         // The advisor starts hidden from the public website; the visibility
         // switch on their profile can show them later. Workspace access
         // follows automatically (sync_member_access trigger).
@@ -353,8 +374,9 @@ Deno.serve(audited('admin-members', async (req, audit) => {
         // `fee_status: 'exempt'` is part of the appointment, not decoration:
         // an advisor is outside the membership fee, and leaving the record
         // saying 'unpaid' describes them as a member in arrears.
+        // Step 128: kept as an alumnus, never an active member.
         const { error } = await supabase.from('members')
-          .update({ role: 'advisor', membership_status: 'active', division: 'none', is_public: false, fee_status: 'exempt' })
+          .update({ role: 'alumni', membership_status: 'alumni', division: 'none', is_public: false })
           .eq('id', parsed.data.id);
         if (error) throw error;
 
@@ -387,7 +409,8 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       }
 
       audit.subject(`${member.first_name} ${member.surname}`, parsed.data.id);
-      audit.note({ kept_as: keepRole ?? 'removed_from_roster', company: company ?? undefined });
+      audit.note({ kept_as: keepRole ? 'alumni' : 'removed_from_roster', company: company ?? undefined });
+      await notice(`${member.first_name} ${member.surname}, ${roleText(member.role, member.division)} to Alumni`);
       return json({ success: true, alumni_id: alum.id });
     }
 
@@ -417,14 +440,15 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       division,
       team: resolveTeam(division, m.team),
       role: m.role,
-      membership_status: m.membership_status || 'active',
+      // Step 128: a row with the alumni role is never an active member.
+      membership_status: m.role === 'alumni' ? 'alumni' : (m.membership_status || 'active'),
       account_status: m.account_status || 'to_redeem',
       // An advisor is outside the membership fee, so their fee status is a
       // property of the role rather than something a form can get wrong.
       // "Add advisor" used to save them as 'unpaid', which reads as a
       // member who owes money.
       fee_status: FEE_EXEMPT_ROLES.includes(m.role) ? 'exempt' : (m.fee_status || 'unpaid'),
-      is_public: isExpelled ? false : (m.is_public ?? true),
+      is_public: isExpelled || m.role === 'alumni' ? false : (m.is_public ?? true),
       // Expulsion: schedule permanent deletion one month out.
       deletion_scheduled_at: isExpelled ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
     };
@@ -440,10 +464,12 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       // A new entry starts unpaid (or exempt by role); payments are recorded
       // only from Membership Fees.
       payload.fee_status = FEE_EXEMPT_ROLES.includes(m.role) ? 'exempt' : 'unpaid';
+      if (await needCode()) return stepUpResponse(corsHeaders);
       const { data, error } = await supabase.from('members').insert(payload).select().single();
       if (error) throw error;
       audit.subject(`${m.first_name} ${m.surname}`, data.id);
       audit.note({ division, role: m.role });
+      await notice(`${m.first_name} ${m.surname} added as ${roleText(m.role, division)}`);
       return json({ success: true, member: data });
     }
 
@@ -467,9 +493,11 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       }
       // Changing the membership status (expulsion included) is reserved for
       // President/admin as well.
-      if ((existing.membership_status ?? 'active') !== payload.membership_status && !isRoleAuthority) {
+      const statusChanged = (existing.membership_status ?? 'active') !== payload.membership_status;
+      if (statusChanged && !isRoleAuthority) {
         return json({ error: ROLE_AUTHORITY_ERROR }, 403);
       }
+      if ((roleChanged || statusChanged) && await needCode()) return stepUpResponse(corsHeaders);
 
       const { data, error } = await supabase.from('members').update(payload).eq('id', m.id).select().single();
       if (error) throw error;
@@ -481,6 +509,11 @@ Deno.serve(audited('admin-members', async (req, audit) => {
       audit.subject(`${m.first_name} ${m.surname}`, data.id);
       audit.note({ division, role: m.role });
       if (isExpelled) audit.verb('status_change');
+      if (roleChanged) {
+        await notice(`${m.first_name} ${m.surname}, ${roleText(existing.role, existing.division)} to ${roleText(m.role, division)}`);
+      } else if (statusChanged && (isExpelled || payload.membership_status === 'alumni')) {
+        await notice(`${m.first_name} ${m.surname}, status ${existing.membership_status ?? 'active'} to ${payload.membership_status}`);
+      }
       return json({ success: true, member: data });
     }
 

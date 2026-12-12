@@ -308,6 +308,11 @@ const SENTENCES: Record<string, Sentence> = {
   'member-profile:update': 'Edited their profile',
   'member-profile:upload': 'Uploaded their photo',
   'member-profile:redeem': 'Linked their account to the members register',
+  // Step 128: two-step confirmation.
+  'step-up:send': 'Asked for a security code by email',
+  'step-up:verify': 'Confirmed a sensitive change with a security code',
+  'step-up:enable': 'Turned on two-step confirmation for their account',
+  'step-up:disable': 'Turned off two-step confirmation for their account',
   'membership-certificate:issue': ['Downloaded their membership certificate {n}', 'Downloaded their membership certificate'],
   'membership-certificate:withdraw': ['Withdrew the certificate {n}', 'Withdrew a certificate'],
   'membership-certificate:restore': ['Restored the certificate {n}', 'Restored a certificate'],

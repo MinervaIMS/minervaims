@@ -50,7 +50,9 @@ test('the same selector, with its (?), when creating an event and in Registratio
 test('the server refuses an address outside the Bocconi list for the Bocconi community', () => {
   const fn = read('supabase/functions/register-event/index.ts');
   assert.match(fn, /import \{ ALLOWED_DOMAINS_SENTENCE, isAllowedBocconiEmail \} from '\.\.\/_shared\/bocconi-email\.ts';/);
-  assert.match(fn, /if \(audience === 'members_external' && !isMember && !isAllowedBocconiEmail\(email\)\) \{/);
+  // Step 128: a member, a Society role or an alumnus (mayJoinMembersEvents)
+  // is let in whatever their address, as for a members-only event.
+  assert.match(fn, /if \(audience === 'members_external' && !mayJoinMembersEvents && !isAllowedBocconiEmail\(email\)\) \{/);
   // After the address is known to be one, and before anything is written.
   assert.ok(fn.indexOf("isAllowedBocconiEmail(email)") > fn.indexOf("if (!isValidEmail(email))"));
   assert.ok(fn.indexOf("isAllowedBocconiEmail(email)") < fn.indexOf("from('event_registrations').insert"));

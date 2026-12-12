@@ -13,6 +13,7 @@ import { applicationHistory, lockRefusal, readApplicationLock, readClosedCollect
 import { applicationLock, isApplicationLocked, roundOf } from '../_shared/application-rounds.ts';
 import { CODE_ROLES, archiveMatches, chunked, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
 import { actsOnPage, intakeOfRow, raisedRows, rowsOnPage } from '../_shared/recruiting-access.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -125,7 +126,7 @@ const WITHDRAWN = 'withdrawn';
 const PUBLIC_ROLES = new Set([
   'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
   'team_leader', 'senior_analyst', 'portfolio_manager', 'analyst', 'head_of_media',
-  'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor',
+  'media_analyst', 'operations_analyst', 'head_of_operations',
 ]);
 
 // TWO KINDS OF NAME, and they are not interchangeable (see
@@ -405,6 +406,20 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       try {
         archived = archiveMatches(data || [], await readArchiveIdentities(supabase));
       } catch (e) { console.error('reading the earlier rounds failed', e); }
+      // Step 128: an application received without a session whose account
+      // has not confirmed its address yet is marked Not confirmed (the
+      // President's decision on the security review's S-12).
+      const unconfirmed = new Set<string>();
+      if (ids.length) {
+        try {
+          const { data: open, error: openErr } = await supabase.rpc('applications_unconfirmed', { p_ids: ids });
+          if (openErr) throw openErr;
+          for (const x of (open || []) as unknown[]) {
+            const id = typeof x === 'string' ? x : (x as { applications_unconfirmed?: string })?.applications_unconfirmed;
+            if (id) unconfirmed.add(id);
+          }
+        } catch (e) { console.error('reading the unconfirmed accounts failed', e); }
+      }
       const codes = new Map<string, string>();
       if (showCode && ids.length) {
         for (const c of await byApplication(ids, (part) => supabase.from('applicant_codes').select('application_id, code').in('application_id', part))) {
@@ -418,6 +433,7 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
           earlier_ids: history.get(a.id)?.earlier ?? [], later_ids: history.get(a.id)?.later ?? [],
           archive_earlier: archived.get(a.id) ?? [],
           applicant_code: codes.get(a.id) ?? null,
+          unconfirmed: unconfirmed.has(a.id),
         })),
         lock,
         collections: collections.map((c) => ({ semester_label: c.semester_label, closed: c.closed, closed_at: c.closed_at })),
@@ -512,8 +528,16 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
           applicantCode = c?.code ?? null;
         } catch (e) { console.error('reading the applicant code failed', e); }
       }
+      // Step 128: Not confirmed, as in the list.
+      let unconfirmed = false;
+      if (app.user_id) {
+        try {
+          const { data: open } = await supabase.rpc('applications_unconfirmed', { p_ids: [app.id] });
+          unconfirmed = Array.isArray(open) && open.length > 0;
+        } catch (e) { console.error('reading the unconfirmed account failed', e); }
+      }
       return json({
-        application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock), applicant_code: applicantCode },
+        application: { ...app, priority: !!prio, locked: isApplicationLocked(app.created_at, lock), applicant_code: applicantCode, unconfirmed },
         notes: notes || [], emails, lock, history, archive_history: archiveHistory,
       });
     }
@@ -1040,10 +1064,10 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       // they tried to write the note they had opened them to write.
       const { data: app } = await supabase.from('applications').select('first_choice, second_choice, evaluation_division').eq('id', body.id).maybeSingle();
       if (!app || !inScope(app)) return json({ error: 'Not found' }, 404);
-      const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
+      // Step 128: the note is signed with the register's name (_shared/display-name.ts).
       const { error } = await supabase.from('application_notes').insert({
         application_id: body.id, author_id: user.id,
-        author_name: profile?.full_name || user.email, body: noteText,
+        author_name: await actorName(supabase, user), body: noteText,
       });
       if (error) throw error;
       return json({ success: true });

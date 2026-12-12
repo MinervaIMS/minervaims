@@ -44,6 +44,7 @@ const COMMITMENT_PAGE = `${SITE}/workspace/my-profile/commitment`;
 // Step 97: the phone call (the candidate's page and the callers').
 const CALL = `${SITE}/workspace/applications/phone-call`;
 const CALLS = `${SITE}/workspace/applications/phone-calls`;
+const ACTIVITY_LOG = `${SITE}/workspace/settings/activity-log`;
 
 const t = (key: string, name: string, subject: string, doc: Omit<EmailDoc, 'subject'>): TransactionalTemplate =>
   ({ key, name, subject: `${subject} | Minerva IMS`, body: emailDocument({ ...doc, subject: `${subject} | Minerva IMS` }) });
@@ -749,6 +750,39 @@ export const TRANSACTIONAL_TEMPLATES: TransactionalTemplate[] = [
     signoff: 'Thank you for your contributions,',
     signature: [BOARD],
     unsubscribe: STORY_OPT_OUT,
+  }),
+
+  // Two-step confirmation (Step 128): the six-digit code that confirms a
+  // sensitive change, sent at once to the account's own address by the
+  // step-up function. It is needed to finish what the reader is doing, so
+  // it has no unsubscribe and is never held for working hours.
+  t('ws_security_code', 'Workspace · two-step confirmation code', 'Your Workspace security code', {
+    preheader: 'Your six-digit code to confirm a change in the Minerva Workspace. It works for the next 10 minutes.',
+    heading: 'Your security code',
+    sections: [
+      { p: 'Enter this code in the Workspace to confirm the change you are making. It works once, for the next 10 minutes.' },
+      { key: [['Code', '<strong style="font-size:24px;letter-spacing:.2em;">{{code}}</strong>']] },
+      { small: 'Once you have entered it, the Workspace does not ask again for two hours. If you did not ask for this code, someone may know your password: change it now from the sign-in page and tell the President.' },
+    ],
+    signoff: 'Kind regards,',
+    signature: [OPERATIONS],
+  }),
+
+  // Security summary (Step 128): the changes to roles and to Role
+  // Permissions, gathered for an hour from the first one and sent to the
+  // President, the Vice President and the association address by
+  // process_security_digest. Needed, never optional, never held.
+  t('ws_security_digest', 'Workspace · security summary', 'Security summary: roles and permissions changed', {
+    preheader: 'The changes to roles and to Role Permissions made in the Workspace in the last hour.',
+    heading: 'Changes to roles and permissions',
+    sections: [
+      { p: '{{changes_count}} made in the Workspace {{when}}, Rome time:' },
+      { p: '{{changes_html}}' },
+      { small: 'If you do not recognise one of them, open the Activity Log and ask the person who made it. If nobody did, change the password of the account it names and tell the President at once.' },
+      { button: ['Open the Activity Log', ACTIVITY_LOG] },
+    ],
+    signoff: 'Kind regards,',
+    signature: [OPERATIONS],
   }),
 ];
 

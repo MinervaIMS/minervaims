@@ -220,7 +220,8 @@ test('Role Permissions: the recruiting pages and Members open, the access pages 
     const l = R.defaultLevel(role, res);
     if (l !== 'none') expected.push(`${role}|${res}|${l}`);
   }
-  assert.deepEqual(rows, expected.sort());
+  // Step 128 removed the advisor's rows when the advisors became alumni (copied first).
+  assert.deepEqual(rows.filter((r) => !r.startsWith('advisor|')), expected.sort());
   assert.doesNotMatch(sql, /DELETE FROM public\.role_access_defaults/, 'nothing deleted');
 });
 
@@ -389,7 +390,7 @@ test('the person record: the LinkedIn icon beside the name, the code under it, n
 
 test('the help, the manual, How To Use, the tours and the rules say what changed', () => {
   const guide = read('src/lib/workspace-guide.ts');
-  for (const s of ["{ id: 'directory', title: 'The directory, and the whole record'", "{ id: 'recruiting', title: 'Recruiting: Screening, Technical and Phone Interviews'", "{ id: 'advisors-alumni', title: 'Advisors and alumni'", "{ id: 'downloads', title: 'Downloading the CVs and the answers'", 'Erase on request', 'a successful referral, the member who referred somebody', 'on the night sky over Milan']) {
+  for (const s of ["{ id: 'directory', title: 'The directory, and the whole record'", "{ id: 'recruiting', title: 'Recruiting: Screening, Technical and Phone Interviews'", "{ id: 'advisors-alumni', title: 'Alumni'", "{ id: 'downloads', title: 'Downloading the CVs and the answers'", 'Erase on request', 'a successful referral, the member who referred somebody', 'on the night sky over Milan']) {
     assert.ok(guide.includes(s), s);
   }
   const manual = read('src/lib/workspace-manual.ts');
@@ -407,9 +408,10 @@ test('the Privacy Policy carries the two paragraphs the President approved', () 
   const policy = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.ok(policy.includes('the Workspace analyses the records it already keeps about participation in the Society&apos;s activities, including which member referred a person who then joined the Society, and computes statistical indicators'));
   assert.ok(policy.includes('Member directory.'));
-  assert.ok(policy.includes('every member on the current register can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile and joining semester of the other current members'));
+  // Step 128: alumni read the directory too, without the telephone and the email address (approved wording).
+  assert.ok(policy.includes('every member on the current register, and every alumnus with a Workspace account, can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile and joining semester of the current members; alumni do not see the telephone number or the email address'));
   assert.ok(policy.includes('is visible only to the Board of Directors and Operations'));
-  assert.match(policy, /lastUpdated="December 10th, 2026"/);
+  assert.match(policy, /lastUpdated="December (10th|11th), 2026"/);
 });
 
 test('no em dash in anything Step 127 added or changed', () => {

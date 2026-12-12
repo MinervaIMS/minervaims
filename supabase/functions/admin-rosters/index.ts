@@ -1,9 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { ROLE_LABEL_MAX, ROSTER_DIVISIONS, ROSTER_TEAMS, SEMESTER_KEY, canonicalRoleLabel, rosterDivisionLabel, semesterLabel } from '../_shared/rosters.ts';
 import { renderRoster, type RosterPdfRow } from './pdf.ts';
+
+/**
+ * Step 128: a refusal the database words for people (a permission or a
+ * bad value, raised by the people functions) is passed on; anything else
+ * stays in the function's log.
+ */
+function plainError(e: { code?: string; message?: string } | null | undefined): string {
+  if (e && ['42501', '22023', 'P0001'].includes(String(e.code ?? '')) && e.message) return e.message;
+  console.error('admin-rosters database error:', e);
+  return 'Something went wrong. Please try again.';
+}
 
 // =====================================================================
 // admin-rosters: the semester rosters' one write path (Step 94), behind
@@ -99,7 +110,7 @@ Deno.serve(audited('admin-rosters', async (req, audit) => {
       const key = String(body.semester_key ?? '');
       if (!SEMESTER_KEY.test(key)) return json({ error: 'Unknown semester.' }, 400);
       const { data: roster, error } = await supabase.rpc('roster_semester_for', { p_uid: user.id, p_key: key });
-      if (error) return json({ error: error.message }, 403);
+      if (error) return json({ error: plainError(error) }, 403);
       const r = roster as any;
       const rows = (r.rows || []) as RosterPdfRow[];
       const divisions = (r.divisions || []) as string[];
@@ -264,7 +275,7 @@ Deno.serve(audited('admin-rosters', async (req, audit) => {
       const key = on ? String(body.semester_key ?? '') : null;
       if (on && !SEMESTER_KEY.test(key as string)) return json({ error: 'Choose the semester of the expulsion.' }, 400);
       const { data, error } = await supabase.rpc('person_set_expelled', { p_person: id, p_semester: key, p_by: user.id });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: plainError(error) }, 400);
       if (!data) return json({ error: 'This person no longer exists. Reload the page.' }, 404);
       const d = data as { first_name: string; surname: string; expelled: string | null };
       audit.subject(`${d.first_name} ${d.surname}`, id);

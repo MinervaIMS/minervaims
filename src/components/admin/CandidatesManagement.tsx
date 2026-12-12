@@ -45,6 +45,7 @@ import { useCandidateDetail } from '@/components/admin/recruiting/useCandidateDe
 import { CandidateProfile } from '@/components/admin/recruiting/CandidateProfile';
 import { CandidateStatusControl, ControlCard } from '@/components/admin/recruiting/CandidateStatusControl';
 import { LockedNotice, OtherApplicationsCard, RepeatMark } from '@/components/admin/recruiting/EarlierApplications';
+import { UnconfirmedMark } from '@/components/admin/recruiting/UnconfirmedMark';
 import { ArchiveEntryDialog } from '@/components/admin/earlier-rounds/ArchiveEntryDialog';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
@@ -775,6 +776,7 @@ export default function CandidatesManagement() {
                     {a.priority && <Zap className="h-4 w-4 shrink-0 text-destructive fill-destructive" aria-label="Priority" />}
                     {hasOtherApplications(a) && <RepeatMark app={a} apps={apps} />}
                     {!a.cv_viewed_at && <span className="inline-block px-1.5 py-0.5 text-xs uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
+                    {a.unconfirmed && <UnconfirmedMark />}
                     {!roundLocked && isLocked(a) && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />}
                   </span>
                 )}
@@ -900,6 +902,7 @@ export default function CandidatesManagement() {
                     />
                     {a.first_name} {a.surname}
                     {!a.cv_viewed_at && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">new</span>}
+                    {a.unconfirmed && <UnconfirmedMark className="ml-2 align-middle text-[10px]" />}
                     {!roundLocked && isLocked(a) && <Lock className="ml-1.5 inline h-3 w-3 align-middle text-muted-foreground" aria-label="Locked" />}
                     {/* Step 126: the email and the code are in the candidate's window, not the register. */}
                   </td>

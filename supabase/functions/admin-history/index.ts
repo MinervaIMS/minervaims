@@ -152,6 +152,7 @@ Deno.serve(audited('admin-history', async (req, audit) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
     console.error('admin-history error:', e);
-    return json({ error: e instanceof Error ? e.message : 'Unexpected error' }, 500);
+    // Step 128: the details stay in the function's log, never in the answer.
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
   }
 }));

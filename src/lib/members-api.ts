@@ -126,11 +126,11 @@ export interface MoveToAlumniInput {
   city?: string | null;
   job_area?: string | null;
   /**
-   * Keep the person in the workspace as an advisor. Every advisor is a role
-   * assignment on a registered alumnus; new advisors start hidden from the
-   * public website (the profile switch shows them).
+   * Keep the person's record, with the alumni role (Step 128: the advisor
+   * role is the alumni role). Listed in Settings > Users under Alumni,
+   * never on the public website, counted as a member nowhere.
    */
-  keep_role?: 'advisor';
+  keep_role?: 'alumni';
 }
 
 /** Move a member to the alumni directory, retaining phone/email privately. */

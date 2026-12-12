@@ -58,12 +58,19 @@ test('a member has three My Profile pages; an applicant keeps one', () => {
     ['my-role', 'personal-information', 'Personal Information'],
     ['my-commitment', 'commitment', 'Commitment'],
   ]);
-  assert.ok(mine.subItems.every((s) => !s.allowed), 'no extra permission predicate: the section decides');
+  // Step 128: Commitment is a member's page, so the menu asks the matrix,
+  // which closes it to the alumni (ROLE_DENY); the other two need nothing.
+  assert.ok(mine.subItems.filter((s) => s.key !== 'my-commitment').every((s) => !s.allowed), 'no extra permission predicate: the section decides');
+  const commitment = mine.subItems.find((s) => s.key === 'my-commitment');
+  assert.equal(commitment.allowed({ can: (k) => k !== 'my-commitment' }), false);
+  assert.equal(commitment.allowed({ can: () => true }), true);
   assert.deepEqual(nav.CANDIDATE_NAV.find((s) => s.key === 'my-role').subItems, [], "the applicant's profile is one page");
 });
 
 test('the old address opens Personal Information, and the new ones resolve', () => {
-  const full = nav.filterNav({ can: () => false });
+  // A member who can open nothing beyond their own profile (Step 128: the
+  // menu asks for Commitment, which every member role opens).
+  const full = nav.filterNav({ can: (k) => k === 'my-commitment' });
   const mine = full.find((s) => s.key === 'my-role');
   assert.ok(mine, 'My Profile is always in the navigation');
   assert.deepEqual(nav.resolveWorkspaceTarget(full, 'my-profile', null), { status: 'ok', sectionKey: 'my-role', subKey: 'my-role' });
@@ -86,7 +93,10 @@ test('Membership and Commitment open exactly where My Profile opens, for every r
     'senior_analyst', 'analyst', 'head_of_media', 'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor', 'alumni', 'member', 'pending', 'candidate'];
   for (const r of roles) {
     const base = matrix.resolveLevel([r], 'my-role');
-    for (const k of ['my-membership', 'my-commitment']) assert.equal(matrix.resolveLevel([r], k), base, `${r}: ${k}`);
+    assert.equal(matrix.resolveLevel([r], 'my-membership'), base, `${r}: my-membership`);
+    // Step 128: an alumnus (a former advisor included) has no commitment to confirm.
+    const alumni = r === 'alumni' || r === 'advisor';
+    assert.equal(matrix.resolveLevel([r], 'my-commitment'), alumni ? 'none' : base, `${r}: my-commitment`);
   }
   for (const k of ['my-membership', 'my-commitment']) assert.equal(matrix.CANDIDATE_RESOURCES[k], undefined, `an applicant has no ${k}`);
   // The tables in Settings list the three pages.

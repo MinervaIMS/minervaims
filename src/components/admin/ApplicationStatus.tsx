@@ -111,7 +111,7 @@ export default function ApplicationStatus({ onOpenOffer, onOpenPage }: {
   // invited to it (the date stays on the row), and lit for an internal
   // acceptance only if a call took place, so a decision is never given away.
   const callStage = !!app && (!!app.call_invited_at
-    || ['call_invitation_sent', 'call_confirmed', 'call_on_hold'].includes(app.status));
+    || ['call_invitation_sent', 'call_confirmed', 'call_on_hold', 'call_review'].includes(app.status));
   const targetLit = cs
     ? (internalAccepted ? (callStage ? 4 : 3)
       : rejected || withdrawn || cs.step === 4 ? STEPS.length

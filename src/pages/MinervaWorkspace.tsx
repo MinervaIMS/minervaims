@@ -298,6 +298,7 @@ import { useWorkspaceManifest } from '@/hooks/use-workspace-manifest';
 import MobileWorkspaceShell from '@/components/admin/MobileWorkspaceShell';
 import { WorkspaceIdentity } from '@/components/admin/WorkspaceIdentity';
 import TourHost from '@/components/admin/help/TourHost';
+import StepUpHost from '@/components/admin/StepUpHost';
 import { isProtectedPage } from '@/lib/mobile-bar';
 import { useConfirm } from '@/components/admin/kit/ConfirmDialog';
 import { MoreMenu } from '@/components/admin/kit/MoreMenu';
@@ -1799,6 +1800,8 @@ const MinervaWorkspace = () => {
       {/* Nav column */}
       {/* The guided tours (Step 106): started from How To Use or the help. */}
       <TourHost />
+      {/* Step 128: the six-digit code before a sensitive change. */}
+      <StepUpHost />
       <aside
         data-tour="nav"
         className="minerva-nav flex flex-col bg-accent text-accent-foreground transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shrink-0 overflow-hidden"

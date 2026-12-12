@@ -33,6 +33,7 @@ import {
   applyDivisionLabel, hasWrittenAnswer, hasSecondChoice, isApplyDivisionOpen,
   type AcademicYear, type ApplicationQuestion,
 } from '@/lib/applications-api';
+import { PASSWORD_HINT, PASSWORD_MIN } from '@/lib/password-rule';
 
 // The divisions an applicant may choose now live in `applications-api`,
 // with the rules that go with them (which are ranked, which set a
@@ -289,7 +290,7 @@ export default function Apply() {
       });
       return;
     }
-    if (password.length < 8) { toast({ title: 'Choose a password of at least 8 characters', variant: 'destructive' }); return; }
+    if (password.length < PASSWORD_MIN) { toast({ title: `Choose a password of at least ${PASSWORD_MIN} characters`, variant: 'destructive' }); return; }
     if (password !== confirm) { toast({ title: 'The two passwords do not match', variant: 'destructive' }); return; }
     if (!cv) { toast({ title: 'Please attach your CV (PDF)', variant: 'destructive' }); return; }
     // A DIVISION CAN FILL ITS PLACES WHILE THIS FORM IS OPEN. The settings
@@ -481,7 +482,7 @@ export default function Apply() {
         <Field label="Bocconi email *" hint={`Your university address: ${ALLOWED_DOMAINS_SENTENCE}.`}><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder={EMAIL_PLACEHOLDER} /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start mt-4">
           <Field label="Password *">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" />
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={PASSWORD_HINT} autoComplete="new-password" />
             {password.length > 0 && <div className="mt-2"><PasswordStrengthIndicator password={password} /></div>}
           </Field>
           <Field label="Confirm password *">

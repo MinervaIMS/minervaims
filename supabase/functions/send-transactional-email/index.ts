@@ -1,10 +1,19 @@
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.2/cors'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
 import { normalizeEmailSubject } from '../_shared/email-subjects.ts'
 import { emailText } from '../_shared/email-text.ts'
+
+/** Two strings compared without stopping at the first difference. */
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
 
 // Configuration baked in at scaffold time — do NOT change these manually.
 // To update, re-run the email domain setup flow.
@@ -58,7 +67,8 @@ Deno.serve(async (req) => {
   // Server-to-server only: reject any caller that does not hold the service
   // role key (the anon key would otherwise let anyone send emails).
   const callerToken = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
-  if (callerToken !== supabaseServiceKey) {
+  // Step 128: compared in constant time, as _shared/job-token.ts compares a job's token.
+  if (!supabaseServiceKey || !sameText(callerToken, supabaseServiceKey)) {
     console.warn('send-transactional-email: rejected caller without service role key')
     return new Response(JSON.stringify({ error: 'Forbidden' }), {
       status: 403,

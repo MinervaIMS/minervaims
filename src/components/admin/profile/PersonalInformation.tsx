@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateMyProfile, uploadMyPhoto, type MemberRow } from '@/lib/members-api';
+import { TwoStepCard } from './TwoStepCard';
 import { normalizeLinkedInProfile } from '@/lib/linkedin';
 import { workspacePath } from '@/lib/workspace-nav';
 import { roleGuideFor, promotionFor, MERIT_NOTE, MERIT_FACTORS } from '@/lib/statute-extracts';
@@ -362,14 +363,17 @@ export function PersonalInformation({
       )}
     </ProfileCard>
   ) : (
-    // The association account: no member record to edit, so the card
-    // states what it knows and offers no controls that would fail.
+    // The association account, or an alumnus with no member record (Step
+    // 128: none is made for them): the card states what it knows and
+    // offers no controls that would fail.
     <ProfileCard title="Your details" headingId="pi-details">
       <div className="space-y-4">
         <Field label="Email" value={email} />
         <Field label="Role" value={roleText} />
         <p className="border-t border-separator pt-4 text-xs leading-relaxed text-muted-foreground">
-          This account has no member record, so there is nothing to edit here.
+          {primaryRole === 'alumni'
+            ? 'As an alumnus you have no member record, so there is nothing to edit here. Your path in Minerva is on Membership.'
+            : 'This account has no member record, so there is nothing to edit here.'}
         </p>
       </div>
     </ProfileCard>
@@ -485,6 +489,8 @@ export function PersonalInformation({
       <div className="min-w-0 space-y-4 lg:col-span-7">
         {role}
         {promotionCard}
+        {/* Step 128: the six-digit code before a sensitive change. */}
+        <TwoStepCard userId={session?.user?.id ?? null} />
       </div>
     </div>
   );

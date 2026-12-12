@@ -24,7 +24,7 @@ import { HelpDot } from '@/components/admin/help/HelpSystem';
 import {
   listInvites, sendInvite, resendInvite, revokeInvite,
   inviteState, INVITE_STATE_LABELS, INVITE_STATE_CLASS,
-  INVITABLE_ROLE_LABELS, INVITABLE_ROLE_HELP,
+  INVITABLE_ROLE_LABELS, INVITABLE_ROLE_HELP, invitedRoleLabel,
   type AccountInvite, type InvitableRole,
 } from '@/lib/invites-api';
 
@@ -69,7 +69,7 @@ export default function InvitesManagement() {
 
   const [form, setForm] = useState<{
     email: string; full_name: string; role: InvitableRole; division: string; note: string;
-  }>({ email: '', full_name: '', role: 'advisor', division: 'none', note: '' });
+  }>({ email: '', full_name: '', role: 'alumni', division: 'none', note: '' });
 
   const load = async () => {
     setLoading(true);
@@ -103,7 +103,7 @@ export default function InvitesManagement() {
         title: 'Invitation sent',
         description: `${form.full_name.trim()} has been emailed a link to set a password. They appear here as Waiting until they use it.`,
       });
-      setForm({ email: '', full_name: '', role: 'advisor', division: 'none', note: '' });
+      setForm({ email: '', full_name: '', role: 'alumni', division: 'none', note: '' });
       await load();
     } catch (e) {
       toast({ title: 'Could not send the invitation', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
@@ -170,7 +170,7 @@ export default function InvitesManagement() {
     <div>
       <WorkspacePageHeader
         title="Invites"
-        description="Accounts for advisors and alumni, who no longer hold a university address and cannot register themselves."
+        description="Accounts for alumni (former advisors included), who no longer hold a university address and cannot register themselves."
       />
 
       {canManage && (
@@ -268,7 +268,7 @@ export default function InvitesManagement() {
       {loading ? <WorkspaceLoader /> : invites.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <p className="font-body text-muted-foreground">
-            Nobody has been invited yet. Advisors and alumni invited from here get an account without needing a
+            Nobody has been invited yet. Alumni invited from here get an account without needing a
             university address.
           </p>
         </CardContent></Card>
@@ -287,7 +287,7 @@ export default function InvitesManagement() {
                 aside={<span className={`inline-block px-2 py-0.5 text-xs border ${INVITE_STATE_CLASS[state]}`}>{INVITE_STATE_LABELS[state]}</span>}
                 lines={(
                   <div>
-                    {INVITABLE_ROLE_LABELS[i.role]}
+                    {invitedRoleLabel(i.role)}
                     {i.division && <span className="text-muted-foreground"> · {divisionLabels[i.division]}</span>}
                   </div>
                 )}
@@ -323,7 +323,7 @@ export default function InvitesManagement() {
                   <tr key={i.id} className="border-t border-separator align-top">
                     <td className="px-3 py-2 text-foreground whitespace-nowrap">{i.full_name}</td>
                     <td className="px-3 py-2 break-all">{i.email}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{INVITABLE_ROLE_LABELS[i.role]}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{invitedRoleLabel(i.role)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {i.division ? divisionLabels[i.division] : <span className="text-muted-foreground">-</span>}
                     </td>

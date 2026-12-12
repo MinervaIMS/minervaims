@@ -64,10 +64,21 @@ const LEGACY_HEAD_DIVISION: Partial<Record<AppRole, OrgDivision>> = {
 /** Normalise a stored role to its canonical role value. */
 export function normalizeRole(role: AppRole): AppRole {
   if (role in LEGACY_HEAD_DIVISION) return 'head_of_division';
-  // The silent advisor ROLE no longer exists: silent advisors are advisors
-  // whose "show on public website" flag is off. Legacy rows normalise here.
-  if (role === 'silent_advisor') return 'advisor';
+  // Step 128: the advisor role (and the silent advisor before it) is
+  // merged into the alumni role, the President's decision. A row that
+  // still carries either reads as an alumnus everywhere.
+  if (role === 'silent_advisor' || role === 'advisor') return 'alumni';
   return role;
+}
+
+/**
+ * Step 128: an alumnus and nothing more (the alumni role, a former advisor
+ * included, beside at most member, pending or candidate): the twin of
+ * public.is_alumni_only in the database.
+ */
+export function isAlumniOnly(roles: readonly (AppRole | string)[]): boolean {
+  const held = roles.map((r) => normalizeRole(r as AppRole));
+  return held.includes('alumni') && held.every((r) => r === 'alumni' || r === 'member' || r === 'pending' || r === 'candidate');
 }
 
 /** Resolve the division for an assignment, falling back to legacy mapping. */

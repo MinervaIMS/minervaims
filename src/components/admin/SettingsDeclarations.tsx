@@ -129,7 +129,7 @@ export default function SettingsDeclarations() {
         <CardContent className="pt-6">
           <h2 className="font-serif text-lg text-accent">Semester commitment</h2>
           <p className="mt-1 text-sm text-muted-foreground max-w-3xl">
-            When a semester&rsquo;s application window opens, every active member (Advisors excepted) is asked by email to
+            When a semester&rsquo;s application window opens, every active member on the register is asked by email to
             confirm or decline their commitment, in My Profile, and receives one reminder if they have not answered. Each
             member&rsquo;s answer shows in People, Members.
           </p>
@@ -206,7 +206,7 @@ export default function SettingsDeclarations() {
           <AlertDialogHeader>
             <AlertDialogTitle>Launch the commitment for {label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every active member, Advisors excepted, receives the email asking them to confirm or decline, now, and one reminder later if they have not answered. This happens once per semester and cannot be undone.
+              Every active member on the register receives the email asking them to confirm or decline, now, and one reminder later if they have not answered. This happens once per semester and cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

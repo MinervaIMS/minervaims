@@ -144,8 +144,11 @@ const Alumni = () => {
   const [companyFilter, setCompanyFilter] = useState<string>('all');
   const [cityFilter, setCityFilter] = useState<string>('all');
   const [careerFilter, setCareerFilter] = useState<string>('all');
-  // Matches over the ENTIRE alumni base for the active filters (null while loading).
-  const [totalMatches, setTotalMatches] = useState<number | null>(null);
+  // Matches over the ENTIRE alumni base for the active filters (null while
+  // loading). Step 128: the server gives no figure below 3 for a filtered
+  // count, so one person cannot be singled out by narrowing the filters;
+  // the page then says "fewer than 3" ('few').
+  const [totalMatches, setTotalMatches] = useState<number | 'few' | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   // A report's author links here with ?person=<id> (Step 93).
   const [searchParams] = useSearchParams();
@@ -233,7 +236,7 @@ const Alumni = () => {
           p_city: cityFilter === 'all' ? undefined : cityFilter,
         });
         if (error) throw error;
-        if (active) setTotalMatches((data as number | null) ?? 0);
+        if (active) setTotalMatches(typeof data === 'number' ? data : 'few');
       } catch { if (active) setTotalMatches(null); }
     })();
     return () => { active = false; };
@@ -298,9 +301,10 @@ const Alumni = () => {
   }, [groupedAlumni]);
 
   // Matches that exist in the base but are hidden from the public page.
-  const hiddenMatches = filtersActive && totalMatches != null
+  const hiddenMatches = filtersActive && typeof totalMatches === 'number'
     ? Math.max(0, totalMatches - filteredAlumni.length)
     : 0;
+  const fewMatches = filtersActive && totalMatches === 'few';
 
   // Fixed founders list - always show these 5 in alphabetical order with full details from alumni database
   const founders = [
@@ -492,7 +496,11 @@ const Alumni = () => {
           />
 
           <p className="font-body text-small text-muted-foreground mt-4">
-            {filtersActive && totalMatches != null ? (
+            {fewMatches ? (
+              <>
+                Fewer than 3 people found across the alumni community{filteredAlumni.length > 0 && <>, of which {filteredAlumni.length} shown here</>}. Full access is restricted to active members and alumni: <Link to={user ? WORKSPACE_ALUMNI : '/auth'} state={user ? undefined : { from: WORKSPACE_ALUMNI }} className="text-accent underline underline-offset-4">{user ? 'see them all in the Workspace' : 'sign in to see them all'}</Link>.
+              </>
+            ) : filtersActive && typeof totalMatches === 'number' ? (
               <>
                 {totalMatches} {totalMatches === 1 ? 'person' : 'people'} found across the alumni community
                 {hiddenMatches > 0 && <>, of which {filteredAlumni.length} shown here. Full access is restricted to active members and alumni: <Link to={user ? WORKSPACE_ALUMNI : '/auth'} state={user ? undefined : { from: WORKSPACE_ALUMNI }} className="text-accent underline underline-offset-4">{user ? 'see them all in the Workspace' : 'sign in to see them all'}</Link>.</>}
@@ -510,7 +518,9 @@ const Alumni = () => {
           <p className="font-body text-muted-foreground">No alumni data available yet.</p>
         ) : filteredAlumni.length === 0 ? (
           <p className="font-body text-muted-foreground">
-            {filtersActive && (totalMatches ?? 0) > 0
+            {fewMatches
+              ? 'None of the alumni shown here match your criteria, and fewer than 3 do across the alumni community. Full access is restricted to active members and alumni.'
+              : filtersActive && typeof totalMatches === 'number' && totalMatches > 0
               ? `${totalMatches} ${totalMatches === 1 ? 'person' : 'people'} found, but outside the publicly visible list. Full access is restricted to active members and alumni.`
               : 'No alumni match your criteria.'}
           </p>

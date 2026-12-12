@@ -67,10 +67,15 @@ interface MemberLink { id: string; user_id: string | null; email: string | null;
 // but never back onto it. People > Members is still the fuller route, because
 // it registers the person in the alumni directory in the same step; the
 // dialog says so rather than the list omitting the row.
+//
+// STEP 128: THE ADVISOR ROLE IS MERGED INTO THE ALUMNI ROLE (the
+// President's decision), and Alumni is granted here in its place: the
+// person keeps the Workspace with the alumni pages and leaves People >
+// Members, the fees and every member count (admin-users).
 const ASSIGNABLE_ROLES: AppRole[] = [
   'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
   'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media',
-  'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor', 'member',
+  'media_analyst', 'operations_analyst', 'head_of_operations', 'alumni', 'member',
 ];
 // A user with one of these (or no role row) is "pending": not yet given real access.
 const PENDING_ROLES: AppRole[] = ['member', 'pending'];
@@ -573,9 +578,9 @@ const UserManagement = () => {
         )}
       </div>
 
-      {/* STEP 127: THE ADVISORS AND ALUMNI ON THE REGISTER, no longer in
-          People > Members: the same page and edit window, with Add
-          advisor, for the readers of People > Members. */}
+      {/* STEP 127: THE ALUMNI ON THE REGISTER (former advisors included
+          since Step 128), never in People > Members: the same page and
+          edit window, for the readers of People > Members. */}
       {canView('people-members') && (
         <section className="border-t border-separator pt-6" data-users-advisors>
           <MembersManagement scope="advisors" />
@@ -625,26 +630,21 @@ const UserManagement = () => {
             {!roleNeedsDivision(editForm.role) && (
               <p className="text-xs text-muted-foreground">This role carries no division: the board is not a division.</p>
             )}
-            {/* What granting Advisor here does, and the one thing it does
-                not do. Said at the moment of choosing rather than left for
-                the person to discover from the alumni directory later. */}
-            {normalizeRole(editForm.role) === 'advisor' && normalizeRole(editing?.role ?? 'member') !== 'advisor' && (
+            {/* Step 128: what granting Alumni here does, said at the moment of
+                choosing rather than left for the person to discover later. */}
+            {normalizeRole(editForm.role) === 'alumni' && normalizeRole(editing?.role ?? 'member') !== 'alumni' && (
               <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 space-y-1.5">
                 <p>
-                  An advisor can read every section of the workspace and change none of it, apart from their
-                  own profile. Settings stays closed to them.
+                  An alumnus keeps the Workspace with the alumni pages: the Dashboard, their profile, Career,
+                  and the Calendar, Reports, Events and People to read. Everything else closes.
                 </p>
                 <p>
-                  They leave the membership fee: no collection, no total, no semester register. Any fee they
-                  have not yet paid for an open collection is cleared. A payment already made is kept.
+                  They leave People &gt; Members, the membership fee and every member count. Any fee they have
+                  not yet paid for an open collection is cleared; a payment already made is kept.
                 </p>
                 <p>
-                  They start hidden from the public Members page; the switch on their profile can show them.
-                </p>
-                <p>
-                  This grants the role only. It does <strong>not</strong> add them to the alumni directory.
-                  To do both at once, use <strong>People &gt; Members</strong> and move them to alumni,
-                  appointing them advisor in the same step.
+                  This grants the role only. It does <strong>not</strong> add them to the alumni directory:
+                  to do both at once, use <strong>People &gt; Members</strong> and move them to alumni.
                 </p>
               </div>
             )}

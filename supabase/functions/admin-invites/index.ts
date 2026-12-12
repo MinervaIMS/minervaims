@@ -3,13 +3,14 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { allows } from '../_shared/access.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
+import { stepUpNeeded, stepUpResponse } from '../_shared/step-up.ts';
 
 // =====================================================================
 // admin-invites — accounts for the people who cannot create their own.
 // ---------------------------------------------------------------------
 // New accounts are restricted to the university's three domains, which is
 // right for students and wrong for the two groups the association also
-// needs: ADVISORS and ALUMNI, who have left Bocconi and whose address is
+// needs: ALUMNI (former advisors included), who have left Bocconi and whose address is
 // now their own.
 //
 // THIS DOES NOT BYPASS THE DOMAIN RULE, IT AVOIDS IT. Nobody signs up.
@@ -21,7 +22,8 @@ import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 // an uninvited person reaches the exemption. The sign-up form is not
 // touched by this file at all.
 //
-// WHAT AN INVITATION MAY GRANT is `advisor` or `alumni` and nothing else.
+// WHAT AN INVITATION MAY GRANT is `alumni` and nothing else (since Step
+// 128, when the advisor role was merged into it).
 // A staff role is never handed out by invitation: those are granted in
 // Settings, to an account that already exists and has been seen. The
 // whitelist is enforced here AND by a CHECK constraint on the table, so
@@ -38,8 +40,12 @@ const corsHeaders = {
 
 const RESOURCE = 'people-invites';
 
-/** The only two roles an invitation may carry. Mirrors the CHECK constraint. */
-const INVITABLE_ROLES = ['advisor', 'alumni'];
+/**
+ * The only role an invitation may carry (Step 128: the advisor role is
+ * merged into the alumni role). The CHECK constraint still admits the
+ * older rows' 'advisor'.
+ */
+const INVITABLE_ROLES = ['alumni'];
 
 /** Where an invited person lands once they have set a password. */
 const APP_ORIGIN = 'https://minervaims.org';
@@ -98,6 +104,11 @@ Deno.serve(audited('admin-invites', async (req, audit) => {
     if (action !== 'list' && !canManage) {
       return json({ error: 'Your role can read the invitations but not send them.' }, 403);
     }
+    // Step 128: an invitation gives an account access, so sending one asks
+    // for the six-digit code (two-step confirmation, _shared/step-up.ts).
+    if ((action === 'send' || action === 'resend') && await stepUpNeeded(supabase, user.id, req)) {
+      return stepUpResponse(corsHeaders);
+    }
 
     // ── list ───────────────────────────────────────────────────────────────
     if (action === 'list') {
@@ -140,7 +151,7 @@ Deno.serve(audited('admin-invites', async (req, audit) => {
       if (!email) return json({ error: 'Enter a valid email address.' }, 400);
       if (!fullName) return json({ error: 'Enter the full name of the person being invited.' }, 400);
       if (!INVITABLE_ROLES.includes(role)) {
-        return json({ error: 'An invitation can only be issued as an advisor or an alumnus.' }, 400);
+        return json({ error: 'An invitation can only be issued to an alumnus.' }, 400);
       }
 
       // Already invited? The register holds one row per address, so this is

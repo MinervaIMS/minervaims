@@ -4,6 +4,13 @@ import { readJsonObject, textOf, optionalTextOf, UNREADABLE_BODY } from '../_sha
 import { ALLOWED_DOMAINS_SENTENCE, isAllowedBocconiEmail } from '../_shared/bocconi-email.ts';
 import { overLimit, TOO_MANY } from '../_shared/rate-limit.ts';
 import { plainName } from '../_shared/plain-text.ts';
+import { actorName } from '../_shared/display-name.ts';
+
+/** Step 128: who is on the live register (public.is_register_member's twin). */
+const REGISTER_STATUSES = ['active', 'on_exchange', 'one_semester_pause'];
+const NOT_REGISTER_ROLES = ['alumni', 'advisor', 'silent_advisor', 'candidate', 'pending', 'admin'];
+const ALUMNI_ROLES = ['alumni', 'advisor', 'silent_advisor'];
+const OWNER_EMAIL = 'as.minerva@unibocconi.it';
 
 // =====================================================================
 // register-event: public event registration. Actions:
@@ -41,8 +48,14 @@ import { plainName } from '../_shared/plain-text.ts';
 // the members' version of the form and sent no name, and this function
 // duly answered "Please provide your name" about a field they had never
 // been given. The form now asks the same question this does; see
-// `isAssociationMember` in src/lib/events-api.ts, which mirrors the rule
-// on line ~80 exactly.
+// `isAssociationMember` in src/lib/events-api.ts.
+//
+// Step 128: a members-only event is open to the members on the register
+// (a member row linked to the account, or a role of the Society) and to
+// the alumni, who register as guests; an account made on the sign-in
+// page is not a member until the register links it. Somebody signed in
+// is never asked for a name: the register's name, or the account's,
+// is used.
 // =====================================================================
 
 const corsHeaders = {
@@ -90,13 +103,26 @@ Deno.serve(audited('register-event', async (req, audit) => {
     let userId: string | null = null;
     let userEmail: string | null = null;
     let isMember = false;
+    // Step 128: a members-only event is open to the members on the register
+    // and to the alumni (the President's decision); an alumnus registers as
+    // a guest of the Society, never counted as a member. An account made on
+    // the sign-in page holds only the `member` role and is not a member
+    // until the register links it (Step 128 review, S-05).
+    let mayJoinMembersEvents = false;
     const authHeader = req.headers.get('Authorization');
     if (authHeader?.startsWith('Bearer ')) {
       const { data: { user } } = await supabase.auth.getUser(authHeader.split(' ')[1]);
       if (user) {
         userId = user.id; userEmail = user.email ?? null;
         const { data: roles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
-        isMember = (roles || []).some((r: { role: string }) => !['candidate', 'pending'].includes(r.role));
+        const roleNames = (roles || []).map((r: { role: string }) => r.role);
+        const { data: me } = await supabase.from('members').select('role, membership_status')
+          .eq('user_id', user.id).maybeSingle();
+        const onRegister = !!me && REGISTER_STATUSES.includes(me.membership_status ?? 'active')
+          && !NOT_REGISTER_ROLES.includes(me.role);
+        const societyRole = roleNames.some((r: string) => !['candidate', 'pending', 'member', ...ALUMNI_ROLES].includes(r));
+        isMember = (userEmail || '').toLowerCase() === OWNER_EMAIL || onRegister || societyRole;
+        mayJoinMembersEvents = isMember || roleNames.some((r: string) => ALUMNI_ROLES.includes(r));
         // Somebody signed in (Events > My events, the Dashboard): recorded.
         // A visitor registering from the public page has no account, and
         // nothing is recorded for them.
@@ -237,7 +263,7 @@ Deno.serve(audited('register-event', async (req, audit) => {
 
 
     const audience = ev.registration_audience as string;
-    if (audience === 'members' && !isMember) {
+    if (audience === 'members' && !mayJoinMembersEvents) {
       // TWO REASONS, TWO ANSWERS. "Please sign in" is an instruction an
       // applicant cannot follow: they ARE signed in, and signing in again
       // will not make them a member. Only somebody who is not signed in
@@ -251,21 +277,21 @@ Deno.serve(audited('register-event', async (req, audit) => {
     if ((audience === 'members' || audience === 'members_external') && !isMember && !email) {
       return json({ error: 'An email is required to register.' }, 400);
     }
-    if (!name && !isMember) return json({ error: 'Please provide your name.' }, 400);
+    // Somebody signed in is named from their account below.
+    if (!name && !userId) return json({ error: 'Please provide your name.' }, 400);
     if (!email) return json({ error: 'An email is required to register.' }, 400);
     if (!isValidEmail(email)) return json({ error: 'Please provide a valid email address.' }, 400);
-    if (audience === 'members_external' && !isMember && !isAllowedBocconiEmail(email)) {
+    if (audience === 'members_external' && !mayJoinMembersEvents && !isAllowedBocconiEmail(email)) {
       return json({
         error: `This event is open to the Bocconi community. Please register with your Bocconi address (${ALLOWED_DOMAINS_SENTENCE}).`,
         bocconi_only: true,
       }, 403);
     }
 
-    // Resolve a display name for members.
+    // Resolve a display name for somebody signed in: the register's name first.
     let displayName = name;
     if (!displayName && userId) {
-      const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle();
-      displayName = profile?.full_name || userEmail || 'Member';
+      displayName = await actorName(supabase, { id: userId, email: userEmail }, 'Member');
     }
 
     const isBocconi = typeof body.is_bocconi === 'boolean' ? body.is_bocconi : (isMember ? true : null);
@@ -299,7 +325,7 @@ Deno.serve(audited('register-event', async (req, audit) => {
     if (error && /EVENT_FULL/.test(error.message || '')) {
       const { error: wErr } = await supabase.from('event_waitlist').insert({ ...row, name: displayName || email });
       if (wErr && wErr.code !== '23505') throw wErr;
-      if (!isMember && email) {
+      if (!mayJoinMembersEvents && email) {
         try { await supabase.from('newsletter_subscribers').insert({ email, consent: true, source: 'event' }); }
         catch { /* ignore duplicates */ }
       }
@@ -312,7 +338,7 @@ Deno.serve(audited('register-event', async (req, audit) => {
     if (error) throw error;
 
     // External (non-member) registrants are added to the newsletter.
-    if (!isMember && email) {
+    if (!mayJoinMembersEvents && email) {
       try { await supabase.from('newsletter_subscribers').insert({ email, consent: true, source: 'event' }); }
       catch { /* ignore duplicates */ }
     }

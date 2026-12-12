@@ -14,7 +14,7 @@ import { logActivity } from '@/lib/activity-log';
 import { useAccess } from '@/hooks/useAccess';
 import {
   divisionLabels, roleLabel as composeRoleLabel, memberRank, normalizeRole,
-  divisionsForRole, roleNeedsDivision, isBoardRole,
+  divisionsForRole, roleNeedsDivision, isBoardRole, isAlumniOnly,
   type AppRole, type OrgDivision,
 } from '@/lib/roles';
 import { divisionHasTeams, teamsFor, teamFieldLabel } from '@/lib/division-teams';
@@ -59,7 +59,7 @@ import {
 const ROLE_OPTIONS: AppRole[] = [
   'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
   'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media',
-  'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor', 'member',
+  'media_analyst', 'operations_analyst', 'head_of_operations', 'alumni', 'member',
 ];
 
 const MEMBERSHIP_OPTIONS = ['active', 'on_exchange', 'one_semester_pause', 'expelled'] as const;
@@ -76,8 +76,12 @@ const EMPTY: MemberInput = {
   fee_status: 'unpaid', is_public: true,
 };
 
-/** The roles kept out of People > Members since Step 127: they are on Settings > Users. */
-const ADVISOR_ROLES: AppRole[] = ['advisor', 'alumni'];
+/**
+ * The roles kept out of People > Members since Step 127: they are on
+ * Settings > Users. Since Step 128 one role, the alumni role (a former
+ * advisor reads as an alumnus, roles.ts).
+ */
+const ADVISOR_ROLES: AppRole[] = ['alumni'];
 
 /**
  * People > Members, and since Step 127 also the advisors' and alumni's
@@ -230,7 +234,6 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
     fetchPeopleOverview().then(setOverview).catch(() => setOverview(null));
   }, [readsPeople]);
 
-  const isAdvisor = (m: MemberRow) => normalizeRole(m.role) === 'advisor';
 
   // The base set (before column filters), used to build filter options.
   // Step 127: advisors and alumni are listed on Settings > Users (this
@@ -290,12 +293,13 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
     return orderMembers(filtered, seesAttendance ? order : (order === 'surname' ? 'surname' : 'role'), memberRank, attendance?.counts ?? null);
   }, [base, search, divFilter, roleFilter, membershipFilter, visibilityFilter, commitmentFilter, commitmentOf, order, seesAttendance, attendance]);
 
-  // Members register themselves (recruiting); only advisors can be added by
-  // hand, hidden from the website by default.
+  // Members register themselves (recruiting); only alumni can be added by
+  // hand here (Settings > Users), never shown on the website (Step 128:
+  // the advisor role is the alumni role).
   const openCreate = () => {
     setEditingId(null);
     setOriginalRole(null);
-    setForm({ ...EMPTY, role: 'advisor', division: 'none', membership_status: 'active', account_status: 'approved', is_public: false });
+    setForm({ ...EMPTY, role: 'alumni', division: 'none', membership_status: 'active', account_status: 'approved', is_public: false });
     setDialogOpen(true);
   };
   const openEdit = (m: MemberRow) => {
@@ -331,7 +335,8 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
       // change, who can still turn it off again before saving. Only the
       // CROSSING out of an advisory role does it, so a member deliberately
       // hidden for any other reason stays hidden.
-      const leavingAdvisory = normalizeRole(f.role) === 'advisor' && normalizeRole(role) !== 'advisor';
+      // Step 128: the alumni role, which the advisor role became.
+      const leavingAdvisory = normalizeRole(f.role) === 'alumni' && normalizeRole(role) !== 'alumni';
       const visibility = leavingAdvisory ? { is_public: true } : {};
       const options = divisionsForRole(role);
       if (options.length === 0) return { ...f, role, division: 'none', ...visibility };
@@ -357,7 +362,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
     setSaving(true);
     try {
       await saveMember(session, form);
-      toast({ title: editingId ? 'Updated' : 'Advisor added' });
+      toast({ title: editingId ? 'Updated' : 'Alumnus added' });
       setExpelConfirm(false);
       setDialogOpen(false);
       await load();
@@ -373,10 +378,10 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
       toast({ title: 'Name required', description: 'First name and surname are required.', variant: 'destructive' });
       return;
     }
-    // Becoming an advisor is not a plain role pick: every advisor is a role
-    // assignment on a registered ALUMNUS, so the alumni-registration step is
-    // always requested first (a board member stepping back is the typical case).
-    if (editingId && normalizeRole(form.role) === 'advisor' && originalRole && originalRole !== 'advisor') {
+    // Becoming an alumnus is not a plain role pick: the alumni-registration
+    // step is always requested first, and the record is kept with the
+    // alumni role (Step 128: the advisor role is the alumni role).
+    if (editingId && normalizeRole(form.role) === 'alumni' && originalRole && originalRole !== 'alumni') {
       const target = members.find((m) => m.id === editingId);
       if (target) {
         setDialogOpen(false);
@@ -428,11 +433,11 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
         company: leaveForm.company.trim() || null,
         city: normaliseCity(leaveForm.city) || null,
         job_area: leaveForm.job_area.trim() || null,
-        keep_role: keepAsAdvisor ? 'advisor' : undefined,
+        keep_role: keepAsAdvisor ? 'alumni' : undefined,
       });
       toast({
-        title: keepAsAdvisor ? 'Registered as alumnus and appointed advisor' : 'Moved to alumni',
-        description: keepAsAdvisor ? 'The advisor starts hidden from the public website; use the edit dialog to show them.' : undefined,
+        title: 'Moved to alumni',
+        description: keepAsAdvisor ? 'Their record is kept and listed in Settings, Users, under Alumni. Their account keeps the alumni pages.' : undefined,
       });
       setLeaveTarget(null);
       setAdvisorFlow(false);
@@ -513,9 +518,9 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
     <RegisterPage>
       <Pinned>
       <WorkspacePageHeader
-        title={advisorsScope ? 'Advisors and alumni' : 'Members'}
+        title={advisorsScope ? 'Alumni' : 'Members'}
         description={advisorsScope
-          ? 'The advisors and alumni on the register: their details, their photo and whether the website shows them.'
+          ? 'The alumni with a record on the register, former advisors included: their details and their photo. They count as members nowhere.'
           : directoryOnly
             ? 'Every member of the Society, with the details members share with one another.'
             : 'The association register: every member, and the role they hold.'}
@@ -528,7 +533,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
             )}
             {canEdit && canAssignRoles && advisorsScope && (
               <Button variant="solid" className="font-body h-11 lg:h-10" onClick={openCreate}>
-                <Plus className="h-4 w-4 mr-2" />Add advisor
+                <Plus className="h-4 w-4 mr-2" />Add alumnus
               </Button>
             )}
           </>
@@ -812,7 +817,8 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
         {directoryOnly
           ? 'Ordering is automatic by role seniority, then alphabetical. These details are shared among members only: please do not pass them on outside Minerva.'
           : 'Ordering is automatic by role seniority, then alphabetical. The eye icon next to each name shows whether that person appears on the public Members page.'}
-        {!advisorsScope && fullRead && ' Advisors and alumni are listed in Settings, Users.'}
+        {!advisorsScope && fullRead && ' Alumni are listed in Settings, Users.'}
+        {directoryOnly && isAlumniOnly((heldRoles ?? []).map((r) => r.role)) && ' As an alumnus you read the directory without telephone numbers and email addresses.'}
       </p>
 
       {/* The past semesters, with the registers each fee collection froze,
@@ -827,12 +833,12 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
 
       <PersonRecordDialog target={personOf} onClose={() => setPersonOf(null)} />
 
-      {/* Create / edit dialog (create is for advisors only) */}
+      {/* Create / edit dialog (create is for alumni only, Settings > Users) */}
       <MemberEventsDialog target={eventsOf} onClose={() => setEventsOf(null)} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="ws-form-touch max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="font-serif">{editingId ? 'Edit member' : 'Add advisor'}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">{editingId ? 'Edit member' : 'Add alumnus'}</DialogTitle></DialogHeader>
           <div className="space-y-4 font-body">
             <div className="flex items-start gap-4">
               <div className="w-24 aspect-square border border-separator bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
@@ -941,13 +947,13 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
                 {!canAssignRoles
                   ? ' Only the President and the association account can assign or change roles.'
                   : ''}
-                {editingId && normalizeRole(form.role) === 'advisor' && originalRole !== 'advisor'
-                  ? ' Advisors are appointed alumni: saving with this role first asks you to register this person as an alumnus.'
+                {editingId && normalizeRole(form.role) === 'alumni' && originalRole !== 'alumni'
+                  ? ' Saving with this role first asks you to register this person as an alumnus; they then count as members nowhere.'
                   : ''}
               </p>
               <div className="space-y-1">
                 <Label>Membership</Label>
-                <Select value={form.membership_status as string} onValueChange={(v) => setForm({ ...form, membership_status: v as MemberInput['membership_status'] })} disabled={normalizeRole(form.role) === 'advisor'}>
+                <Select value={form.membership_status as string} onValueChange={(v) => setForm({ ...form, membership_status: v as MemberInput['membership_status'] })} disabled={normalizeRole(form.role) === 'alumni'}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{MEMBERSHIP_OPTIONS.map((s) => <SelectItem key={s} value={s}>{MEMBERSHIP_STATUS_LABELS[s]}</SelectItem>)}</SelectContent>
                 </Select>
@@ -955,7 +961,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
               <div className="flex items-center justify-between col-span-2 pt-1">
                 <Label htmlFor="is_public">
                   Show on public Members page
-                  {normalizeRole(form.role) === 'advisor' && <span className="block text-xs font-normal text-muted-foreground">Off = the advisor stays completely hidden from the website.</span>}
+                  {normalizeRole(form.role) === 'alumni' && <span className="block text-xs font-normal text-muted-foreground">An alumnus is never shown on the public Members page.</span>}
                 </Label>
                 <Switch id="is_public" checked={!!form.is_public} onCheckedChange={(v) => setForm({ ...form, is_public: v })} />
               </div>
@@ -963,7 +969,7 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
 
             <div className="flex gap-3 pt-2">
               <Button className="flex-1" onClick={handleSave} disabled={saving}>
-                {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</> : editingId ? 'Save changes' : 'Add advisor'}
+                {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Saving</> : editingId ? 'Save changes' : 'Add alumnus'}
               </Button>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
             </div>
@@ -971,19 +977,20 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
         </DialogContent>
       </Dialog>
 
-      {/* Leave / move-to-alumni dialog. Also runs the "appoint advisor" step:
-          the person is registered as an alumnus, then keeps the advisor role. */}
+      {/* Leave / move-to-alumni dialog. Also runs the "keep the record" step
+          (Step 128: once "appoint advisor"): the person is registered as an
+          alumnus and their record stays, with the alumni role. */}
       <Dialog open={!!leaveTarget} onOpenChange={(o) => { if (!o) { setLeaveTarget(null); setAdvisorFlow(false); } }}>
         <DialogContent className="ws-form-touch max-w-md max-h-[92dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif">
               {advisorFlow
-                ? `Appoint ${leaveTarget?.first_name} ${leaveTarget?.surname} as advisor`
+                ? `Move ${leaveTarget?.first_name} ${leaveTarget?.surname} to alumni`
                 : `Remove ${leaveTarget?.first_name} ${leaveTarget?.surname}`}
             </DialogTitle>
             <DialogDescription className="font-body">
               {advisorFlow
-                ? 'Every advisor is a role assignment on a registered alumnus. Complete the alumni details; the advisor role is applied right after. The advisor starts hidden from the public website.'
+                ? 'Complete the alumni details; the alumni role is applied right after. Their record is kept and listed in Settings, Users, under Alumni, and they count as members nowhere.'
                 : 'A member leaving usually becomes an alumnus. Their surname and graduation year are all that is needed; their phone and email are kept privately for the association only.'}
             </DialogDescription>
           </DialogHeader>
@@ -1011,12 +1018,11 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
             {advisorFlow ? (
               <>
                 <Button className="w-full" disabled={leaving} onClick={() => doLeave(true)}>
-                  {leaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Register as alumnus and appoint advisor'}
+                  {leaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Register as alumnus and keep the record'}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  Advisors keep consulting access to the workspace. They start hidden from the public website;
-                  the "Show on public Members page" switch in their profile controls their visibility. The company
-                  can be left empty and added later from the Alumni page.
+                  Their account keeps the alumni pages of the Workspace. The company can be left empty and added
+                  later from the Alumni page.
                 </p>
               </>
             ) : (
@@ -1027,10 +1033,10 @@ export default function MembersManagement({ scope = 'members' }: { scope?: 'memb
 
                 {targetIsBoard && (
                   <div className="border border-separator p-3 space-y-2">
-                    <Button variant="outline" className="w-full" disabled={leaving} onClick={() => doLeave(true)}>Move to alumni and appoint as advisor</Button>
+                    <Button variant="outline" className="w-full" disabled={leaving} onClick={() => doLeave(true)}>Move to alumni and keep the record</Button>
                     <p className="text-xs text-muted-foreground">
-                      The advisor keeps consulting access to the workspace and starts hidden from the public
-                      website; the visibility switch in their profile can show them later.
+                      Their record stays, listed in Settings, Users, under Alumni; their account keeps the alumni
+                      pages of the Workspace. They count as members nowhere.
                     </p>
                   </div>
                 )}

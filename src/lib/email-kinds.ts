@@ -31,7 +31,8 @@ export function emailKind(template: string): EmailKind {
   // Step 119: the report emails (the thank-you, the request to Media & Communication) are about the member's work in the Society.
   // Step 123b: so is the email that says a semester's story is open.
   if (/^ws_report_/.test(t)) return 'reports';
-  if (/^(commitment_|declaration_|membership_|ws_membership_|ws_complete_profile|internal_form_|newsletter_|ws_semester_story)/.test(t)) return 'membership';
+  // Step 128: the two-step code and the security summary are about the member's own account.
+  if (/^(commitment_|declaration_|membership_|ws_membership_|ws_complete_profile|internal_form_|newsletter_|ws_semester_story|ws_security_)/.test(t)) return 'membership';
   if (/^(application_|acceptance_|call_|interview_|offer_|rejection_|candidate_|division_reassignment|staff_)/.test(t)) return 'recruiting';
   return 'other';
 }

@@ -46,7 +46,7 @@ const RedeemSchema = z.object({
 const PUBLIC_ROLES = new Set([
   'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
   'team_leader', 'senior_analyst', 'portfolio_manager', 'analyst', 'head_of_media',
-  'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor',
+  'media_analyst', 'operations_analyst', 'head_of_operations',
 ]);
 
 const ROLE_RANK: Record<string, number> = {
@@ -143,8 +143,17 @@ Deno.serve(audited('member-profile', async (req, audit) => {
     const primaryAssignment = (): { role: string; division: string | null } | undefined =>
       [...roleList].sort((a, b) => (ROLE_RANK[a.role] ?? 99) - (ROLE_RANK[b.role] ?? 99))[0];
 
-    // Does this user hold a real staff role (beyond member/pending/candidate)?
-    const hasStaffRole = roleList.some((r) => !['member', 'pending', 'candidate', 'admin'].includes(r.role));
+    // Step 128: an alumnus (a former advisor included) is never a member
+    // again. Like an applicant, an account whose roles are only the alumni
+    // role (beside member, pending or candidate) never gets a member row
+    // made for it here: such a row would read as active and count as a
+    // member (Step 128 review, S-03).
+    const ALUMNI_ROLES = ['alumni', 'advisor', 'silent_advisor'];
+    const isAlumni = roleList.some((r) => ALUMNI_ROLES.includes(r.role))
+      && roleList.every((r) => [...ALUMNI_ROLES, 'member', 'pending', 'candidate'].includes(r.role));
+
+    // Does this user hold a real staff role (beyond member/pending/candidate, and not only alumni)?
+    const hasStaffRole = !isAlumni && roleList.some((r) => !['member', 'pending', 'candidate', 'admin'].includes(r.role));
 
     // ── GET ──────────────────────────────────────────────────────────────
     // Linking order: (1) the member row already linked to this account;
@@ -162,9 +171,9 @@ Deno.serve(audited('member-profile', async (req, audit) => {
         if (!linked.email && user.email) {
           const { data: u } = await supabase.from('members')
             .update({ email: user.email }).eq('id', linked.id).select().single();
-          return json({ member: u ?? linked });
+          return json({ member: u ?? linked, isAlumni });
         }
-        return json({ member: linked });
+        return json({ member: linked, isAlumni });
       }
 
       // Account redeem: secure server-side linking by confirmed email.
@@ -172,13 +181,13 @@ Deno.serve(audited('member-profile', async (req, audit) => {
       const linkStatus = (linkResult as { status?: string } | null)?.status ?? 'no_match';
       if (linkStatus === 'linked' || linkStatus === 'already_linked') {
         const claimed = await findLinked();
-        if (claimed) return json({ member: claimed, redeemed: linkStatus === 'linked' });
+        if (claimed) return json({ member: claimed, redeemed: linkStatus === 'linked', isAlumni });
       }
 
       if (!hasStaffRole) {
         // No linked profile, no claimable profile, no assigned role: surface
         // the redeem outcome instead of creating a ghost member row.
-        return json({ member: null, redeemStatus: linkStatus });
+        return json({ member: null, redeemStatus: linkStatus, isAlumni });
       }
 
       // Create a fresh member from the user's profile + role.
@@ -222,6 +231,7 @@ Deno.serve(audited('member-profile', async (req, audit) => {
         return json({ error: 'This profile cannot be claimed', redeemStatus: linkStatus }, 409);
       }
 
+      if (isAlumni) return json({ error: 'An alumni account has no member record to create.', isAlumni }, 403);
       if (!hasStaffRole) return json({ error: 'No role assigned yet. Contact as.minerva@unibocconi.it.' }, 403);
 
       // Create a fresh approved member from the user's profile + role.

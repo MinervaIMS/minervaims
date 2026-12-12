@@ -78,6 +78,16 @@ const BASELINE = ['my-role', 'welcome', 'dashboard', 'calendar'];
 // MIRROR OF `DEFAULT_MATRIX` in src/lib/access/matrix.ts.
 // Edit the two together. Anything not listed is 'none'.
 // ---------------------------------------------------------------------
+/** Step 128: the merged alumni role (former advisors included), as in src/lib/access/matrix.ts. */
+const ALUMNI_GRANTS: Record<string, Level> = {
+  'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view',
+  'reports-archive': 'view', 'reports-templates': 'view', 'reports-funds': 'view',
+  'events-archive': 'view', 'events-mine': 'view',
+  'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view',
+  'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view',
+  'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view',
+};
+
 export const MATRIX: Record<string, Grants> = {
   admin: FULL,
   president: FULL,
@@ -91,7 +101,7 @@ export const MATRIX: Record<string, Grants> = {
     'applications-archive': 'manage',
     'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage',
     'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view',
-    'people-members': 'manage', 'people-invites': 'manage', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage',
+    'people-members': 'manage', 'people-invites': 'view', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage',
     'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage',
     'smm-other': 'manage', 'smm-brand': 'manage', 'smm-ads': 'manage',
     'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage',
@@ -181,6 +191,8 @@ export const MATRIX: Record<string, Grants> = {
   // Operations > Membership Fees (Step 103); and People > Network, to read
   // only (Step 116).
   operations_analyst: {
+    // Step 128: sends the invitations (alumni only).
+    'people-invites': 'manage',
     'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view',
     'events-on-display': 'view', 'events-mine': 'view',
     'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage',
@@ -192,6 +204,8 @@ export const MATRIX: Record<string, Grants> = {
     'ops-forms': 'manage', 'ops-fee': 'manage',
   },
   head_of_operations: {
+    // Step 128: sends the invitations (alumni only).
+    'people-invites': 'manage',
     'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage',
     'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view',
     'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage',
@@ -205,10 +219,9 @@ export const MATRIX: Record<string, Grants> = {
     'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage',
     'ops-forms': 'manage',
   },
-  // Everything, read-only, minus Settings (see DENY). See the matrix for why.
-  advisor: { '*': 'view', 'my-role': 'manage' },
-  // Step 120: alumni read the alumni directory (People, Alumni), read-only.
-  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-alumni': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
+  // Step 128: advisors merged into the alumni role. See the matrix for why.
+  advisor: ALUMNI_GRANTS,
+  alumni: ALUMNI_GRANTS,
   // member / pending / candidate deliberately have no general grants.
 };
 
@@ -220,17 +233,24 @@ const DENY: Record<string, string[]> = {
   // the President, the Vice President and Operations, and an advisor's
   // read-everything grant does not reach it.
   // Step 125b: Past Rounds is the President's and the Vice President's page.
-  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms', 'applications-archive'],
+  // Step 128: Commitment is a member's page; alumni (former advisors) have none.
+  alumni: ['my-commitment'],
+  advisor: ['my-commitment'],
 };
 
-// Legacy division-baked head roles, and the retired silent advisor.
+// Legacy division-baked head roles; and since Step 128 the advisor (and the
+// silent advisor before it), merged into the alumni role, the President's
+// decision: the twin of normalizeRole in src/lib/roles.ts and of
+// public.ws_canonical_role, so a change made to the alumni row reaches a
+// row that still reads advisor on every layer.
 const LEGACY: Record<string, string> = {
   head_of_equity: 'head_of_division',
   head_of_investment: 'head_of_division',
   head_of_macro: 'head_of_division',
   head_of_portfolio: 'head_of_division',
   head_of_quant: 'head_of_division',
-  silent_advisor: 'advisor',
+  silent_advisor: 'alumni',
+  advisor: 'alumni',
 };
 
 /** Canonical form of a stored role. */

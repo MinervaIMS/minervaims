@@ -1,6 +1,6 @@
 import { parseEmailWebhookPayload } from 'npm:@lovable.dev/email-js'
-import { WebhookError, verifyWebhookRequest } from 'npm:@lovable.dev/webhooks-js'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { WebhookError, verifyWebhookRequest } from 'npm:@lovable.dev/webhooks-js@0.0.3'
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { AUTH_SUBJECTS, renderAuthEmail } from '../_shared/auth-emails.ts'
 import { normalizeEmailSubject } from '../_shared/email-subjects.ts'
 import { isAllowedBocconiEmail } from '../_shared/bocconi-email.ts'

@@ -1,7 +1,10 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { allows } from '../_shared/access.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
+import { stepUpNeeded, stepUpResponse } from '../_shared/step-up.ts';
+import { roleLabel, securityNotice } from '../_shared/security-notice.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -131,6 +134,14 @@ Deno.serve(audited('admin-users', async (req, audit) => {
       );
     }
 
+    // Step 128: a change of role and a deletion ask for the six-digit code
+    // sent by email, once every two hours on the same sign-in
+    // (_shared/step-up.ts).
+    if (['set-role', 'delete', 'delete-pending'].includes(String(action))
+      && await stepUpNeeded(supabaseAdmin, requestingUser.id, req)) {
+      return stepUpResponse(corsHeaders);
+    }
+
     // Legacy division-baked head roles map to (head_of_division, division).
     const LEGACY_HEADS: Record<string, string> = {
       head_of_equity: 'equity', head_of_investment: 'investment', head_of_macro: 'macro',
@@ -154,10 +165,15 @@ Deno.serve(audited('admin-users', async (req, audit) => {
     // People > Members remains the fuller route, because it registers the
     // person in the alumni directory in the same step. This page grants the
     // role, and says so.
+    // Step 128: the advisor role is merged into the alumni role (the
+    // President's decision). Alumni is granted here in its place: the
+    // member row, where there is one, becomes an alumnus's (role and
+    // status Alumni) and stays out of People > Members, the fees and every
+    // member count; an account with no member row gets the role alone.
     const ASSIGNABLE_ROLES = [
       'president', 'vice_president', 'head_of_asset_management', 'head_of_division',
       'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media',
-      'media_analyst', 'operations_analyst', 'head_of_operations', 'advisor', 'member',
+      'media_analyst', 'operations_analyst', 'head_of_operations', 'alumni', 'member',
       ...Object.keys(LEGACY_HEADS),
     ];
     // Roles outside the membership fee. Kept in step with
@@ -316,8 +332,41 @@ Deno.serve(audited('admin-users', async (req, audit) => {
         ? { is_public: false }
         : (!isExempt && wasExempt ? { is_public: PUBLIC_ROLES.has(role) } : {});
 
+      // The role before the change, for the security summary.
+      const { data: beforeRows } = await supabaseAdmin.from('user_roles').select('role').eq('user_id', userId);
+      const before = ((beforeRows || []) as { role: string }[]).map((r) => r.role).filter((r) => r !== 'member');
+
       let writeError = null;
-      if (memberRow) {
+      if (role === 'alumni') {
+        // Step 128: an alumnus is never an active member. The member row
+        // keeps the person (Settings > Users lists them under Alumni) with
+        // the status Alumni; an account without one gets the role alone.
+        if (memberRow) {
+          ({ error: writeError } = await supabaseAdmin.from('members')
+            .update({ role: 'alumni', division: 'none', user_id: userId, membership_status: 'alumni', is_public: false })
+            .eq('id', memberRow.id));
+          if (!writeError) {
+            try {
+              const { data: openPeriods } = await supabaseAdmin.from('fee_periods').select('id').eq('closed', false);
+              const periodIds = (openPeriods || []).map((p: { id: string }) => p.id);
+              if (periodIds.length) {
+                await supabaseAdmin.from('membership_fees').delete()
+                  .in('period_id', periodIds).eq('member_id', memberRow.id).eq('paid', false);
+              }
+            } catch (feeErr) {
+              console.error('Could not clear the alumnus\'s open fee rows:', feeErr);
+            }
+          }
+        } else {
+          ({ error: writeError } = await supabaseAdmin.from('user_roles').delete()
+            .eq('user_id', userId).neq('role', 'candidate'));
+          if (!writeError) {
+            ({ error: writeError } = await supabaseAdmin.from('user_roles')
+              .upsert({ user_id: userId, role: 'alumni', division: null, assigned_by: requestingUser.id },
+                { onConflict: 'user_id,role' }));
+          }
+        }
+      } else if (memberRow) {
         ({ error: writeError } = await supabaseAdmin.from('members')
           .update({
             role, division: div ?? 'none', user_id: userId,
@@ -366,11 +415,21 @@ Deno.serve(audited('admin-users', async (req, audit) => {
       }
 
       // One entry, written by the audit wrapper: whose role, and to what.
+      let targetName = 'A user account';
       try {
         const { data: target } = await supabaseAdmin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
+        targetName = target?.full_name || targetName;
         audit.subject(target?.full_name || 'User account', userId);
       } catch { audit.subject('User account', userId); }
       audit.note({ role, division: div });
+
+      // Step 128: told in the next security summary (one email an hour
+      // after the first change not yet reported).
+      if (!(before.length === 1 && before[0] === role)) {
+        await securityNotice(supabaseAdmin, 'role',
+          { id: requestingUser.id, name: await actorName(supabaseAdmin, requestingUser) },
+          `Settings, Users: ${targetName}, ${before.length ? before.map(roleLabel).join(', ') : 'no role'} to ${roleLabel(role)}${div ? ` (${div})` : ''}`);
+      }
 
       return new Response(JSON.stringify({ success: true }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });

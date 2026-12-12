@@ -15,12 +15,13 @@ import {
 import { PasswordStrengthIndicator } from '@/components/shared/PasswordStrengthIndicator';
 import { WORKSPACE_BASE } from '@/lib/workspace-base';
 import { rememberReturnPath, safeReturnPath, takeReturnPath } from '@/lib/return-path';
+import { PASSWORD_MIN, PASSWORD_TOO_SHORT } from '@/lib/password-rule';
 import {
   isAllowedBocconiEmail, DOMAIN_REJECTED_MESSAGE, EMAIL_PLACEHOLDER, ALLOWED_DOMAINS_SENTENCE,
 } from '@/lib/bocconi-email';
 
 const emailSchema = z.string().email('Please enter a valid email address.');
-const passwordSchema = z.string().min(8, 'Use at least 8 characters.');
+const passwordSchema = z.string().min(PASSWORD_MIN, PASSWORD_TOO_SHORT);
 
 type Mode = 'login' | 'signup';
 
@@ -106,7 +107,7 @@ const Auth = () => {
     // email for an account that will not be allowed to do anything. The
     // list it reads is the same one the endpoint and the email hook read.
     else if (!isAllowedBocconiEmail(suEmail)) errs.email = DOMAIN_REJECTED_MESSAGE;
-    if (!passwordSchema.safeParse(suPassword).success) errs.password = 'Use at least 8 characters.';
+    if (!passwordSchema.safeParse(suPassword).success) errs.password = PASSWORD_TOO_SHORT;
     if (suConfirm !== suPassword) errs.confirm = 'Passwords do not match.';
     if (!terms) errs.terms = 'Please accept the terms to continue.';
     setSuErr(errs);

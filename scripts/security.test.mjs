@@ -72,7 +72,10 @@ test('the two forms anybody can send are limited per address and keep a name pla
   assert.match(apply, /first_name: plainName\(get\('first_name'\)\), surname: plainName\(get\('surname'\)\)/);
   // The limit never stops a request it could not count.
   const limit = read('supabase/functions/_shared/rate-limit.ts');
-  assert.match(limit, /if \(error\) return false;\s*return data === false;\s*\} catch \{\s*return false;/);
+  // Step 128: asked as "allowed?", so an error answers yes; the address and
+  // the form's ceiling are each asked that way.
+  assert.match(limit, /if \(error\) return true;\s*return data !== false;\s*\} catch \{\s*return true;/);
+  assert.match(limit, /if \(!\(await allowed\(supabase, bucket, callerAddress\(req\), limit, windowSeconds\)\)\) return true;\s*return !\(await allowed\(supabase, `\$\{bucket\}:all`, 'all', limit \* FORM_CEILING, windowSeconds\)\);/);
   const { plainName } = await load('supabase/functions/_shared/plain-text.ts', 'plain-text');
   assert.equal(plainName('  Marco   Rossi '), 'Marco Rossi');
   assert.equal(plainName("Anne-Sophie O'Neil D’Angelo"), "Anne-Sophie O'Neil D’Angelo");

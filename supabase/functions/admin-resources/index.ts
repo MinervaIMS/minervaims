@@ -4,6 +4,7 @@ import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { readFileField } from '../_shared/form-file.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
 import { allows } from '../_shared/access.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 // =====================================================================
 // admin-resources — reusable file / link / note store (workspace_resources).
@@ -183,7 +184,8 @@ Deno.serve(audited('admin-resources', async (req, audit) => {
       return allows(roleNames, user.email, resource, 'manage');
     };
 
-    const authorName = (await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle()).data?.full_name || user.email;
+    // Step 128: the register's name first (_shared/display-name.ts).
+    const authorName = await actorName(supabase, user);
     // The uploader's role at the time of upload, shown next to their name.
     const primary = [...roles].sort((a, b) => (ROLE_RANK[a.role] ?? 99) - (ROLE_RANK[b.role] ?? 99))[0];
     const authorRole = primary ? roleLabel(primary.role, primary.division) : null;

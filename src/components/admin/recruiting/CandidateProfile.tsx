@@ -17,6 +17,7 @@ import { documentFileName } from './document-title';
 import { safeLinkedInUrl } from '@/lib/linkedin';
 import linkedinIcon from '@/assets/linkedin-icon.png';
 import { formatTime } from '@/lib/event-time';
+import { UnconfirmedMark, UNCONFIRMED_TITLE } from '@/components/admin/recruiting/UnconfirmedMark';
 
 // =====================================================================
 // ONE WAY OF WRITING A DATE, FOR EVERY READER OF THIS WINDOW.
@@ -214,6 +215,13 @@ export function CandidateProfile({
               deliberately - it is not a fact about the candidate but a
               decision of the association's, and it now stands beside the
               status, with the control that changes it. */}
+          {/* Step 128 (S-12): the account has not confirmed its address. */}
+          {app.unconfirmed && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              <UnconfirmedMark className="mr-2 align-middle text-[10px]" explained />
+              {UNCONFIRMED_TITLE}
+            </p>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 text-sm">
             <Info label="Programme" value={app.degree_course} />
             <Info label="Academic year" value={ACADEMIC_YEAR_LABELS[app.academic_year]} />

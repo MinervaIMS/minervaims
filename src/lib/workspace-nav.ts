@@ -104,7 +104,8 @@ export const NAV: NavSection[] = [
     subItems: [
       { key: 'my-membership', slug: 'membership', label: 'Membership' },
       { key: 'my-role', slug: 'personal-information', label: 'Personal Information' },
-      { key: 'my-commitment', slug: 'commitment', label: 'Commitment' },
+      // Step 128: a member's page; an alumnus has no semester commitment (ROLE_DENY).
+      { key: 'my-commitment', slug: 'commitment', label: 'Commitment', allowed: (p) => p.can('my-commitment') },
     ],
   },
   {

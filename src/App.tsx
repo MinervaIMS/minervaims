@@ -29,6 +29,8 @@ const PreloaderGround = () => (
 
 // Eagerly load the homepage for best LCP
 import Index from "./pages/Index";
+// Step 128: the workspace and the sign-in pages are never drawn inside another site.
+import FrameGuard from "./components/FrameGuard";
 
 // Lazy load other pages
 const About = lazy(() => import("./pages/About"));
@@ -204,11 +206,11 @@ const App = () => {
                 <Route path="/unsubscribe" element={<Suspense fallback={<PageLoader />}><Unsubscribe /></Suspense>} />
                 <Route path="/verify" element={<Suspense fallback={<PageLoader />}><VerifyCertificate /></Suspense>} />
                 <Route path="/verify/:code" element={<Suspense fallback={<PageLoader />}><VerifyCertificate /></Suspense>} />
-                <Route path="/auth" element={<Suspense fallback={<PageLoader />}><Auth /></Suspense>} />
+                <Route path="/auth" element={<FrameGuard><Suspense fallback={<PageLoader />}><Auth /></Suspense></FrameGuard>} />
                 <Route path="/forgot-password" element={<Suspense fallback={<PageLoader />}><ForgotPassword /></Suspense>} />
                 <Route path="/check-email" element={<Suspense fallback={<PageLoader />}><CheckEmail /></Suspense>} />
                 <Route path="/application-check-email" element={<Suspense fallback={<PageLoader />}><ApplicationCheckEmail /></Suspense>} />
-                <Route path="/reset-password" element={<Suspense fallback={<PageLoader />}><ResetPassword /></Suspense>} />
+                <Route path="/reset-password" element={<FrameGuard><Suspense fallback={<PageLoader />}><ResetPassword /></Suspense></FrameGuard>} />
                 <Route path="/password-reset-success" element={<Suspense fallback={<PageLoader />}><PasswordResetSuccess /></Suspense>} />
                 <Route path="/verify-email" element={<Suspense fallback={<PageLoader />}><EmailVerification /></Suspense>} />
                 <Route path="/session-expired" element={<Suspense fallback={<PageLoader />}><SessionExpired /></Suspense>} />
@@ -231,15 +233,15 @@ const App = () => {
                     ===================================================== */}
                 {/* The applicant's workspace inside Recruiting > Applicant
                     Preview's devices (Step 108): the sample applicant only. */}
-                <Route path="/workspace/applicant-preview-frame" element={<Suspense fallback={<PageLoader />}><ApplicantFrame /></Suspense>} />
-                <Route path="/workspace/*" element={<Suspense fallback={<PageLoader />}><MinervaWorkspace /></Suspense>} />
+                <Route path="/workspace/applicant-preview-frame" element={<FrameGuard><Suspense fallback={<PageLoader />}><ApplicantFrame /></Suspense></FrameGuard>} />
+                <Route path="/workspace/*" element={<FrameGuard><Suspense fallback={<PageLoader />}><MinervaWorkspace /></Suspense></FrameGuard>} />
                 {/* The workspace used to live at /admin, and links to it
                     are in emails already sent. Every one of them still
                     works: `LegacyWorkspaceRedirect` translates the old
                     `?section=…&sub=…` query into the new path. */}
                 <Route path="/admin" element={<Suspense fallback={<PageLoader />}><LegacyWorkspaceRedirect /></Suspense>} />
                 <Route path="/admin/*" element={<Suspense fallback={<PageLoader />}><LegacyWorkspaceRedirect /></Suspense>} />
-                <Route path="/pending-approval" element={<Suspense fallback={<PageLoader />}><PendingApproval /></Suspense>} />
+                <Route path="/pending-approval" element={<FrameGuard><Suspense fallback={<PageLoader />}><PendingApproval /></Suspense></FrameGuard>} />
                 <Route path="*" element={<Suspense fallback={<PageLoader />}><NotFound /></Suspense>} />
               </Route>
             </Routes>

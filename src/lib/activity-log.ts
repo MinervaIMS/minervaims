@@ -60,24 +60,22 @@ export interface ActivityEvent {
  * The write goes through the `log_activity()` database function, which
  * stamps the caller's identity and current role server-side from the
  * verified session, so nothing about who did it is taken from the
- * browser. A direct insert stands in if that function is unavailable.
+ * browser. Step 128: it is the only way in. The table no longer takes a
+ * direct insert from a browser (security review S-07), and an entry the
+ * function refuses, past the limit of entries per person, is simply not
+ * recorded: the action it describes has already happened.
  */
 export function logActivity(
   session: Session | null,
-  role: string | null,
+  _role: string | null,
   ev: ActivityEvent,
 ): void {
   const user = session?.user;
   if (!user) return;
-  void send(user.id, user.email ?? '', role, ev);
+  void send(ev);
 }
 
-async function send(
-  userId: string,
-  email: string,
-  role: string | null,
-  ev: ActivityEvent,
-): Promise<void> {
+async function send(ev: ActivityEvent): Promise<void> {
   try {
     const { error } = await supabase.rpc('log_activity', {
       p_action: ev.action,
@@ -87,24 +85,6 @@ async function send(
       p_subsection: ev.subsection,
       p_entity_id: ev.entityId ?? null,
       p_details: (ev.details as never) ?? null,
-    } as never);
-    if (!error) return;
-    console.warn('activity log rpc failed, falling back to direct insert', error.message);
-  } catch (e) {
-    console.warn('activity log rpc threw, falling back to direct insert', e);
-  }
-  try {
-    const { error } = await supabase.from('activity_logs').insert({
-      user_id: userId,
-      user_email: email,
-      user_role: role ?? 'member',
-      action: ev.action,
-      entity_type: ev.entityType,
-      entity_id: ev.entityId ?? null,
-      entity_name: ev.entityName ?? null,
-      section: ev.section,
-      subsection: ev.subsection,
-      details: (ev.details as never) ?? null,
     } as never);
     if (error) console.warn('activity log write failed', error.message);
   } catch (e) {

@@ -27,6 +27,11 @@ export type ApplicationStatus =
   // the interview and before the offer. Set by its own page (Recruiting,
   // Phone Calls), never by hand; "call_on_hold" is internal.
   | 'call_invitation_sent' | 'call_confirmed' | 'call_on_hold'
+  // STEP 128: what an applicant's own page reads once the call is held and
+  // the Board is deciding (public.my_application maps a hold, a decision
+  // not yet sent and an internal selection to it). Never stored, never
+  // set: the workspace's lists never show it.
+  | 'call_review'
   | 'accepted' | 'rejected' | 'offer_accepted' | 'offer_declined' | 'joined'
   // The candidate's own decision to stop their candidacy. See WITHDRAWAL below.
   | 'withdrawn';
@@ -122,6 +127,12 @@ export interface ApplicationRow {
   applicant_code?: string | null;
   /** Step 97: whether the declaration was asked when they joined. */
   declaration_asked?: boolean;
+  /**
+   * Step 128: the applicant's account has not confirmed its email address
+   * yet, so the address may not be theirs (security review S-12). Shown as
+   * Not confirmed beside the name; nothing else changes.
+   */
+  unconfirmed?: boolean;
 }
 
 // =====================================================================
@@ -574,6 +585,7 @@ export const STATUS_COLORS: Record<ApplicationStatus, string> = {
   call_invitation_sent: 'bg-amber-50 text-amber-700 border-amber-200',
   call_confirmed: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   call_on_hold: 'bg-slate-100 text-slate-700 border-slate-300',
+  call_review: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   accepted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   offer_accepted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   joined: 'bg-emerald-100 text-emerald-800 border-emerald-300',
@@ -624,6 +636,7 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   plausible_offer: 'Plausible offer', to_be_rejected: 'To be rejected',
   call_invitation_sent: 'Phone call invitation sent', call_confirmed: 'Phone call booked',
   call_on_hold: 'On hold after phone call',
+  call_review: 'Phone call held',
   accepted: 'Accepted', rejected: 'Rejected',
   offer_accepted: 'Offer accepted', offer_declined: 'Offer declined', joined: 'Joined',
   withdrawn: 'Withdrawn by candidate',
@@ -701,7 +714,7 @@ const INTERVIEW_STATUSES: ApplicationStatus[] = [
  */
 export function isInvitedToCall(a: Pick<ApplicationRow, 'status' | 'call_invited_at'> | null): boolean {
   if (!a) return false;
-  return !!a.call_invited_at || ['call_invitation_sent', 'call_confirmed', 'call_on_hold'].includes(a.status);
+  return !!a.call_invited_at || ['call_invitation_sent', 'call_confirmed', 'call_on_hold', 'call_review'].includes(a.status);
 }
 
 /** Has a division invited this applicant to interview? */
@@ -809,7 +822,8 @@ export function candidateStatus(s: ApplicationStatus): { label: string; step: nu
     // reads as the call stage it was set at.
     case 'call_invitation_sent':
     case 'call_confirmed':
-    case 'call_on_hold': return { label: 'Phone call stage', step: 3 };
+    case 'call_on_hold':
+    case 'call_review': return { label: 'Phone call stage', step: 3 };
     case 'accepted':
     case 'offer_accepted':
     case 'joined': return { label: 'Accepted', step: 4 };
@@ -985,13 +999,20 @@ export async function listQuestions(): Promise<ApplicationQuestion[]> {
   return (data || []) as ApplicationQuestion[];
 }
 
-/** The signed-in candidate's own application (RLS returns only their row). */
+/**
+ * The signed-in candidate's own application.
+ *
+ * Step 128: read through public.my_application(), which returns only what
+ * the applicant's pages show, with an internal status already read as the
+ * stage the candidate was at: never the Board's undisclosed decision, the
+ * call's outcome or a reviewer's id (the security review's S-02).
+ */
 export async function getMyApplication(): Promise<ApplicationRow | null> {
   const preview = applicantPreview();
   if (preview) return preview.application();
-  const { data, error } = await sb.from('applications').select('*').limit(1).maybeSingle();
+  const { data, error } = await supabase.rpc('my_application' as never);
   if (error) throw new Error(error.message);
-  return (data as ApplicationRow) ?? null;
+  return data && typeof data === 'object' ? (data as unknown as ApplicationRow) : null;
 }
 
 // Public: the applicant creates their account (client-side auth.signUp) and

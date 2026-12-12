@@ -6,7 +6,7 @@ import { currentSemester, previousSemester, semesterOf, type Semester } from '@/
 import { parseFundNumber } from '@/lib/funds-api';
 import { activeFunds, type Fund } from '@/lib/types';
 import type { OrgDivision } from '@/lib/roles';
-import { isFeeExempt } from '@/lib/membership-fee';
+import { isOutsideFee } from '@/lib/membership-fee';
 import { feeAmountLabel, feeNeedsAction, feeState, fetchMyFees, nextDeadline, type FeeState, type MyFee } from '@/lib/my-fee';
 import { semesterOrdinal, type GreetingVars } from './greetings';
 import { formatTimeRange } from '@/lib/event-time';
@@ -188,9 +188,10 @@ async function safe<T>(run: () => PromiseLike<{ data: T | null; error: unknown }
 export function useDashboardData(): DashboardData {
   const { user, roles } = useAuth();
   const userId = user?.id ?? 'anonymous';
-  // The fee is not an advisor's business, so the open collection is never
-  // read on their behalf and can never become their headline update.
-  const feeExempt = isFeeExempt((roles || []).map((r) => r.role));
+  // The fee is not an alumnus's business (Step 128: the former advisors
+  // among them), so the open collection is never read on their behalf and
+  // can never become their headline update.
+  const feeExempt = isOutsideFee((roles || []).map((r) => r.role));
 
   const [loading, setLoading] = useState(true);
   // What the reader is registered for, with the meeting links of the

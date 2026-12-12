@@ -25,6 +25,7 @@ import { computeGrid, hedgeSim, pointGreeks, solveHedge } from './engine/portfol
 import type { GreekName, GridRequest, XVar } from './engine/portfolio.ts';
 import { INSTRUMENTS } from './engine/instruments.ts';
 import type { LegSpec, ModelSettings } from './engine/instruments.ts';
+import { callerAddress } from '../_shared/rate-limit.ts';
 
 const corsHeaders = {
   // PRODUCTION NOTE: lock this to the Minerva domain(s) once the site's
@@ -194,7 +195,8 @@ const RATE_LIMIT_PER_MINUTE = 120;
 
 async function rateLimited(req: Request): Promise<boolean> {
   try {
-    const ip = (req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 64);
+    // Step 128: the address the platform writes itself (_shared/rate-limit.ts).
+    const ip = callerAddress(req);
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data, error } = await supabase.rpc('pricing_rate_check', {
       p_key: ip,

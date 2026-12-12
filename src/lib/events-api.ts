@@ -643,10 +643,13 @@ export async function registerForEvent(session: Session | null, payload: EventRe
 // had never shown them. Nothing they could do on that page would have
 // worked.
 //
-// `register-event` decides who is a member with exactly this rule, and
-// this is a mirror of it, kept here beside the call it belongs to. If
-// one changes, change the other: a form that disagrees with its endpoint
-// about who somebody is produces precisely the failure above.
+// This rule answers only that second question: an account with a role
+// beyond candidate or pending is named from its own records by
+// `register-event` (actorName), so the form asks nothing of it. Step 128:
+// whether that account may take a members-only place is the endpoint's
+// decision alone (on the member register, a Society role, or an alumnus);
+// a self-registered account it refuses is told why in the endpoint's own
+// words.
 // =====================================================================
 
 /** Roles that do not, on their own, make somebody a member of the association. */

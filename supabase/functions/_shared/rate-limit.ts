@@ -23,25 +23,49 @@
 type RpcAnswer = { data: unknown; error: unknown };
 type Client = { rpc: (fn: string, args: Record<string, unknown>) => unknown };
 
-/** The caller's address, as the gateway reports it. */
+/**
+ * The caller's address, as the edge saw it.
+ *
+ * Step 128: the address the platform writes itself comes first.
+ * Cloudflare writes `cf-connecting-ip` over anything the caller sent, and
+ * the gateway `x-real-ip`; the first value of `x-forwarded-for` is only
+ * the last resort, because a proxy adds the real address AFTER whatever
+ * the caller put there, so a script could choose it.
+ */
 export function callerAddress(req: Request): string {
-  const forwarded = req.headers.get('x-forwarded-for') ?? req.headers.get('cf-connecting-ip') ?? '';
-  return forwarded.split(',')[0].trim().slice(0, 64) || 'unknown';
+  const direct = (req.headers.get('cf-connecting-ip') ?? '').trim() || (req.headers.get('x-real-ip') ?? '').trim();
+  const raw = direct || (req.headers.get('x-forwarded-for') ?? '').split(',')[0];
+  return raw.trim().slice(0, 64) || 'unknown';
 }
 
-/** Is this address over the limit for this form? Never true on an error. */
+/** How many times one address's limit the whole form takes in the same window. */
+export const FORM_CEILING = 10;
+
+async function allowed(supabase: Client, bucket: string, key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  try {
+    const { data, error } = (await supabase.rpc('request_rate_check', {
+      p_bucket: bucket, p_key: key, p_limit: limit, p_window_seconds: windowSeconds,
+    })) as RpcAnswer;
+    if (error) return true;
+    return data !== false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Is this address over the limit for this form, or the form over its
+ * ceiling? Never true on an error.
+ *
+ * Step 128: besides each address's own limit, the whole form takes at
+ * most FORM_CEILING times as many in the same window, a ceiling no forged
+ * address escapes.
+ */
 export async function overLimit(
   supabase: Client, req: Request, bucket: string, limit: number, windowSeconds: number,
 ): Promise<boolean> {
-  try {
-    const { data, error } = (await supabase.rpc('request_rate_check', {
-      p_bucket: bucket, p_key: callerAddress(req), p_limit: limit, p_window_seconds: windowSeconds,
-    })) as RpcAnswer;
-    if (error) return false;
-    return data === false;
-  } catch {
-    return false;
-  }
+  if (!(await allowed(supabase, bucket, callerAddress(req), limit, windowSeconds))) return true;
+  return !(await allowed(supabase, `${bucket}:all`, 'all', limit * FORM_CEILING, windowSeconds));
 }
 
 /** The answer an address over the limit gets. */

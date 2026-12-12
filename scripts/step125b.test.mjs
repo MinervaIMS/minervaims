@@ -138,7 +138,7 @@ test('application-archive: the page is the keepers\', a candidate\'s own earlier
   assert.match(apps, /const showCode = isAdminEmail \|\| roleNames\.some\(\(r\) => \(CODE_ROLES as readonly string\[\]\)\.includes\(r\)\);/);
   assert.match(apps, /if \(showCode && ids\.length\) \{/);
   assert.match(apps, /applicant_code: codes\.get\(a\.id\) \?\? null,/);
-  assert.match(apps, /application: \{ \.\.\.app, priority: !!prio, locked: isApplicationLocked\(app\.created_at, lock\), applicant_code: applicantCode \},/);
+  assert.match(apps, /application: \{ \.\.\.app, priority: !!prio, locked: isApplicationLocked\(app\.created_at, lock\), applicant_code: applicantCode(, unconfirmed)? \},/);
 });
 
 test('Activity Log: the check, Not the same person and the clean-up, each with its sentence', async () => {

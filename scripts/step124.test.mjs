@@ -39,6 +39,8 @@ const EM_DASH = String.fromCharCode(0x2014);
 const MIGRATION = 'supabase/migrations/20270122090000_step124_role_access.sql';
 // Step 127 redefines the page rules and labels and adds the recruiting pages' defaults.
 const ROLE_127 = 'supabase/migrations/20270305090100_step127_role_access_open.sql';
+// Step 128 merges the advisors into the alumni: their defaults and the roles a change may name.
+const M128 = 'supabase/migrations/20270312090000_step128_security.sql';
 const sqlCase = (sql, fn) => {
   const i = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
   assert.ok(i > 0, `${fn} is defined`);
@@ -59,6 +61,14 @@ test('the defaults the database keeps are the code\'s table, row for row, and no
   const added = s127.slice(s127.indexOf('INSERT INTO public.role_access_defaults'), s127.indexOf('ON CONFLICT (role, resource) DO UPDATE SET level = EXCLUDED.level;'));
   assert.ok(added.length > 100, 'Step 127 seeds the recruiting pages');
   const rows = new Map([...rowsOf(sql.slice(from, to)), ...rowsOf(added)]);
+  // Step 128: the advisor rows go and the alumni rows are the President's list.
+  const s128 = read(M128);
+  assert.match(s128, /DELETE FROM public\.role_access_defaults WHERE role IN \('advisor', 'silent_advisor'\);/);
+  const at128 = s128.indexOf('INSERT INTO public.role_access_defaults (role, resource, level) VALUES');
+  const alumni128 = rowsOf(s128.slice(at128, s128.indexOf('ON CONFLICT (role, resource) DO UPDATE SET level = EXCLUDED.level;', at128)));
+  assert.ok(alumni128.length > 10 && alumni128.every(([k]) => k.startsWith('alumni|')));
+  for (const k of [...rows.keys()]) if (/^(advisor|silent_advisor)\|/.test(k)) rows.delete(k);
+  for (const [k, l] of alumni128) rows.set(k, l);
   const seeded = [...rows].filter(([k]) => R.PAGE_RULES[k.split('|')[1]]).map(([k, l]) => `${k}|${l}`).sort();
   for (const [k] of rowsOf(added)) assert.match(k, /\|applications-(screening|interview-calendar|calls)$/, k);
   const expected = [];
@@ -94,10 +104,11 @@ test('the database checks the same rules: editable roles, page rules, labels', a
   assert.deepEqual(labels, { ...R.PAGE_NAMES, 'people-invites': R.FIXED_NAMES['people-invites'] });
   for (const k of Object.keys(R.PAGE_RULES)) assert.ok(R.PAGE_NAMES[k], `${k} has a name`);
   const roles = Object.fromEntries([...sqlCase(sql, 'ws_role_label').matchAll(/WHEN '([a-z_]+)' THEN '([^']+)'/g)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(Object.keys(roles), R.EDITABLE_ROLES);
+  // Step 128: the advisor's label stays, for the changes already in the history.
+  assert.deepEqual(Object.keys(roles).filter((r) => r !== 'advisor'), R.EDITABLE_ROLES);
   for (const r of R.EDITABLE_ROLES) assert.equal(roles[r], L.roleLabel(r), r);
-  // The roles role_access_apply accepts.
-  const apply = sqlCase(sql, 'role_access_apply');
+  // The roles role_access_apply accepts, as Step 128 last wrote it.
+  const apply = sqlCase(read(M128), 'role_access_apply');
   const accepted = [...apply.match(/IF v_role <> ALL \(ARRAY\[([^\]]*)\]\)/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
   assert.deepEqual(accepted, R.EDITABLE_ROLES);
   assert.deepEqual(Object.keys(R.LOCKED_ROLES).sort(), ['admin', 'candidate', 'member', 'pending', 'president']);

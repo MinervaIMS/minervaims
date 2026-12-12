@@ -153,19 +153,22 @@ test('the tours follow the role: each role is shown the parts of the workspace i
   for (const t of T.TOURS.filter((x) => x.audience === 'members')) assert.equal(T.tourFor(t.id, r('president')).steps.length, t.steps.length, `the President sees every step of ${t.id}`);
   assert.deepEqual(offered(T, r('analyst')), ['basics', 'mine', 'registers', 'people', 'reports']);
   assert.deepEqual(stepsOf(T, r('analyst'), 'reports'), ['archive', 'templates'], 'an analyst reads the archive and the templates, and uploads nothing');
-  // Step 120: an alumnus reads People, Alumni and People, Network, so the
-  // People tour shows them those two pages and nothing else.
-  assert.deepEqual(offered(T, r('alumni')), ['basics', 'mine', 'people']);
-  assert.deepEqual(stepsOf(T, r('alumni'), 'people'), ['alumni', 'network']);
-  assert.equal(stepsOf(T, r('alumni'), 'mine').includes('events'), false, 'an alumnus has no My Events');
+  // Step 128: the alumni role is the President's list (the advisors merged
+  // into it): the Calendar, the published reports, the events and People to
+  // read, so those tours, without Commitment and without any step about
+  // changing something.
+  assert.deepEqual(offered(T, r('alumni')), ['basics', 'mine', 'registers', 'people', 'reports']);
+  assert.deepEqual(stepsOf(T, r('alumni'), 'people'), ['members', 'alumni', 'rosters', 'network']);
+  assert.deepEqual(stepsOf(T, r('alumni'), 'mine'), ['membership', 'profile', 'calendar', 'events', 'career'], 'My Events, and no Commitment');
+  assert.deepEqual(offered(T, r('advisor')), offered(T, r('alumni')), 'a former advisor is an alumnus');
   assert.deepEqual(offered(T, r('head_of_media')), ['basics', 'mine', 'registers', 'people', 'recruiting', 'events', 'media', 'operations']);
   assert.deepEqual(stepsOf(T, r('head_of_media'), 'operations'), ['external', 'docs']);
   assert.deepEqual(stepsOf(T, r('operations_analyst'), 'operations'), ['fee', 'forms']);
   assert.deepEqual(stepsOf(T, r('head_of_division'), 'recruiting'), ['screening', 'interviews', 'offers', 'setup', 'candidate-side', 'preview']);
-  const advisor = r('advisor');
-  assert.equal(offered(T, advisor).includes('settings'), false, 'Settings is closed to advisors');
-  assert.equal(offered(T, advisor).includes('website'), false, 'nothing on the website is the advisor\'s to change');
-  for (const t of T.toursFor(advisor)) assert.equal(t.steps.some((s) => s.needs === 'edit'), false, `advisor/${t.id}: read-only, so no step about changing anything`);
+  const alumnus = r('alumni');
+  assert.equal(offered(T, alumnus).includes('settings'), false, 'Settings is closed to alumni');
+  assert.equal(offered(T, alumnus).includes('website'), false, 'nothing on the website is an alumnus\'s to change');
+  for (const t of T.toursFor(alumnus)) assert.equal(t.steps.some((s) => s.needs === 'edit'), false, `alumni/${t.id}: read-only, so no step about changing anything`);
   // An applicant is offered the applicants' tour and no other.
   const applicant = { canView: (k) => k in matrix.CANDIDATE_RESOURCES, canEdit: () => false, isCandidate: true };
   assert.deepEqual(offered(T, applicant), ['applicant']);

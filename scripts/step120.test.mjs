@@ -312,7 +312,9 @@ test('alumni accounts read the directory: matrix, functions, database and Privac
   assert.equal(matrix.resolveLevel(['alumni'], 'people-alumni'), 'view');
   assert.ok(!matrix.atLeast(matrix.resolveLevel(['alumni'], 'people-alumni'), 'edit'), 'read-only');
   assert.equal(matrix.atLeast(matrix.resolveLevel(['alumni'], 'events-alumni-calls'), 'view'), false, 'never the alumni calls');
-  assert.match(read('supabase/functions/_shared/access.ts'), /alumni: \{[^}]*'people-alumni': 'view'/);
+  // Step 128: the alumni's grants are one list, ALUMNI_GRANTS, in both matrices.
+  assert.match(read('supabase/functions/_shared/access.ts'), /const ALUMNI_GRANTS: Record<string, Level> = \{[^}]*'people-alumni': 'view'/);
+  assert.match(read('supabase/functions/_shared/access.ts'), /\n  alumni: ALUMNI_GRANTS,/);
   const sql = read(MIGRATION);
   assert.match(sql, /WHEN 'people-alumni' THEN ARRAY\[[^\]]*'alumni'\]/);
   assert.match(sql, /'step120 read follows the matrix, not alumni'/);
@@ -320,7 +322,7 @@ test('alumni accounts read the directory: matrix, functions, database and Privac
   const policy = read('src/pages/PrivacyPolicy.tsx');
   assert.ok(policy.replace(/\s+/g, ' ').includes('Members with access to the alumni section of the Workspace, and alumni who have asked for a Workspace account, can consult the complete directory.'));
   // Updated again since (Step 125: applications kept four years).
-  assert.match(policy, /lastUpdated="December (6th|8th|10th), 2026"/);
+  assert.match(policy, /lastUpdated="December (6th|8th|10th|11th), 2026"/);
 });
 
 test('database: fifty alumni, city figures, and the directory without the calls for alumni', { skip: !PG && 'MIMS_PG not set' }, () => {

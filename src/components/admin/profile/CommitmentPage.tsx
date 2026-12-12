@@ -86,7 +86,7 @@ function ThisSemester({ data, onDone, canSign }: { data: MyDeclarations | null; 
         <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm leading-relaxed text-muted-foreground">
           {campaign
-            ? `You were not asked to confirm your commitment for ${campaign.semester_label}: the request went to the members on the register when it was sent, and Advisors are not asked.`
+            ? `You were not asked to confirm your commitment for ${campaign.semester_label}: the request went to the members on the register when it was sent.`
             : 'Every active member is asked once a semester, when the application window opens. The request arrives by email and waits here, and on your Dashboard, until you answer.'}
         </p>
       </div>

@@ -53,7 +53,7 @@ const PrivacyPolicy = () => (
     <LegalLayout
       title="Privacy Policy"
       description="How we collect, use and protect personal data, in line with the GDPR and Italian data protection law."
-      lastUpdated="December 10th, 2026"
+      lastUpdated="December 11th, 2026"
       currentId="privacy"
       sections={sections}
     >
@@ -348,16 +348,18 @@ const PrivacyPolicy = () => (
           <strong>Semester rosters.</strong> The Workspace keeps the roster of each semester since Fall 2019: name,
           role, division and team or fund. Rosters from before the Workspace existed were reconstructed from the
           reports the association published and from its internal records. The Board and Operations can see every
-          roster, the heads of division can see every division, and members from Analyst upward can see the past
-          rosters of their own division. The roster of the current semester is the source of the public Members page,
+          roster, the heads of division can see every division, members from Analyst upward can see the past
+          rosters of their own division, and alumni with a Workspace account can see every past roster. The roster of
+          the current semester is the source of the public Members page,
           and the past rosters are the source of the past Boards it lists; the page shows only what section 9
           describes. Where it applies, the roster also records that a member was expelled under Article 9 of the
           Statute, and in which semester; it is visible only to those who can see that person's past semesters.
         </p>
         <p>
-          <strong>Member directory.</strong> So that members can reach one another, every member on the current register
-          can see in the Workspace the name, photograph, division, role, telephone number, email address, LinkedIn profile
-          and joining semester of the other current members. The rest of the member record, such as participation in
+          <strong>Member directory.</strong> So that members and alumni can reach one another, every member on the current
+          register, and every alumnus with a Workspace account, can see in the Workspace the name, photograph, division,
+          role, telephone number, email address, LinkedIn profile and joining semester of the current members; alumni do
+          not see the telephone number or the email address. The rest of the member record, such as participation in
           events, emails received and membership status, is visible only to the Board of Directors and Operations.
         </p>
         <p>

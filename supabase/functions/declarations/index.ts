@@ -4,6 +4,7 @@ import { audited } from '../_shared/activity.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { declarationRequired, esc, announceSigned, recordSignature, romeLong, typedNameOk } from '../_shared/declarations.ts';
 import { PRESENCE, PRESENCE_LABEL, PRESENCE_RECEIPT, type Presence } from '../_shared/commitment-presence.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 // =====================================================================
 // declarations: the one-association declaration and the semester
@@ -58,10 +59,8 @@ Deno.serve(audited('declarations', async (req, audit) => {
     const action = typeof body.action === 'string' ? body.action : '';
     audit.request(action, body);
 
-    const myName = async () => {
-      const { data } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
-      return data?.full_name || user.email || 'The Board of Directors';
-    };
+    // Step 128: the register's name first (_shared/display-name.ts).
+    const myName = async () => actorName(supabase, user, 'The Board of Directors');
 
     if (['settings', 'set-settings', 'list', 'launch-commitment', 'send-test'].includes(action) && !isManager) {
       return json({ error: 'Declarations are managed by the President and the Vice President.' }, 403);

@@ -12,7 +12,7 @@
 // data. The lookup key is a SHA-256 of the token hash, recorded by
 // `auth-email-hook` when the link was mailed.
 // ---------------------------------------------------------------------------
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

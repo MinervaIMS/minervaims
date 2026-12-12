@@ -214,3 +214,11 @@
 - [x] Applied migration 0070 byte-for-byte and deployed application-archive and admin-applications.
 - [x] SQL 2/0/false and preview build OK; association account sees Past Rounds last, 300 existing entries, both application windows and the old-address redirect. Spring 2026/Fall 2025 ordering unavailable: only Fall 2023, Spring 2024 and Fall 2024 are imported; no data imported or register check run.
 - [x] Focused supplied regressions: 64 passed, 5 skipped (database replica unavailable); all 30 package files and migration remain byte-identical.
+
+## Step 128
+- [x] Read package and copy 108 files byte-exact.
+- [ ] Apply security migration with Cloud-required storage/grant/reference adaptations; verify five queries.
+- [ ] Deploy every function; remove orphan deployments and specified temporary secrets.
+- [ ] Configure email confirmation, leaked-password protection, and bucket restrictions; password minimum needs user setting.
+- [ ] Install dependencies, run supplied regressions and fundamental page checks.
+- [ ] Publish, verify completion, then apply applicant-column migration and check applicant status.

@@ -56,7 +56,8 @@ export const LEVEL_NAMES: Record<AccessLevel, string> = { none: 'Hidden', view: 
 export const EDITABLE_ROLES: AppRole[] = [
   'vice_president', 'head_of_asset_management', 'head_of_division', 'portfolio_manager', 'team_leader',
   'senior_analyst', 'analyst', 'head_of_media', 'media_analyst', 'head_of_operations', 'operations_analyst',
-  'advisor', 'alumni',
+  // Step 128: the advisor role merged into the alumni role.
+  'alumni',
 ];
 
 /** The roles that cannot be changed, and why (shown beside them). */
@@ -179,7 +180,7 @@ export const FIXED_REASONS: Record<ResourceKey, string> = {
   dashboard: 'Everyone keeps the Dashboard.',
   welcome: 'Everyone keeps the guide.',
   'settings-users': 'Accounts stay with the roles that manage them today.',
-  'people-invites': 'An invitation gives an account access: it stays with the roles that send them today.',
+  'people-invites': 'An invitation gives an account access: it is sent by the President, the association account and Operations (Step 128).',
   'settings-activity': 'The audit trail stays with the roles that read it today.',
   'settings-declarations': 'The signed declarations stay with the roles that keep them today.',
   'applications-joiners': 'Offers are the President\'s.',

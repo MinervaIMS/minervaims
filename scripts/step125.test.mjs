@@ -93,7 +93,7 @@ test('decks: the resting fan, the lighter shadow and the sideways row of semeste
 // ── The Privacy Policy ──────────────────────────────────────────────
 test('Privacy Policy: four years after the round, and a positive sign that never decides', () => {
   const pp = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
-  assert.match(pp, /lastUpdated="December (8th|10th), 2026"|lastUpdated: .December (8th|10th), 2026.|December (8th|10th), 2026/);
+  assert.match(pp, /lastUpdated="December (8th|10th|11th), 2026"|lastUpdated: .December (8th|10th|11th), 2026.|December (8th|10th|11th), 2026/);
   assert.ok(pp.includes('Having applied before is read only as a positive sign of genuine commitment to the Society: an earlier outcome does not affect the outcome of your new application.'));
   assert.ok(pp.includes('is kept for four years after the end of its selection round'));
   assert.ok(pp.includes('the association received from Fall 2023, by online form or through a member&rsquo;s referral'));

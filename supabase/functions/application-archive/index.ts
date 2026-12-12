@@ -2,6 +2,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
 import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
+import { stepUpNeeded, stepUpResponse } from '../_shared/step-up.ts';
 import { RECRUITING_DIVISIONS, intakeOf } from '../_shared/recruiting.ts';
 import { raisedRows, rowsOnPage } from '../_shared/recruiting-access.ts';
 import { roundOf } from '../_shared/application-rounds.ts';
@@ -844,6 +845,9 @@ Deno.serve(audited('application-archive', async (req, audit) => {
       if (requestedOn && (!/^\d{4}-\d{2}-\d{2}$/.test(requestedOn) || Number.isNaN(Date.parse(requestedOn)) || requestedOn > today || requestedOn < '2023-01-01')) {
         return json({ error: 'Give the day the request for deletion was received, today or earlier.' }, 400);
       }
+      // Step 128: erasing an application asks for the six-digit code
+      // (two-step confirmation, _shared/step-up.ts).
+      if (await stepUpNeeded(supabase, user.id, req)) return stepUpResponse(corsHeaders);
       const { data: entry, error } = await supabase.from('application_archive').select('id, import_key, full_name, round_label, keep_until').eq('id', id).maybeSingle();
       if (error) throw error;
       if (!entry) return json({ error: 'This earlier application is no longer kept.' }, 404);

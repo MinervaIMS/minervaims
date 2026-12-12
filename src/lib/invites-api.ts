@@ -14,13 +14,20 @@ import type { Session } from '@supabase/supabase-js';
 import { invokeFunction } from '@/lib/errors';
 import type { OrgDivision } from '@/lib/roles';
 
-/** The only two roles an invitation may carry. */
-export type InvitableRole = 'advisor' | 'alumni';
+/**
+ * The only role an invitation may carry since Step 128, when the advisor
+ * role was merged into the alumni role.
+ */
+export type InvitableRole = 'alumni';
 
 export const INVITABLE_ROLE_LABELS: Record<InvitableRole, string> = {
-  advisor: 'Advisor',
   alumni: 'Alumnus',
 };
+
+/** How an invitation's stored role reads: older rows may still say advisor. */
+export function invitedRoleLabel(role: string): string {
+  return role === 'advisor' ? 'Advisor (now Alumnus)' : 'Alumnus';
+}
 
 /**
  * What an invitation grants, in the words the person issuing it needs.
@@ -29,15 +36,15 @@ export const INVITABLE_ROLE_LABELS: Record<InvitableRole, string> = {
  * an account that already exists and has been looked at.
  */
 export const INVITABLE_ROLE_HELP: Record<InvitableRole, string> = {
-  advisor: 'Reads the whole workspace and changes nothing but their own profile. No access to Settings, and outside the membership fee entirely.',
-  alumni: 'An account for a former member, so they keep a way in to the parts of the workspace open to alumni.',
+  alumni: 'An account for a former member (a former advisor included): their profile, the Dashboard and Career, and the Calendar, Reports, Events and People to read. They count as members nowhere.',
 };
 
 export interface AccountInvite {
   id: string;
   email: string;
   full_name: string;
-  role: InvitableRole;
+  /** 'advisor' on an invitation sent before Step 128. */
+  role: InvitableRole | 'advisor';
   division: OrgDivision | null;
   note: string | null;
   user_id: string | null;

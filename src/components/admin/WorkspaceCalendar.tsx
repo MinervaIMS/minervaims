@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
 import { divisionLabels, type OrgDivision } from '@/lib/roles';
-import { isFeeExempt } from '@/lib/membership-fee';
+import { isOutsideFee } from '@/lib/membership-fee';
 import { firstFeeDeadlineExpired } from '@/lib/fee-deadline';
 import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
@@ -102,7 +102,7 @@ async function fetchCalendarData(userId: string | null, feeExempt: boolean): Pro
     listExamSessions().catch(() => [] as ExamSession[]),
     sb.from('aod_days').select('id, event_date'),
     sb.from('application_settings').select('start_date, end_date, semester_label').limit(1).maybeSingle(),
-    // Membership fee: association-wide, never an advisor's.
+    // Membership fee: association-wide, never an alumnus's (Step 128).
     feeExempt ? Promise.resolve({ data: null }) : sb.from('fee_periods').select('*').eq('closed', false).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     feeExempt || !userId ? Promise.resolve({ data: null }) : sb.from('members').select('id').eq('user_id', userId).maybeSingle(),
   ]);
@@ -160,8 +160,9 @@ export default function WorkspaceCalendar({ onNavigate }: { onNavigate?: (sectio
   // ═══════════════════════════════════════════════════════════════════
   const canEditEvents = canEdit && canManage('events-create');
   const canOpenForms = canManage('events-forms') && !!onNavigate;
-  // An advisor pays no membership fee, so no fee deadline is theirs.
-  const feeExempt = isFeeExempt((roles || []).map((r) => r.role));
+  // A role outside the fee, or an alumnus (Step 128), pays no membership
+  // fee, so no fee deadline is theirs.
+  const feeExempt = isOutsideFee((roles || []).map((r) => r.role));
   const wide = useMedia('(min-width: 640px)');
 
   const [loading, setLoading] = useState(true);

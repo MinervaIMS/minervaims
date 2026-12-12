@@ -12,6 +12,7 @@ import {
   AuthLink,
 } from '@/components/shared/AuthUI';
 import { PasswordStrengthIndicator } from '@/components/shared/PasswordStrengthIndicator';
+import { PASSWORD_MIN, PASSWORD_TOO_SHORT } from '@/lib/password-rule';
 import {
   captureAuthLink,
   clearAuthLink,
@@ -19,7 +20,7 @@ import {
   type CapturedAuthLink,
 } from '@/lib/auth-link';
 
-const passwordSchema = z.string().min(8, 'Use at least 8 characters.');
+const passwordSchema = z.string().min(PASSWORD_MIN, PASSWORD_TOO_SHORT);
 const emailSchema = z.string().email('Please enter a valid email address.');
 
 /**

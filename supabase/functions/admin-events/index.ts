@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 import { audited } from '../_shared/activity.ts'
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 import { allows } from '../_shared/access.ts'
@@ -7,6 +7,7 @@ import {
   ALUMNI_CALL_STATUSES, ALUMNI_CALL_MIN, ALUMNI_CALL_MAX, ALUMNI_CALL_ORGANISERS, ALUMNI_FORMER_DIVISIONS,
   alumnusGuestLine,
 } from '../_shared/alumni-call.ts'
+import { actorName } from '../_shared/display-name.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -397,7 +398,8 @@ Deno.serve(audited('admin-events', async (req, audit) => {
         const { error } = await supabase.from('event_alumni_calls').update(plan).eq('event_id', eventId)
         if (error) return error.message
       } else {
-        const addedBy = (await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle()).data?.full_name || user.email || null
+        // Step 128: the register's name first (_shared/display-name.ts).
+        const addedBy = (await actorName(supabase, user)) || null
         const { error } = await supabase.from('event_alumni_calls').insert({ event_id: eventId, ...plan, added_by_name: addedBy, created_by: user.id })
         if (error) return error.message
       }

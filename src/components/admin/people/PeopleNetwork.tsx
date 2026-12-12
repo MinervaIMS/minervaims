@@ -45,8 +45,8 @@ import {
 // not by communities named after single members. The members are peers:
 // the page shows who is well connected, it does not rank merit.
 //
-// Open to the Board, alumni and advisors (the role matrix, `people-
-// network`); the President and the Vice-President also leave out a person
+// Open to the Board and the alumni, advisors merged into them since Step
+// 128 (the role matrix, `people-network`); the President and the Vice-President also leave out a person
 // who objected. The analysis runs on the server by itself, twice a month
 // (once in January, July and August); the page only shows it.
 ////
@@ -703,7 +703,7 @@ export default function PeopleNetwork() {
             <section>
               <h3 className="mb-1 font-serif text-lg text-accent">Who sees it</h3>
               <p>
-                The Board, alumni and advisors with a Workspace account. It is never published, and no decision about anyone is taken from it.
+                The Board and the alumni with a Workspace account. It is never published, and no decision about anyone is taken from it.
                 A person who objects is left out of the analysis (Privacy Policy, section 8).
               </p>
             </section>

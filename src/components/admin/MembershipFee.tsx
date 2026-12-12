@@ -326,7 +326,7 @@ export default function MembershipFee() {
 
       {!period ? (
         <Card><CardContent className="py-8 ws-form-touch">
-          <p className="font-body text-muted-foreground mb-4">No open collection. Open one for the current semester. The first deadline is shown on the Calendar to everyone who owes the fee (advisors are outside it); the second deadline stays hidden until the first has passed and is then shown only to members who have not paid.</p>
+          <p className="font-body text-muted-foreground mb-4">No open collection. Open one for the current semester. The first deadline is shown on the Calendar to everyone who owes the fee (alumni are outside it); the second deadline stays hidden until the first has passed and is then shown only to members who have not paid.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-body">
             <div className="space-y-1">
               <Label htmlFor="fee-semester">Semester</Label>
@@ -551,9 +551,10 @@ export default function MembershipFee() {
           <h3 className="font-serif text-lg text-accent mb-1">Past collections</h3>
           <p className="font-body text-sm text-muted-foreground mb-3">
             Who contributed to each closed semester's fee collection. Each register was frozen when that
-            collection closed and can no longer change. Everyone who paid is listed: an advisor is not a member
-            of the association for fee purposes and is not on the register, so a payment an advisor made is listed
-            with its collection and marked Outside the register.
+            collection closed and can no longer change. Everyone who paid is listed: an advisor, before Step 128
+            merged the advisors into the alumni, was not a member of the association for fee purposes and was not
+            on the register, so a payment an advisor made is listed with its collection and marked Outside the
+            register.
           </p>
           <div className="space-y-2">
             {past.map((g) => {

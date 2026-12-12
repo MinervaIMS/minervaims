@@ -82,7 +82,6 @@ const KEEP: Record<DivKey, string[]> = {
 const PARENT: Record<string, string> = {
   vp: 'b1',
   hoam: 'b2',
-  advisors: 'b3',
   media: 'b4',
   ops: 'b5',
   media_an: 'b6',
@@ -96,7 +95,6 @@ const PARENT: Record<string, string> = {
 const SPINE_PATHS: { k: string; d: string; light?: boolean }[] = [
   { k: 'b1', d: 'M 860 66 C 860 84 860 100 860 118' },
   { k: 'b2', d: 'M 860 170 C 860 192 860 214 860 236' },
-  { k: 'b3', d: 'M 755 33 L 578 34', light: true },
   { k: 'b4', d: 'M 965 33 L 1202 36' },
   { k: 'b5', d: 'M 955 144 C 987 144 973 203 1005 203' },
   { k: 'b6', d: 'M 1328 72 C 1328 82 1328 88 1328 96' },
@@ -892,12 +890,6 @@ export function OrgChart({ initialFocus = null, showCta = true }: OrgChartProps 
                       </div>
                     </div>
 
-                    <div className={wrapClass('advisors', entrance('e3'))} data-w="advisors" style={{ position: 'absolute', left: 422, top: 12, width: 156, height: 44, pointerEvents: 'none' }}>
-                      <div data-node="advisors" style={{ ...boxBase, border: '1px solid hsl(var(--separator))' }}>
-                        <span style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.15, letterSpacing: '-0.008em', color: 'hsl(var(--accent))', fontWeight: 400 }}>Advisors</span>
-                      </div>
-                    </div>
-
                     <div className={wrapClass('vp', entrance('e1'))} data-w="vp" style={{ position: 'absolute', left: 765, top: 118, width: 190, height: 52, pointerEvents: 'none' }}>
                       <div data-node="vp" style={{ ...boxBase, border: '1px solid hsl(var(--accent))' }}>
                         <span style={headText}>Vice President</span>
@@ -1004,7 +996,6 @@ export function OrgChart({ initialFocus = null, showCta = true }: OrgChartProps 
                   </li>
                 </ul>
               </li>
-              <li><Link to="/people/members?division=executive">Advisors</Link></li>
             </ul>
           </li>
           <li>

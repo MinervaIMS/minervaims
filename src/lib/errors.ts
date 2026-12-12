@@ -44,6 +44,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Session } from '@supabase/supabase-js';
+import { requestStepUp, STEP_UP_REQUIRED } from '@/lib/step-up';
 
 /** What a failed call turned out to be, once the envelope was opened. */
 export interface EdgeFailure {
@@ -51,6 +52,8 @@ export interface EdgeFailure {
   message: string;
   /** The HTTP status, where there was one. Drives the fallback wording. */
   status?: number;
+  /** A machine-readable reason the function gave (Step 128: `step_up_required`). */
+  code?: string;
 }
 
 /** `first name` -> `First name`, for the front of a sentence. */
@@ -141,6 +144,7 @@ export async function readEdgeError(error: unknown): Promise<EdgeFailure | null>
   try {
     const body = await (typeof res.clone === 'function' ? res.clone() : res).json();
     const raw = typeof body?.error === 'string' ? body.error : null;
+    const code = typeof body?.code === 'string' ? body.code : undefined;
     // THE DETAIL WINS WHEREVER THERE IS ONE, whatever headline it came
     // under. It used to be read only when the headline was exactly
     // "Validation failed", so the same information sent under "Invalid
@@ -152,7 +156,7 @@ export async function readEdgeError(error: unknown): Promise<EdgeFailure | null>
     if (raw === 'Validation failed') {
       return { message: 'Some of the details are not valid. Please check the form and try again.', status: res.status };
     }
-    if (raw) return { message: raw, status: res.status };
+    if (raw) return { message: raw, status: res.status, code };
   } catch {
     // Not JSON, or the body was empty: fall through to the status.
   }
@@ -188,6 +192,7 @@ function statusSentence(status: number): string {
 export async function invokeFunction<T = unknown>(
   fn: string,
   options: { body?: unknown; session?: Session | null; headers?: Record<string, string> } = {},
+  confirmed = false,
 ): Promise<T> {
   const { body, session, headers } = options;
   const auth = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined;
@@ -197,9 +202,16 @@ export async function invokeFunction<T = unknown>(
   });
   if (error) {
     const opened = await readEdgeError(error);
+    // Step 128: the change needs the six-digit code. The code window opens
+    // (step-up.ts) and, once the code is confirmed, the same request is
+    // sent again, once. Closing the window leaves the refusal as it is.
+    if (opened?.code === STEP_UP_REQUIRED && !confirmed && await requestStepUp()) {
+      return invokeFunction<T>(fn, options, true);
+    }
     if (opened) {
-      const e = new Error(opened.message) as Error & { status?: number };
+      const e = new Error(opened.message) as Error & { status?: number; code?: string };
       e.status = opened.status;
+      if (opened.code) e.code = opened.code;
       throw e;
     }
     // No response at all: the request never arrived. That is a different

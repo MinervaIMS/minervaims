@@ -187,7 +187,7 @@ export const TOURS: Tour[] = [
       onPage('my-role', 'my-role', {
         id: 'profile',
         title: 'Personal Information: who you are',
-        body: 'Your details and picture, and the role you hold with what it covers and where it leads. Your picture, name and role are also at the top of every page.',
+        body: 'Your details and picture, and the role you hold with what it covers and where it leads, with Two-step confirmation, the code some actions ask for (Step 128). Your picture, name and role are also at the top of every page.',
       }),
       onPage('my-role', 'my-commitment', {
         id: 'commitment',
@@ -271,8 +271,8 @@ export const TOURS: Tour[] = [
       onPage('people', 'people-members', {
         id: 'members',
         title: 'Members',
-        body: 'The member directory of the current semester: every member, in every division, with the details members share with one another, and each with the one role that decides what they can open in the workspace. The Board of Directors and Operations read the whole record, and add, edit, move to alumni or remove a member here; roles are assigned only by the President. Advisors and alumni are in Settings, Users.',
-        readBody: 'The register of the current semester: the members and advisors your role can see, with their role and division. Your role reads it; changing it is for the Board.',
+        body: 'The member directory of the current semester: every member, in every division, with the details members share with one another, and each with the one role that decides what they can open in the workspace. The Board of Directors and Operations read the whole record, and add, edit, move to alumni or remove a member here; roles are assigned only by the President. Alumni are in Settings, Users.',
+        readBody: 'The register of the current semester: the members your role can see, with their role and division. Your role reads it; changing it is for the Board.',
       }),
       onPage('people', 'people-alumni', {
         id: 'alumni',
@@ -601,23 +601,23 @@ export const TOURS: Tour[] = [
     kind: 'role',
     audience: 'members',
     // Invites (Step 116) is a step of this tour, not a reason to offer it:
-    // advisors read Invites, as they did in People, and Settings stays a
+    // the Vice President reads Invites (Step 128), and Settings stays a
     // tour for the roles that run it.
     pages: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'settings-declarations'],
     steps: [
       onPage('settings', 'settings-users', {
         id: 'users',
         title: 'Users',
-        body: 'Who has an account, and the role and division each person holds. The role decides what each person sees and can do everywhere in the workspace.',
+        body: 'Who has an account, and the role and division each person holds. The role decides what each person sees and can do everywhere in the workspace. Since Step 128 a role change asks for the two-step code where it is on.',
       }),
       // Step 116: Invites moved from People to Settings.
-      // Shown to the roles that send invitations: a reader of Invites (an
-      // advisor) is not offered the Settings tour for it.
+      // Shown to the roles that send invitations: a reader of Invites (the
+      // Vice President, since Step 128) is not offered this step.
       onPage('settings', 'people-invites', {
         id: 'invites',
         title: 'Invites',
         needs: 'edit',
-        body: 'Accounts for advisors and alumni, who no longer hold a university address and so cannot register themselves. Invite one, send an invitation again, or revoke one that has not been accepted.',
+        body: 'Accounts for alumni, who no longer hold a university address and so cannot register themselves. Invite one, send an invitation again, or revoke one that has not been accepted; sending asks for the two-step code where it is on.',
       }),
       onPage('settings', 'settings-roles', {
         id: 'roles',

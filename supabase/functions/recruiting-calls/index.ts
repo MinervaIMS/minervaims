@@ -9,6 +9,7 @@ import { intakeLabel, intakeOf } from '../_shared/recruiting.ts';
 import { readJsonObject, UNREADABLE_BODY, isIsoDate, isClockTime, type LooseBody } from '../_shared/request-body.ts';
 import { lockRefusal, readApplicationLock } from '../_shared/application-lock.ts';
 import { pageChange } from '../_shared/recruiting-access.ts';
+import { actorName } from '../_shared/display-name.ts';
 
 // =====================================================================
 // recruiting-calls: the phone call (Step 97).
@@ -138,10 +139,8 @@ Deno.serve(audited('recruiting-calls', async (req, audit) => {
     audit.request(action, body);
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-    const myName = async () => {
-      const { data: p } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
-      return p?.full_name || user.email || 'A member of the Board';
-    };
+    // Step 128: the register's name first (_shared/display-name.ts).
+    const myName = async () => actorName(supabase, user, 'A member of the Board');
     const recipientOf = async (id: string | null | undefined): Promise<StaffRecipient[]> => {
       if (!id) return [];
       const { data } = await supabase.from('profiles').select('email, full_name').eq('id', id).maybeSingle();

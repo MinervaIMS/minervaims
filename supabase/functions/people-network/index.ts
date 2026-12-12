@@ -29,7 +29,7 @@ import {
 //            data changed, then every semester still to analyse
 //
 // Who: the page's row of the role matrix (`people-network`): the Board,
-// alumni and advisors read it; the President, the Vice-President and the
+// alumni (former advisors included, Step 128) read it; the President, the Vice-President and the
 // association account manage it. Nothing here sends an email.
 //
 // THE WORK FITS THE RUNTIME. An edge function has about two seconds of
@@ -216,7 +216,7 @@ Deno.serve(audited('people-network', async (req, audit) => {
     audit.actor(user, roles);
     audit.request(action, body);
     if (!allows(roles, user.email, RESOURCE, 'view')) {
-      return json({ error: 'People > Network is open to the Board, alumni and advisors.' }, 403);
+      return json({ error: 'People > Network Analysis is not open to your role.' }, 403);
     }
     const canManage = allows(roles, user.email, RESOURCE, 'manage');
 

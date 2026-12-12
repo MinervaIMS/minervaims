@@ -9,6 +9,7 @@ import {
   type Answers, type FormField,
 } from '../_shared/internal-forms.ts';
 import { receiptVars, sampleAnswers } from '../_shared/internal-form-email.ts';
+import { callerAddress } from '../_shared/rate-limit.ts';
 
 // =====================================================================
 // internal-forms: Operations > Forms, and the members and guests who
@@ -59,7 +60,7 @@ function json(body: unknown, status = 200) {
 const BUCKET = 'internal-forms';
 const RESOURCE = 'ops-forms';
 const SITE = 'https://minervaims.org';
-const NOT_MEMBERS = ['candidate', 'pending', 'alumni'];
+const NOT_MEMBERS = ['candidate', 'pending', 'alumni', 'advisor', 'silent_advisor', 'admin'];
 
 interface FormRow {
   id: string; title: string; description: string | null; fields: FormField[]; status: 'draft' | 'open' | 'closed';
@@ -225,7 +226,7 @@ Deno.serve(audited('internal-forms', async (req, audit) => {
       if (before && !f.allow_edits) return json({ error: 'You have already answered, and this form does not accept changes.' }, 409);
       const now = new Date().toISOString();
       const due = amountDue(f.track_payments, f.payment_amount === null ? null : Number(f.payment_amount), fields, answers);
-      const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || 'unknown';
+      const ip = callerAddress(req);
       const clientHash = await sha256(`${ip}|internal-forms|${(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '').slice(-24)}`);
       let saved: ResponseRow;
       let sendToken = token;
@@ -300,9 +301,12 @@ Deno.serve(audited('internal-forms', async (req, audit) => {
     const { data: me } = await supabase.from('members')
       .select('first_name, surname, email, role, division, membership_status')
       .eq('user_id', user.id).maybeSingle();
-    // An active member: a member role, and an active roster row where there is one.
-    const isMember = (user.email === OWNER_EMAIL || roles.some((r) => !NOT_MEMBERS.includes(normalizeRole(r))))
-      && (!me || me.membership_status === 'active');
+    // An active member: the association account, or an active row of the
+    // member register linked to this account with a member's role. Step
+    // 128: an account made on the sign-in page (the `member` role alone)
+    // or an alumnus is not one (Step 128 review, S-05).
+    const isMember = user.email === OWNER_EMAIL
+      || (!!me && me.membership_status === 'active' && !NOT_MEMBERS.includes(normalizeRole(me.role ?? '')));
     const myName = me ? `${me.first_name ?? ''} ${me.surname ?? ''}`.trim() : '';
     const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
     const displayName = myName || profile?.full_name || user.email || 'Member';

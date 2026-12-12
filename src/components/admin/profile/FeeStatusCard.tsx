@@ -251,8 +251,8 @@ export function FeeStatusCard({ fees, error, loading, focus }: {
 /**
  * The card as My Profile, Membership shows it: it reads the member's own
  * fee, and opens scrolled to itself when the address says `?show=fee`.
- * Nothing is shown to a role outside the fee (an advisor), nor to an
- * alumnus with no fee on record.
+ * Nothing is shown to a role outside the fee, nor to an alumnus with no
+ * fee on record (Step 128: the former advisors among them).
  */
 export function MyFeeSection() {
   const { user, roles } = useAuth();
@@ -277,8 +277,11 @@ export function MyFeeSection() {
 
   if (exempt) return null;
   const onlyAlumni = roleList.length > 0 && roleList.every((r) => normalizeRole(r as AppRole) === 'alumni');
-  if (!loading && !error && fees.length === 0 && onlyAlumni) return null;
-  return <FeeStatusCard fees={fees} error={error} loading={loading} focus={focus} />;
+  // Step 128: an alumnus owes nothing, so an open collection's unpaid row
+  // left from their time as a member is not shown; what they paid stays.
+  const shown = onlyAlumni ? fees.filter((f) => f.paid || !f.open) : fees;
+  if (!loading && !error && shown.length === 0 && onlyAlumni) return null;
+  return <FeeStatusCard fees={shown} error={error} loading={loading} focus={focus} />;
 }
 
 export default FeeStatusCard;

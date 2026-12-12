@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { audited } from '../_shared/activity.ts';
+import { overLimit, TOO_MANY } from '../_shared/rate-limit.ts';
 import { allows, rolesOf } from '../_shared/access.ts';
 import { readJsonObject, optionalTextOf, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { renderCertificate } from './pdf.ts';
@@ -232,6 +233,12 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
 
     // ── verify: public ───────────────────────────────────────────────────
     if (action === 'verify') {
+      // Step 128: anybody may check a certificate, at most 120 times in ten
+      // minutes from one address (and the check's own ceiling), so a
+      // script cannot try codes by the thousand (_shared/rate-limit.ts).
+      if (await overLimit(supabase, req, 'certificate-verify', 120, 600)) {
+        return json({ error: TOO_MANY }, 429);
+      }
       const code = normaliseCode(body.code);
       if (!code) return json({ found: false, reason: 'format' });
       const { data: row } = await supabase.from('membership_certificates')

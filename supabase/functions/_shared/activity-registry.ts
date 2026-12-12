@@ -78,6 +78,8 @@ export const PLACE: Record<string, Place> = {
   'career-files': { section: 'Career', subsection: 'CV & Cover Letter' },
   'internal-forms': { section: 'Operations', subsection: 'Forms' },
   'member-profile': { section: 'General', subsection: 'My Profile' },
+  // Step 128: the six-digit code before a sensitive change.
+  'step-up': { section: 'General', subsection: 'My Profile' },
   'membership-certificate': { section: 'General', subsection: 'My Profile' },
   'register-event': { section: 'Events', subsection: 'My Events' },
   'submit-application': { section: 'Recruiting', subsection: 'Application form' },
@@ -255,6 +257,10 @@ export const MUTATES: Record<string, string> = {
   // General.
   'member-profile:update': 'update',
   'member-profile:redeem': 'update',
+  'step-up:send': 'send',
+  'step-up:verify': 'approval',
+  'step-up:enable': 'update',
+  'step-up:disable': 'update',
   // Career.
   'career-files:rename': 'update',
   'career-files:download': 'download',
@@ -353,6 +359,7 @@ export const READS: Record<string, string[]> = {
   // guest-get / guest-submit: a guest without an account (no workspace user).
   'internal-forms': ['list', 'get', 'fill-get', 'my-forms', 'guest-get', 'guest-submit'],
   'member-profile': ['get'],
+  'step-up': ['status'],
   // verify: the public verification page; preview / register / status: reading.
   'membership-certificate': ['status', 'preview', 'own-preview', 'register', 'verify'],
   'register-event': ['lookup'],
@@ -447,6 +454,8 @@ export const CLIENT_READ_RPCS: string[] = [
   // caller's own roles (at sign-in), and all of them with their history
   // for the readers of the page.
   'my_role_access', 'role_access_overview',
+  // Step 128: the applicant's own application, as their pages show it.
+  'my_application',
 ];
 
 /** Files the workspace uploads straight to storage, and what records them. */

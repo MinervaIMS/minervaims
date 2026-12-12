@@ -75,10 +75,20 @@ const FULL: RoleGrants = { '*': 'manage' };
 // admin/president are association-wide full access; every other role is
 // granted explicitly from the matrix. Members, pending and candidates have
 // no general grants (candidates are governed by CANDIDATE_RESOURCES).
+/** Step 128: the merged alumni role (former advisors included). */
+const ALUMNI_GRANTS: RoleGrants = {
+  'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view',
+  'reports-archive': 'view', 'reports-templates': 'view', 'reports-funds': 'view',
+  'events-archive': 'view', 'events-mine': 'view',
+  'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view',
+  'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view',
+  'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view',
+};
+
 export const DEFAULT_MATRIX: Partial<Record<AppRole, RoleGrants>> = {
   admin: FULL,
   president: FULL,
-  vice_president: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-website': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-calls': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'applications-archive': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-invites': 'manage', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'manage', 'smm-ads': 'manage', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'manage', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'settings-users': 'view', 'settings-roles': 'view', 'settings-activity': 'view', 'settings-certificates': 'manage', 'settings-declarations': 'manage', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
+  vice_president: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'manage', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-website': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-calls': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'applications-archive': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-invites': 'view', 'people-alumni': 'view', 'people-rosters': 'manage', 'people-network': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'manage', 'smm-ads': 'manage', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'manage', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'settings-users': 'view', 'settings-roles': 'view', 'settings-activity': 'view', 'settings-certificates': 'manage', 'settings-declarations': 'manage', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
   head_of_asset_management: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'events-attendance': 'view', 'events-archive': 'view', 'events-alumni-calls': 'manage', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'smm-editorial': 'view', 'smm-ig': 'view', 'smm-li': 'view', 'smm-graphics': 'view', 'smm-other': 'view', 'smm-brand': 'view', 'smm-ads': 'view', 'ops-treasury': 'view', 'ops-external': 'view', 'ops-docs': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   head_of_division: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-upload': 'manage', 'reports-archive': 'manage', 'reports-templates': 'manage', 'reports-funds': 'manage', 'reports-divisions': 'manage', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'applications-form': 'manage', 'events-attendance': 'view', 'events-archive': 'view', 'events-alumni-calls': 'manage', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'ops-treasury': 'view', 'ops-external': 'view', 'ops-docs': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
   portfolio_manager: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'reports-archive': 'view', 'reports-templates': 'manage', 'reports-funds': 'manage', 'applications-screening': 'view', 'applications-interview-calendar': 'view', 'applications-joiners': 'view', 'events-archive': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'website-readings': 'manage', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
@@ -107,36 +117,33 @@ export const DEFAULT_MATRIX: Partial<Record<AppRole, RoleGrants>> = {
   // Operations > Membership Fees (Step 103): opening a collection, marking
   // fees paid and closing it, as the Head of Operations does; and, since
   // Step 116, People > Network, to read only (no exclusions).
-  operations_analyst: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'events-attendance': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'view', 'smm-ads': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view', 'ops-forms': 'manage', 'ops-fee': 'manage' },
-  head_of_operations: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'calendar': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'smm-editorial': 'view', 'smm-brand': 'view', 'smm-ads': 'view', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'view', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
+  operations_analyst: { 'people-invites': 'manage', 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'events-on-display': 'view', 'events-mine': 'view', 'events-attendance': 'manage', 'smm-editorial': 'manage', 'smm-ig': 'manage', 'smm-li': 'manage', 'smm-graphics': 'manage', 'smm-other': 'manage', 'smm-brand': 'view', 'smm-ads': 'view', 'people-members': 'view', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view', 'ops-forms': 'manage', 'ops-fee': 'manage' },
+  head_of_operations: { 'people-invites': 'manage', 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'applications-screening': 'manage', 'applications-interview-calendar': 'manage', 'applications-joiners': 'view', 'calendar': 'manage', 'events-create': 'manage', 'events-forms': 'manage', 'events-attendance': 'manage', 'events-archive': 'manage', 'events-alumni-calls': 'manage', 'events-on-display': 'manage', 'events-mine': 'view', 'people-members': 'manage', 'people-alumni': 'view', 'people-rosters': 'view', 'people-network': 'view', 'smm-editorial': 'view', 'smm-brand': 'view', 'smm-ads': 'view', 'ops-fee': 'manage', 'ops-treasury': 'manage', 'ops-external': 'manage', 'ops-docs': 'manage', 'website-pages': 'view', 'website-readings': 'view', 'website-testimonials': 'manage', 'website-partnerships': 'manage', 'website-history': 'manage', 'website-faqs': 'manage', 'ops-newsletter': 'view', 'ops-auto-emails': 'view', 'career-cv': 'manage', 'career-cl': 'manage', 'career-linkedin': 'manage', 'career-gpa': 'view', 'career-brainteasers': 'manage', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'manage', 'ops-forms': 'manage' },
   // =================================================================
-  // THE ADVISOR SEES EVERYTHING AND CHANGES NOTHING.
+  // ALUMNI, FORMER ADVISORS INCLUDED (Step 128).
   // -----------------------------------------------------------------
-  // An advisor is an alumnus appointed to advise the association, and
-  // advice given without sight of the work is not worth much: they were
-  // limited to the dashboard, the calendar and the two people registers,
-  // which left them unable to read the research, the events or the
-  // operations they are there to comment on.
+  // The President merged the advisor role into the alumni role: an
+  // advisor is now an alumnus, and every alumnus reads the same pages.
   //
-  // So the grant is `'*': 'view'` - every section and every subsection,
-  // read-only - with two deliberate exceptions:
+  //   * Their own record: My Profile (Personal Information and
+  //     Membership; Commitment is not theirs, see ROLE_DENY), the
+  //     Dashboard and How To Use.
+  //   * Career in full use: every page, without changing its content.
+  //   * Read-only: the Calendar (registering for events stays open to
+  //     them), Reports (Report Archive, published reports only, Templates
+  //     & Repositories, Fund Performances), Events (Event Archive without
+  //     the alumni calls, My Events; never Registration Forms,
+  //     Attendance or Association on Display), People (the Members
+  //     directory without telephone or email, Alumni, Time Machine,
+  //     Network Analysis).
+  //   * Nothing in Social Media, Operations, Website, Recruiting or
+  //     Settings.
   //
-  //   * SETTINGS IS CLOSED ENTIRELY (see ROLE_DENY below). Users, role
-  //     permissions, mobile view and the activity log are the machinery
-  //     that decides who may do what; an outside adviser has no business
-  //     reading the association's access control or its audit trail.
-  //
-  //   * MY PROFILE IS THEIRS TO EDIT, because it is their own record.
-  //
-  // `'*'` also means an advisor sees a NEW subsection the day it is
-  // added, without anybody remembering to widen this line.
+  // The advisor row is kept, equal to this one, so an account that still
+  // carries the old role reads exactly what an alumnus reads.
   // =================================================================
-  advisor: { '*': 'view', 'my-role': 'manage' },
-  // Step 120: an alumnus with a Workspace account reads the alumni directory
-  // (People, Alumni), read-only, as the public Alumni page promises and the
-  // Privacy Policy (section 10) says. Never the alumni calls: those are
-  // Events, Alumni Calls, which this role does not open.
-  alumni: { 'my-role': 'manage', 'dashboard': 'view', 'welcome': 'view', 'calendar': 'view', 'people-alumni': 'view', 'people-network': 'view', 'career-cv': 'view', 'career-cl': 'view', 'career-linkedin': 'view', 'career-gpa': 'view', 'career-brainteasers': 'view', 'career-smart': 'view', 'career-gmat': 'view', 'career-ib': 'view' },
+  advisor: ALUMNI_GRANTS,
+  alumni: ALUMNI_GRANTS,
   // member / pending / candidate intentionally have no general grants.
 };
 
@@ -221,8 +228,8 @@ export const SPECIAL_RULES: SpecialEntry[] = [
   {
     rule: 'member_benefits',
     resource: 'my-role',
-    roles: ['vice_president', 'head_of_asset_management', 'head_of_division', 'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media', 'media_analyst', 'head_of_operations', 'operations_analyst', 'advisor'],
-    label: 'Sees Member exclusive benefits in My Profile, Membership (with the President and the association account): the discount codes the partner companies give members, and how to use them, while on the register for the semester. Applicants and alumni never see them, and the codes are never on the website.',
+    roles: ['vice_president', 'head_of_asset_management', 'head_of_division', 'portfolio_manager', 'team_leader', 'senior_analyst', 'analyst', 'head_of_media', 'media_analyst', 'head_of_operations', 'operations_analyst', 'alumni'],
+    label: 'Sees Member exclusive benefits in My Profile, Membership (with the President and the association account): the discount codes the partner companies give members, and how to use them, while on the register for the semester. Since Step 128 alumni with a Workspace account keep them too (the former advisors among them). Applicants never see them, and the codes are never on the website.',
   },
   {
     rule: 'alumni_import',
@@ -398,12 +405,10 @@ export function readsMembersInFull(roles: readonly string[], changes: AccessChan
 // access from a president who is also listed as one.
 // =====================================================================
 const ROLE_DENY: Partial<Record<AppRole, ResourceKey[]>> = {
-  // Forms holds members' and guests' answers, files and payments: it is run by
-  // the President, the Vice President and Operations, and an advisor's
-  // read-everything grant does not reach it.
-  // Step 125b: Past Rounds, the applications of the rounds before the
-  // website, is the President's and the Vice President's page.
-  advisor: ['settings-users', 'settings-roles', 'settings-activity', 'settings-certificates', 'ops-forms', 'applications-archive'],
+  // Step 128: an alumnus (a former advisor included) has no semester
+  // commitment to confirm: Commitment is a member's page.
+  alumni: ['my-commitment'],
+  advisor: ['my-commitment'],
 };
 
 /** Is this resource explicitly withheld from this role? */
@@ -499,7 +504,13 @@ export function roleLevel(raw: AppRole | string, resource: ResourceKey, changes?
 
 export function resolveLevel(roles: AppRole[], resource: ResourceKey, changes?: AccessChanges | null): AccessLevel {
   const shared = SHARED_RESOURCES[resource];
-  if (shared) return resolveLevel(roles, shared, changes);
+  if (shared) {
+    // Step 128: a page that follows another's permission can still be
+    // withheld from a role (Commitment, from alumni); another role the
+    // same person holds still opens it.
+    const open = roles.filter((r) => !isDeniedForRole(r, resource));
+    return open.length ? resolveLevel(open, shared, changes) : 'none';
+  }
   const parts = COMBINED_RESOURCES[resource];
   if (parts) return parts.reduce<AccessLevel>((lvl, part) => maxLevel(lvl, resolveLevel(roles, part, changes)), 'none');
   let level: AccessLevel = 'none';
