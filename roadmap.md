@@ -236,4 +236,5 @@
 - [ ] Auth beams check failed: after the card draws, the three.js renderer throws reading tsd and shows Something went wrong; supplied files unchanged per instructions, needs corrected package.
 - [x] Users, Candidates Screening (298 visible rows), Past collections (Spring/Fall 2026) and Treasury verified as association account.
 - [ ] Exact President checks need a President session.
-- [ ] Request publication and verify which version is served.
+- [x] Publication requested for minervaims.org.
+- [ ] Deployment completion unconfirmed: one live fetch after request still lacks Step 129 cardExact head script.
