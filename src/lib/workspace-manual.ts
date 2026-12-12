@@ -534,7 +534,7 @@ export const COMMON_TASKS: ManualTask[] = [
     steps: [
       'Open Reports, Report archive. To find reports that need it, choose No authors, No summary or No type under Missing details.',
       'Press the pencil on a report.',
-      'Choose the type, or leave it to follow the division. Add tags, pressing Enter after each.',
+      'Choose the type, or leave it to follow the division. A report of trade ideas takes the type Trade Ideas, chosen by hand (Investment Research reports follow the division as Investment Outlook). Add tags, pressing Enter after each.',
       'Add the authors in the order of the cover: type part of a name and pick the person from Members or Alumni to link them, or add the name as typed. Write each role, for example Lead Analyst. An author from another society goes under From another society, with their society; for a joint report, turn on Written with another society.',
       'Update the file. The details are written into the PDF and show at once on the report page reached from the archive; the copy that opens from a link or a search result, which search engines and AI tools read, follows at the next Publish of the website.',
       'To give several reports the same type or tags, tick them, press Edit selected, and apply.',

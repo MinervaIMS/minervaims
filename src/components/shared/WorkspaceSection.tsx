@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { WORKSPACE_SECTION } from '@/lib/pages-content/home';
 
 // =====================================================================
 // WorkspaceSection — the association's own workspace, on the public site.
@@ -60,12 +61,12 @@ export function WorkspaceSection() {
           id="workspace-section-heading"
           className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent"
         >
-          The Minerva Workspace
+          {WORKSPACE_SECTION.heading}
         </h2>
 
         <div className="max-w-3xl space-y-5 font-body text-body md:text-body-lg leading-relaxed text-muted-foreground">
           <p>
-            {'The Minerva Workspace is our proprietary operating platform: recruiting, report templates, code repositories, events, alumni list, fund performance and much more. It\'s the infrastructure providing the speed and consistency we need to pursue complex projects and organise initiatives for members only.'}
+            {WORKSPACE_SECTION.body}
           </p>
           <p>
             {'\n'}

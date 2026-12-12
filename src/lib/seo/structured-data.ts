@@ -27,6 +27,7 @@ import { DIVISION_META, FUND_META } from './routes';
 import { REPORT_TYPE_LABELS, reportDivisionLabel, reportFundLabel, SOCIETY, type ReportType } from '../report-meta';
 import type { PublicReport } from '../reports-public';
 import { VIRTUAL_PORTFOLIO_STATEMENT, type FundEntry } from '../fund-record';
+import { SOCIETY_FOUNDED, SOCIETY_KNOWS_ABOUT, SOCIETY_SHORT } from '../society-description';
 
 /** A loose JSON-LD node. Deliberately not modelled: schema.org is large. */
 export type JsonLd = Record<string, unknown>;
@@ -57,17 +58,15 @@ export function organizationSchema(): JsonLd {
       height: 512,
     },
     image: absoluteUrl(DEFAULT_OG_IMAGE),
-    description:
-      'A student association of Università Bocconi, founded in 2017, dedicated to investment research and portfolio management. It runs five research divisions and two student-managed funds, publishes research reports, and maintains an international alumni network.',
-    foundingDate: '2017',
+    // The one description of the Society (lib/society-description.ts, Step 133).
+    description: SOCIETY_SHORT,
+    foundingDate: String(SOCIETY_FOUNDED),
     email: CONTACT_EMAIL,
     sameAs: SOCIAL_PROFILES,
-    parentOrganization: {
-      '@type': 'CollegeOrUniversity',
-      name: 'Università Bocconi',
-      alternateName: 'Bocconi University',
-      url: 'https://www.unibocconi.it',
-    },
+    // Università Bocconi is where the Society is based and whose students run
+    // it, which the description and the location say. It is not named as a
+    // parent organisation (Step 133): that would state a relationship the
+    // University has not stated.
     location: {
       '@type': 'Place',
       name: 'Università Bocconi',
@@ -79,14 +78,8 @@ export function organizationSchema(): JsonLd {
         addressCountry: 'IT',
       },
     },
-    knowsAbout: [
-      'Equity research',
-      'Investment research',
-      'Macroeconomic research',
-      'Portfolio management',
-      'Quantitative finance',
-      'Asset management',
-    ],
+    // The statute's three fields, then the divisions' work (Step 133).
+    knowsAbout: SOCIETY_KNOWS_ABOUT,
     // The divisions, as sub-organisations. This is what lets a model answer
     // "which divisions does Minerva have" without reading five pages.
     subOrganization: Object.entries(DIVISION_META).map(([key, meta]) => ({

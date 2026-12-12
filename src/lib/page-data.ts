@@ -66,7 +66,44 @@ export const pageDataKey = {
   division: (division: string) => `division:${division}`,
   trackRecord: () => 'track-record',
   archive: () => 'archive',
+  // Step 133: the pages whose copy for readers without JavaScript stays out
+  // of sight while the app draws (see QUIET_STATIC_CSS below).
+  home: () => 'home',
+  about: () => 'about',
+  alumni: () => 'alumni',
+  members: () => 'members',
+  join: () => 'join',
+  events: () => 'events',
+  partnerships: () => 'partnerships',
+  companyRelations: () => 'company-relations',
+  readings: () => 'readings',
+  statute: () => 'statute',
+  contacts: () => 'contacts',
 };
+
+// =====================================================================
+// THE QUIET COPY (Step 133).
+// ---------------------------------------------------------------------
+// The pages of Step 93 show their static copy until the app has drawn the
+// same page over it. That suits a report, whose copy looks like the page.
+// It does not suit a page that opens on a photograph (About, Alumni, Join,
+// Events...): the plain copy would be seen for a moment and then swapped
+// for the designed page, and a page that changes its face while it loads
+// reads as unreliable.
+//
+// So those pages carry their copy for the reader it is written for, and
+// keep it out of everybody else's sight: the script in the head of
+// index.html marks <html data-route> before the first paint, which only a
+// browser that runs JavaScript does, and the rule below hides the copy
+// wherever that mark is. A browser without JavaScript, a crawler and an
+// assistant get the copy as ordinary content; everybody else sees exactly
+// what they saw before, the loader and then the page. The copy is removed
+// when the page's own content is on screen (releaseStaticPage, from Seo),
+// and it holds no sentence the page does not show
+// (scripts/step133.test.mjs, scripts/discoverability-check.mjs).
+// =====================================================================
+export const QUIET_STATIC_ATTRIBUTE = 'data-quiet';
+export const QUIET_STATIC_CSS = 'html[data-route] #mims-static{display:none}html:not([data-route]) #root{display:none}';
 
 /** Remove the static copy and show the app. Safe to call any number of times. */
 export function releaseStaticPage(): void {

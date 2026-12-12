@@ -17,6 +17,14 @@ import { loadMarketScene } from "@/components/home/market-scene/load";
 import { loadFundSeries } from "@/components/home/market-scene/fund-series";
 import { supabase } from "@/integrations/supabase/client";
 import { HOME_HERO_FIGURES, readBuildApplicationRow, takePrerenderedHome } from "@/lib/prerender";
+import { HOME } from "@/lib/pages-content/home";
+
+/**
+ * A line of the homepage's statement, its marked words in italics. The words
+ * are in src/lib/pages-content/home.ts (Step 133), where the copy of the page for
+ * readers without JavaScript reads them too.
+ */
+const emphasised = (line: string) => line.split('*').map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 
 interface ArchiveFile extends ArchiveFileRow {
   id: string;
@@ -167,14 +175,12 @@ const Index = () => {
           {/* TWO SENTENCES, CENTRED, AND NOTHING ELSE. */}
           <div className="mx-auto max-w-4xl text-center py-4 md:py-10">
             <p className="font-serif text-heading md:text-display leading-[1.2] text-accent text-balance whitespace-pre-line">
-              We research <em>markets</em>, author quantitative <em>publications</em>, run virtual <em>funds</em>,&nbsp;
-              {"\n"}while learning from each other and from the <em>best professionals</em> in the industry.{"\n"}
+              {emphasised(HOME.statement[0])}&nbsp;
+              {"\n"}{emphasised(HOME.statement[1])}{"\n"}
             </p>
             <div className="mx-auto mt-10 md:mt-14 w-12 border-t border-separator" />
             <p className="mx-auto mt-10 md:mt-14 max-w-2xl font-body text-body md:text-body-lg leading-relaxed text-muted-foreground">
-              Founded at Bocconi in 2017, Minerva Investment Management Society is the University's leading association
-              dedicated to asset management, organised as an investment management firm, with research divisions and a
-              portfolio management team accountable for the funds.
+              {HOME.about}
             </p>
           </div>
         </div>
@@ -194,7 +200,7 @@ const Index = () => {
           wrapper restores it without touching the component or the other
           pages that use it. */}
       <div className="bg-background pt-section-sm md:pt-section">
-        {FundPerformanceChart && <FundPerformanceChart funds={['long-short', 'multi-asset']} title="Funds Performance" />}
+        {FundPerformanceChart && <FundPerformanceChart funds={['long-short', 'multi-asset']} title={HOME.fundsHeading} />}
       </div>
 
       {/* Alumni Ticker */}
@@ -206,9 +212,9 @@ const Index = () => {
       {/* Latest Reports */}
       <ReportsSection
         variant="cards"
-        heading="Latest Reports"
+        heading={HOME.reportsHeading}
         archiveHref="/archive"
-        archiveLabel="Browse The Reports"
+        archiveLabel={HOME.reportsLink}
         reports={archiveFilesToReports(carouselFiles, { preferDivision: true })}
         useRealCover
       />

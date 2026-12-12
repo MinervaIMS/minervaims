@@ -21,6 +21,7 @@ import { NumbersSection } from '@/components/numbers/NumbersSection';
 import { DIVISION_CONTENT, FUND_DESCRIPTIONS } from '@/lib/public-content';
 import { DivisionWork, type DivisionPageRow } from '@/components/divisions/DivisionWork';
 import { pageDataKey, readPageData } from '@/lib/page-data';
+import { CAREERS_LINK } from '@/lib/pages-content/shared';
 
 interface ArchiveFile extends ArchiveFileRow {
   id: string;
@@ -169,9 +170,17 @@ const DivisionDetail = () => {
             {content.subtitle}
           </h2>
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 md:gap-12">
-            <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-              {content.description}
-            </p>
+            <div className="max-w-3xl">
+              <p className="font-body text-body-lg text-muted-foreground">
+                {content.description}
+              </p>
+              {/* Step 133: where the Society's alumni work, one click from
+                  every division, in words that say where the link goes. */}
+              <p className="mt-4 font-body text-small text-muted-foreground" data-careers-link>
+                {CAREERS_LINK.lead}{' '}
+                <Link to={CAREERS_LINK.href} className="text-accent underline underline-offset-4">{CAREERS_LINK.label}</Link>
+              </p>
+            </div>
             <Link
               to={`/people/members?division=${divisionKey}`}
               className="cta-link whitespace-nowrap shrink-0"

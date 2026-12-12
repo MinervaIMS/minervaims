@@ -15,15 +15,21 @@
 
 export const SOCIETY = 'Minerva Investment Management Society';
 
-export type ReportType = 'equity_report' | 'investment_outlook' | 'macro_report' | 'fund_update' | 'quant_paper';
+export type ReportType = 'equity_report' | 'investment_outlook' | 'trade_ideas' | 'macro_report' | 'fund_update' | 'quant_paper';
 export type ReportDivision = 'equity' | 'investment' | 'macro' | 'portfolio' | 'quant';
 export type ReportFund = 'long-short' | 'multi-asset' | 'dps' | 'pir';
 
-export const REPORT_TYPES: ReportType[] = ['equity_report', 'investment_outlook', 'macro_report', 'fund_update', 'quant_paper'];
+// Step 133: Trade Ideas is a type of its own. Investment Research publishes
+// outlooks and trade ideas; with one label for both, a report of trade ideas
+// was shown, and described to search engines, as an "Investment Outlook".
+// The database allows the same values (archive_files_report_type_check,
+// migration 20270402090000).
+export const REPORT_TYPES: ReportType[] = ['equity_report', 'investment_outlook', 'trade_ideas', 'macro_report', 'fund_update', 'quant_paper'];
 
 export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   equity_report: 'Equity Research Report',
   investment_outlook: 'Investment Outlook',
+  trade_ideas: 'Trade Ideas',
   macro_report: 'Macro Research Report',
   fund_update: 'Fund Update',
   quant_paper: 'Quantitative Research Paper',

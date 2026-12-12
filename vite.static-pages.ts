@@ -26,8 +26,16 @@ import {
   archiveBody, divisionBody, esc, fileIdRedirectScript, frame, fundBody, llmsFullText, reportBody, trackRecordBody,
   type StaticDivisionPage,
 } from './src/lib/static/render';
-import { PAGE_DATA_ELEMENT_ID, STATIC_STYLE_ELEMENT_ID } from './src/lib/page-data';
+import { PAGE_DATA_ELEMENT_ID, QUIET_STATIC_CSS, STATIC_STYLE_ELEMENT_ID, pageDataKey } from './src/lib/page-data';
 import { alumniFirmNames } from './src/lib/alumni-careers';
+import {
+  aboutBody, alumniBody, companyRelationsBody, contactsBody, eventsBody, homeBody, joinBody, membersBody,
+  partnershipsBody, readingsBody, retiredPage, statuteBody,
+  type StaticBoardMember, type StaticEvent, type StaticFaq, type StaticHistoryRow, type StaticPartner, type StaticReading,
+} from './src/lib/static/pages';
+import { llmsText } from './src/lib/static/llms';
+import { CONTENT_UPDATED } from './src/lib/pages-content';
+import { faqSchema } from './src/lib/seo/structured-data';
 
 // =====================================================================
 // THE PAGES WORTH CITING, AS REAL HTML (Step 93).
@@ -43,6 +51,16 @@ import { alumniFirmNames } from './src/lib/alumni-careers';
 //   funds/<fund>/index.html         the four funds
 //   divisions/<division>/index.html the five divisions
 //   track-record/index.html
+//   index.html (the homepage), about/, people/alumni/, people/members/,
+//   join/, events/, partnerships/, company-relations/, readings/,
+//   statute/, contacts/               since Step 133: each with the page's
+//                                   own words in its HTML, kept out of
+//                                   sight while the app draws (the quiet
+//                                   copy, lib/page-data.ts)
+//   numbers/, people/, members/...  since Step 133: a small page that
+//                                   sends the reader on (a retired address)
+//   llms.txt                        since Step 133: written here, from the
+//                                   pages' own words (lib/static/llms.ts)
 //   data/funds.json, data/funds-<fund>.csv
 //   llms-full.txt                   every report, as plain text
 //   sitemap.xml                     every page, with its real last change
@@ -86,6 +104,14 @@ interface Data {
   track: TrackRecordData | null;
   divisions: Record<string, StaticDivisionPage & { updated_at?: string }> | null;
   hidden: Set<string>;
+  // Step 133: what the eleven other public pages read.
+  history: StaticHistoryRow[] | null;
+  board: StaticBoardMember[] | null;
+  siteEvents: StaticEvent[] | null;
+  faqs: StaticFaq[] | null;
+  partners: StaticPartner[] | null;
+  readings: (StaticReading & { created_at?: string | null })[] | null;
+  alumniDirectory: { total: number; shown: number } | null;
 }
 
 // =====================================================================
@@ -135,7 +161,8 @@ const EVENT_PREVIEW_DAYS = 60;
 
 async function readData(env: Env): Promise<Data> {
   const since = new Date(Date.now() - EVENT_PREVIEW_DAYS * 86400000).toISOString().slice(0, 10);
-  const [reports, funds, track, divisions, visibility, events, codes, forms, alumniDirectory] = await Promise.all([
+  const [reports, funds, track, divisions, visibility, events, codes, forms, alumniDirectory,
+    history, board, siteEvents, faqs, partners, readings] = await Promise.all([
     rpc(env, 'public_reports'),
     rpc(env, 'public_fund_track_records'),
     rpc(env, 'public_track_record'),
@@ -147,7 +174,18 @@ async function readData(env: Env): Promise<Data> {
     rpc(env, 'public_event_share_codes'),
     rpc(env, 'public_form_share_links'),
     rpc(env, 'public_alumni_directory'),
+    // Step 133: the public records the other pages show, read as the pages
+    // read them (the same tables, views and functions, with the public key).
+    call(env, '/rest/v1/history_events?select=year,title,description,href,is_active,updated_at&order=year.asc'),
+    call(env, '/rest/v1/team_members?select=name,surname,position,is_board&is_board=is.true'),
+    call(env, '/rest/v1/website_events?select=id,title,date,is_past,place,online,moderator,guest,description,event_type,listing_order,poster_url&show_on_website=is.true&order=listing_order.asc'),
+    call(env, '/rest/v1/join_faqs?select=group_label,group_order,sort_order,question,answer&is_published=is.true&order=group_order.asc,sort_order.asc'),
+    rpc(env, 'public_partnerships'),
+    call(env, '/rest/v1/readings?select=title,author,description,reading_type,publication_year,display_order,created_at&order=display_order.asc'),
   ]);
+  const list = <T,>(v: unknown, ok: (x: T) => boolean): T[] | null => (Array.isArray(v) ? (v as T[]).filter((x) => !!x && ok(x)) : null);
+  const text = (v: unknown) => typeof v === 'string' && !!v.trim();
+  const dir = alumniDirectory as { total?: unknown; rows?: unknown } | null;
   const codeRows = Array.isArray(codes) ? (codes as { id?: unknown; short_code?: unknown }[]) : [];
   return {
     events: Array.isArray(events)
@@ -172,6 +210,15 @@ async function readData(env: Env): Promise<Data> {
     hidden: new Set(Array.isArray(visibility)
       ? (visibility as { page_key: string; is_hidden: boolean }[]).filter((v) => v.is_hidden).map((v) => v.page_key)
       : []),
+    history: list<StaticHistoryRow>(history, (r) => typeof r.year === 'number'),
+    board: list<StaticBoardMember>(board, (m) => text(m.name) && text(m.surname) && text(m.position)),
+    siteEvents: list<StaticEvent>(siteEvents, (e) => text(e.title)),
+    faqs: list<StaticFaq>(faqs, (f) => text(f.question) && text(f.answer)),
+    partners: Array.isArray(partners)
+      ? (partners as StaticPartner[]).filter((x) => !!x && text(x.name)).map((x) => ({ ...x, reports: Array.isArray(x.reports) ? x.reports : [], events: Array.isArray(x.events) ? x.events : [] }))
+      : null,
+    readings: list<StaticReading>(readings, (r) => text(r.title) && text(r.author)),
+    alumniDirectory: dir && typeof dir.total === 'number' && Array.isArray(dir.rows) ? { total: dir.total, shown: dir.rows.length } : null,
   };
 }
 
@@ -240,6 +287,41 @@ function pageHtml(base: string, p: PageSpec): string {
  * script runs is the page's own.
  */
 const shellHtml = (base: string, input: HeadInput): string => applyHeadTags(base, headTags(input));
+
+/**
+ * A page with its own words in its HTML, kept out of sight while the app
+ * draws (Step 133, lib/page-data.ts): the app's index.html with the page's
+ * head, its structured data, the copy of the page before the app's root,
+ * and the rule that hides that copy from a browser that runs JavaScript.
+ * The app starts exactly as it does at any address; the generic summary
+ * for readers without JavaScript is replaced by the page itself.
+ */
+function quietHtml(base: string, p: PageSpec): string {
+  const trail = [{ name: 'Home', path: '/' }, ...p.breadcrumbs];
+  const nodes = [p.breadcrumbs.length ? breadcrumbSchema(trail) : null, ...p.nodes].filter(Boolean);
+  let html = applyHeadTags(base, headTags({ path: p.path, title: p.title, description: p.description, socialTitle: p.socialTitle, card: p.card }));
+  const head = [
+    nodes.length ? `<script type="application/ld+json" data-rh="true">${graph(nodes).replace(/</g, '\\u003c')}</script>` : '',
+    `<script type="application/json" id="${PAGE_DATA_ELEMENT_ID}">${scriptJson({ key: p.dataKey, data: p.data })}</script>`,
+    `<style id="${STATIC_STYLE_ELEMENT_ID}">${QUIET_STATIC_CSS}</style>`,
+  ].filter(Boolean).join('\n    ');
+  html = html.replace('</head>', `    ${head}\n  </head>`);
+  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, '');
+  return html.replace('<div id="root">', `${frame(p.body, p.breadcrumbs, true)}\n    <div id="root">`);
+}
+
+/** The head of a small page that sends the reader on: the tags of the page it opens. */
+function retiredHead(input: HeadInput): string {
+  const t = headTags(input);
+  const e = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return [
+    `    <title>${e(t.title)}</title>`,
+    `    <meta name="description" content="${e(t.description)}" />`,
+    `    <meta name="robots" content="${e(t.robots)}" />`,
+    t.canonical ? `    <link rel="canonical" href="${e(t.canonical)}" />` : '',
+    ...t.meta.map((m) => `    <meta ${m.attr}="${m.key}" content="${e(m.content)}" />`),
+  ].filter(Boolean).join('\n');
+}
 
 /** The file the host serves for an address: /x/y from x/y/index.html. */
 const fileFor = (p: string) => `${p.replace(/^\/+|\/+$/g, '')}/index.html`;
@@ -405,6 +487,62 @@ export function staticPagesPlugin(env: Env): Plugin {
           lastmod.set('/track-record', day(d.track.last_updated));
         }
 
+        // ── Step 133: the other public pages, each with its own words ──
+        // Written from the words the pages read and the public records they
+        // read, and kept out of sight while the app draws (quietHtml). A
+        // page hidden in Website > Pages gets none, as it shows nothing.
+        const numbers = embeddedKeyNumbers(base);
+        const today = builtAt.slice(0, 10);
+        const quietPages: string[] = [];
+        const quiet = (pathName: string, hideKey: string | null, dataKey: string, body: string, changed: string, extra: { data?: unknown; nodes?: (JsonLd | null | undefined)[] } = {}) => {
+          const meta = ROUTE_META[pathName];
+          if (!meta || meta.noindex || (hideKey && d.hidden.has(hideKey))) return;
+          emit(fileFor(pathName), quietHtml(base, {
+            path: pathName, title: meta.title, description: meta.description, socialTitle: meta.socialTitle,
+            breadcrumbs: [{ name: meta.title, path: pathName }], nodes: extra.nodes ?? [],
+            dataKey, data: extra.data ?? null, body,
+          }));
+          lastmod.set(pathName, changed);
+          quietPages.push(pathName);
+        };
+        const careers = d.track ? { alumni_areas: d.track.alumni_areas ?? [], alumni_without_area: d.track.alumni_without_area ?? 0 } : null;
+        // The alumni calls the page's carousel shows: the five most recent with a poster, by title.
+        const calls = (d.siteEvents ?? []).filter((e) => e.event_type === 'alumni_call' && !!(e as { poster_url?: string | null }).poster_url).slice(0, 5).map((e) => e.title);
+        const heldDays = (d.siteEvents ?? []).map((e) => day(e.date)).filter((x) => x && x <= today);
+        quiet('/about', 'about', pageDataKey.about(), aboutBody(numbers, d.history), latest(CONTENT_UPDATED, ...(d.history ?? []).map((h) => h.updated_at)));
+        quiet('/people/alumni', 'alumni', pageDataKey.alumni(), alumniBody(numbers, careers, d.alumniDirectory, calls), latest(CONTENT_UPDATED, d.track?.last_updated), { data: { careers } });
+        quiet('/people/members', 'team', pageDataKey.members(), membersBody(numbers, d.board), CONTENT_UPDATED);
+        quiet('/join', 'join', pageDataKey.join(), joinBody(numbers, d.faqs), CONTENT_UPDATED, { nodes: [faqSchema((d.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })))] });
+        quiet('/events', 'events', pageDataKey.events(), eventsBody(numbers, d.siteEvents), latest(CONTENT_UPDATED, ...heldDays));
+        quiet('/partnerships', 'partners', pageDataKey.partnerships(), partnershipsBody(d.partners), CONTENT_UPDATED);
+        quiet('/company-relations', 'partnerships', pageDataKey.companyRelations(), companyRelationsBody(numbers), CONTENT_UPDATED);
+        quiet('/readings', 'readings', pageDataKey.readings(), readingsBody(numbers, d.readings), latest(CONTENT_UPDATED, ...(d.readings ?? []).map((r) => r.created_at)));
+        quiet('/statute', 'statute', pageDataKey.statute(), statuteBody(), CONTENT_UPDATED);
+        quiet('/contacts', 'contacts', pageDataKey.contacts(), contactsBody(numbers), CONTENT_UPDATED);
+
+        // The homepage: the same, written into index.html itself, which the
+        // host also serves at an address it has no file for. Its first screen
+        // stays vite.prerender.ts's, drawn into the page after this.
+        const home = ROUTE_META['/'];
+        let homeWritten = false;
+        if (home) {
+          const homeHtml = quietHtml(base, {
+            path: '/', title: home.title, description: home.description, socialTitle: home.socialTitle,
+            breadcrumbs: [], nodes: [], dataKey: pageDataKey.home(), data: null,
+            body: homeBody(numbers, reports),
+          });
+          // The homepage's own head is index.html's, untouched (its tags are
+          // the app's already): only the copy, its rule and its data are added.
+          if (homeHtml.includes('<div id="mims-static"')) {
+            index.source = homeHtml;
+            homeWritten = true;
+            lastmod.set('/', latest(CONTENT_UPDATED, ...reports.slice(0, 12).map((r) => r.updated_at)));
+          }
+        }
+
+        // What the Society is, for assistants: from the same words (llms.ts).
+        emit('llms.txt', llmsText(numbers, builtAt, d.faqs));
+
         // ── The link previews (Step 109) ────────────────────────────
         // Every public address not already written above gets its own head,
         // so a link to it shared in a chat shows that page. A page hidden
@@ -428,9 +566,14 @@ export function staticPagesPlugin(env: Env): Plugin {
           const h = routeHead(path);
           if (h) shell(path, h);
         }
+        // An address that was retired (Step 133): a small page that sends
+        // the reader on, with the card of the page it opens.
+        let retired = 0;
         for (const [alias, target] of Object.entries(SHARE_ALIASES)) {
           const h = routeHead(target);
-          if (h) shell(alias, h);
+          if (!h || written.has(fileFor(alias))) continue;
+          emit(fileFor(alias), retiredPage(retiredHead(h), target, ROUTE_META[target].title));
+          retired += 1;
         }
         // A fund or a division whose data could not be read still shares as itself.
         for (const f of RECORD_FUNDS) {
@@ -475,7 +618,10 @@ export function staticPagesPlugin(env: Env): Plugin {
         try {
           const xml = readFileSync(path.join(env.root, 'public/sitemap.xml'), 'utf8');
           const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]*)<\/lastmod>\s*<changefreq>([^<]*)<\/changefreq>\s*<priority>([^<]*)<\/priority>\s*<\/url>/g)]
-            .map((m) => ({ loc: m[1], lastmod: m[2], changefreq: m[3], priority: m[4] }));
+            .map((m) => ({ loc: m[1], lastmod: m[2], changefreq: m[3], priority: m[4] }))
+            // Step 133: a page hidden in Website > Pages shows nothing, so the
+            // sitemap does not send anybody to it.
+            .filter((e) => !hiddenPath.has(e.loc.replace(SITE_URL, '') || '/'));
           if (entries.length >= 15) {
             const pathOf = (loc: string) => loc.replace(SITE_URL, '') || '/';
             const seen = new Set(entries.map((e) => pathOf(e.loc)));
@@ -506,6 +652,9 @@ export function staticPagesPlugin(env: Env): Plugin {
           divisions: d.reports && d.divisions ? Object.keys(DIVISION_CONTENT).filter((x) => !d.hidden.has(`division-${x}`)).length : 0,
           track_record: !!d.track,
           link_previews: shells,
+          quiet_pages: quietPages,
+          home_page: homeWritten,
+          retired_addresses: retired,
           event_previews: d.events ? eventPreviews : null,
           event_short_links: eventShortLinks,
           form_previews: d.forms ? formPreviews : null,

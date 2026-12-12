@@ -276,7 +276,9 @@ test('the Alumni page: fifty alumni and a notice nobody can miss', () => {
   assert.match(page, /function AlumniAccessCallout\(/);
   // Step 121: once, above the Alumni List, with the line on asking for access.
   assert.equal((page.match(/<AlumniAccessCallout/g) || []).length, 1, 'once on the page');
-  assert.ok(page.includes('with your name, surname, email, year of graduation.'));
+  // Step 133: the notice's words are in pages-content/alumni.ts, read by the page and its HTML copy.
+  assert.match(page, /\{ALUMNI\.access\.after\}/);
+  assert.ok(read('src/lib/pages-content/alumni.ts').includes("after: 'with your name, surname, email, year of graduation.',"));
   // Signing in comes back to the directory (return-path.ts accepts the workspace).
   assert.match(page, /<Link to="\/auth" state=\{\{ from: WORKSPACE_ALUMNI \}\}/);
   // A signed-in reader is never sent to a page their role does not open.

@@ -582,6 +582,13 @@
       "when": 1797079649233,
       "tag": "0082_step128_applicant_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797091190686,
+      "tag": "0083_step133_trade_ideas",
+      "breakpoints": true
     }
   ]
 }

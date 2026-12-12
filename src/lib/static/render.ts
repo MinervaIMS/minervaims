@@ -38,35 +38,37 @@ import { REPORT_DISCLAIMER } from '../report-disclaimer';
 import {
   DIVISION_CONTENT, FUND_CONTENT, FUND_DESCRIPTIONS, type ContentDivision, type ContentFund,
 } from '../public-content';
+import { QUIET_STATIC_ATTRIBUTE } from '../page-data';
+import { CAREERS_ANCHOR, CAREERS_LINK, FIRMS_ANCHOR } from '../pages-content';
 
 /** Text for HTML. */
 export const esc = (s: unknown): string => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const h2 = (t: string) => `<h2 class="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">${esc(t)}</h2>`;
-const section = (inner: string, id?: string) =>
+export const h2 = (t: string) => `<h2 class="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">${esc(t)}</h2>`;
+export const section = (inner: string, id?: string) =>
   `<section class="py-8 md:py-10"${id ? ` id="${esc(id)}"` : ''}>${inner}</section>`;
-const link = (href: string, text: string, cls = 'underline underline-offset-4') => `<a href="${esc(href)}" class="${cls}">${esc(text)}</a>`;
-const paras = (text: string | null | undefined, cls = 'font-body text-body-lg text-muted-foreground mb-4 max-w-3xl') =>
+export const link = (href: string, text: string, cls = 'underline underline-offset-4') => `<a href="${esc(href)}" class="${cls}">${esc(text)}</a>`;
+export const paras = (text: string | null | undefined, cls = 'font-body text-body-lg text-muted-foreground mb-4 max-w-3xl') =>
   String(text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p class="${cls}">${esc(p)}</p>`).join('');
 
 /** The frame every static page shares: a header, the page, a footer. */
-export function frame(main: string, crumbs: { name: string; path: string }[]): string {
+export function frame(main: string, crumbs: { name: string; path: string }[], quiet = false): string {
   const trail = crumbs.length
     ? `<nav aria-label="Breadcrumb" class="font-body text-small text-muted-foreground mb-6">${[{ name: 'Home', path: '/' }, ...crumbs]
       .map((c, i, all) => (i === all.length - 1 ? `<span>${esc(c.name)}</span>` : link(c.path, c.name, 'hover:text-accent')))
       .join(' <span aria-hidden="true">/</span> ')}</nav>`
     : '';
-  const nav = [['/about', 'About'], ['/archive', 'Archive'], ['/track-record', 'Track Record'], ['/events', 'Events'], ['/join', 'Join']]
+  const nav = [['/about', 'About'], ['/archive', 'Archive'], ['/track-record', 'Track Record'], ['/people/alumni', 'Alumni'], ['/people/members', 'Members'], ['/events', 'Events'], ['/join', 'Join'], ['/contacts', 'Contacts']]
     .map(([href, text]) => link(href, text, 'hover:text-accent')).join('');
-  return `<div id="mims-static" class="bg-background text-foreground min-h-screen">
+  return `<div id="mims-static"${quiet ? ` ${QUIET_STATIC_ATTRIBUTE}` : ''} class="bg-background text-foreground min-h-screen">
 <header class="border-b border-separator"><div class="container py-5 flex flex-wrap items-center justify-between gap-4">
 <a href="/" class="font-serif text-xl text-accent">${esc(SITE_NAME)}</a>
 <nav class="font-body text-small flex flex-wrap gap-x-5 gap-y-2">${nav}</nav>
 </div></header>
 <main class="container py-10 md:py-14">${trail}${main}</main>
 <footer class="border-t border-separator"><div class="container py-6 font-body text-xs text-muted-foreground">
-<p>${esc(SOCIETY)}, a student association of Università Bocconi, Milan. Research is produced by students for educational purposes and is not investment advice.</p>
+<p>${esc(SOCIETY)}, a student association promoted and run by students of Università Bocconi, Milan. Research is produced by students for educational purposes and is not investment advice.</p>
 <p class="mt-2">${[['/divisions/equity', 'Equity Research'], ['/divisions/investment', 'Investment Research'], ['/divisions/macro', 'Macro Research'], ['/divisions/portfolio', 'Portfolio Management'], ['/divisions/quant', 'Quantitative Research'], ['/funds/long-short', 'Long Short Equity'], ['/funds/multi-asset', 'Multi Asset Global Opportunities'], ['/llms-full.txt', 'llms-full.txt'], ['/data/funds.json', 'funds.json']].map(([h, t]) => link(h, t)).join(' · ')}</p>
 </div></footer>
 </div>`;
@@ -190,7 +192,7 @@ export function divisionBody(division: ContentDivision, page: StaticDivisionPage
     ? section(`${h2('MIMS Virtual Funds')}<ul>${(Object.keys(FUND_DESCRIPTIONS) as ContentFund[]).map((f) => `<li class="py-3 border-b border-separator">${link(`/funds/${f}`, FUND_CONTENT[f].title, 'font-serif text-subheading text-foreground')}<p class="font-body text-body text-muted-foreground">${esc(FUND_DESCRIPTIONS[f])}</p></li>`).join('')}</ul>`)
     : '';
   return `<h1 class="font-serif text-[2.5rem] md:text-[3.5rem] text-accent">${esc(c.title)}</h1>
-${section(`${h2(c.subtitle)}<p class="font-body text-body-lg text-muted-foreground max-w-3xl">${esc(c.description)}</p><p class="mt-6">${link(`/people/members?division=${division}`, 'Meet the Team', 'cta-link')}</p>`)}
+${section(`${h2(c.subtitle)}<p class="font-body text-body-lg text-muted-foreground max-w-3xl">${esc(c.description)}</p><p class="mt-4 font-body text-small text-muted-foreground">${esc(CAREERS_LINK.lead)} ${link(CAREERS_LINK.href, CAREERS_LINK.label)}</p><p class="mt-6">${link(`/people/members?division=${division}`, 'Meet the Team', 'cta-link')}</p>`)}
 ${funds}
 ${parts.length ? section(`${h2('How we work')}<div class="grid grid-cols-1 md:grid-cols-3 gap-8">${parts.map(([k, t]) => `<div><h3 class="font-serif text-subheading text-foreground mb-3">${esc(t)}</h3><p class="font-body text-body text-muted-foreground">${esc(page![k])}</p></div>`).join('')}</div>`) : ''}
 ${reports.length ? section(`${h2(c.sectionTitle)}${lightList(reports.map((r) => ({ href: reportPath(r.slug), title: r.title, date: r.date })))}<p class="mt-6">${link(`/archive?division=${division}`, 'Browse the full archive', 'cta-link')}</p>`) : ''}`;
@@ -214,7 +216,7 @@ export function trackRecordBody(data: TrackRecordData, snap: KeyNumbersSnapshot 
   const table = (caption: string, head: string, body: string) =>
     `<div class="mt-8 overflow-x-auto border border-separator"><table class="w-full border-collapse font-body text-sm"><caption class="sr-only">${esc(caption)}</caption><thead class="bg-muted/40 text-muted-foreground"><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   const small = (t: string) => `<p class="mt-3 font-body text-xs text-muted-foreground">${esc(t)}</p>`;
-  const h3 = (t: string) => `<h3 class="mt-10 mb-4 font-serif text-subheading">${esc(t)}</h3>`;
+  const h3 = (t: string, id?: string) => `<h3${id ? ` id="${esc(id)}"` : ''} class="mt-10 mb-4 font-serif text-subheading">${esc(t)}</h3>`;
   const figureList = (fs: TrackFigure[]) => (fs.length
     ? `<dl class="mt-8 grid grid-cols-2 lg:grid-cols-3">${fs.map((f) => `<div class="py-6 pr-3 border-b border-separator"><dd class="font-serif text-5xl text-primary">${esc(formatKeyNumber(f))}</dd><dt class="mt-3 font-body text-xs uppercase tracking-wider text-muted-foreground">${esc(f.label)}<sup><a href="#note-${f.note}" id="ref-${f.note}">${f.note}</a></sup></dt></div>`).join('')}</dl>`
     : '');
@@ -228,8 +230,8 @@ export function trackRecordBody(data: TrackRecordData, snap: KeyNumbersSnapshot 
 
   const people = topic('people', [
     data.semesters.length ? `${h3('Members and alumni by semester')}${table('Members and alumni in every past semester', `${th('Semester', 'text-left')}${th('Members')}${th('Alumni')}`, data.semesters.map((s) => row(esc(s.label), `${td(s.members)}${td(s.alumni)}`)).join(''))}` : '',
-    data.alumni_areas.length ? `${h3(WHERE_ALUMNI_WORK.heading)}<p class="mb-4 font-body text-small text-muted-foreground max-w-3xl">${esc(WHERE_ALUMNI_WORK.intro)}</p><ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 font-body text-body">${data.alumni_areas.map((a) => { const covers = alumniCareerCovers(a.key ?? a.area); return `<li class="border-b border-separator py-3"><span class="flex justify-between gap-4"><span>${esc(a.area)}</span><span class="text-muted-foreground">${a.alumni}</span></span>${covers ? `<span class="mt-1 block text-xs text-muted-foreground">${esc(covers)}</span>` : ''}</li>`; }).join('')}</ul>${data.alumni_without_area > 0 ? small(WHERE_ALUMNI_WORK.without(data.alumni_without_area)) : ''}` : '',
-    data.alumni_firms?.length ? `${h3(ALUMNI_FIRMS.heading)}<p class="mb-3 font-body text-small text-muted-foreground max-w-3xl">${esc(ALUMNI_FIRMS.intro(data.alumni_firms.length))}</p><p class="max-w-5xl font-body text-small text-foreground leading-relaxed">${esc(data.alumni_firms.join(', '))}.</p>` : '',
+    data.alumni_areas.length ? `${h3(WHERE_ALUMNI_WORK.heading, CAREERS_ANCHOR)}<p class="mb-4 font-body text-small text-muted-foreground max-w-3xl">${esc(WHERE_ALUMNI_WORK.intro)}</p><ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 font-body text-body">${data.alumni_areas.map((a) => { const covers = alumniCareerCovers(a.key ?? a.area); return `<li class="border-b border-separator py-3"><span class="flex justify-between gap-4"><span>${esc(a.area)}</span><span class="text-muted-foreground">${a.alumni}</span></span>${covers ? `<span class="mt-1 block text-xs text-muted-foreground">${esc(covers)}</span>` : ''}</li>`; }).join('')}</ul>${data.alumni_without_area > 0 ? small(WHERE_ALUMNI_WORK.without(data.alumni_without_area)) : ''}` : '',
+    data.alumni_firms?.length ? `${h3(ALUMNI_FIRMS.heading, FIRMS_ANCHOR)}<p class="mb-3 font-body text-small text-muted-foreground max-w-3xl">${esc(ALUMNI_FIRMS.intro(data.alumni_firms.length))}</p><p class="max-w-5xl font-body text-small text-foreground leading-relaxed">${esc(data.alumni_firms.join(', '))}.</p>` : '',
   ].join(''));
 
   const research = topic('research', years.length

@@ -69,10 +69,22 @@ export function alumniCareerCovers(keyOrLabel: string | null | undefined): strin
 /** The areas, as options for a select, in the list's order. */
 export const ALUMNI_CAREER_OPTIONS = ALUMNI_CAREERS.map((c) => ({ value: c.key, label: c.label }));
 
+const COUNT_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+];
+
+/**
+ * How many areas there are, as a word, read from the list itself (Step 133):
+ * the Track Record's note on its tables still said twelve after Step 112
+ * made them fourteen, on the page the career links lead to.
+ */
+export const ALUMNI_CAREER_COUNT_WORD = COUNT_WORDS[ALUMNI_CAREERS.length] ?? String(ALUMNI_CAREERS.length);
+
 /** The heading and the note of "Where alumni work", shared by the page and its static copy. */
 export const WHERE_ALUMNI_WORK = {
   heading: 'Where alumni work',
-  intro: 'Every alumnus in the directory, in one of fourteen career areas, worked out from the role and the employer each has recorded.',
+  intro: `Every alumnus in the directory, in one of ${ALUMNI_CAREER_COUNT_WORD} career areas, worked out from the role and the employer each has recorded.`,
   without: (n: number) => `${n} ${n === 1 ? 'alumnus has' : 'alumni have'} not recorded a role or an employer yet.`,
 };
 

@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import { forwardRef, useImperativeHandle, useEffect, useRef, useMemo, useState, ReactNode } from 'react';
+import { createElement, forwardRef, useImperativeHandle, useEffect, useRef, useMemo, useState, ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 
@@ -326,21 +326,42 @@ const Beams = ({
 
   return (
     <CanvasWrapper onLost={() => setGeneration((g) => g + 1)} key={generation}>
-      <group rotation={[0, 0, THREE.MathUtils.degToRad(rotation)]}>
+      {three('group', { rotation: [0, 0, THREE.MathUtils.degToRad(rotation)] },
         <PlaneNoise
+          key="planes"
           ref={meshRef}
           material={beamMaterial}
           count={beamNumber}
           width={beamWidth}
           height={beamHeight}
-        />
-        <DirLight color={lightColor} position={[0, 3, 10]} />
-      </group>
-      <ambientLight intensity={1} />
+        />,
+        <DirLight key="light" color={lightColor} position={[0, 3, 10]} />,
+      )}
+      {three('ambientLight', { intensity: 1 })}
       <FirstFrame onReady={onReady} />
     </CanvasWrapper>
   );
 };
+
+// =====================================================================
+// THE SCENE'S OWN ELEMENTS ARE MADE WITH createElement, NOT WRITTEN AS
+// TAGS (Step 133).
+// ---------------------------------------------------------------------
+// The renderer reads a property written with dashes as a path into the
+// three.js object: "data-x-y" means object.data.x.y. A development server
+// that marks every tag in the source with a data attribute for its own
+// tools (Lovable's preview does, with "data-tsd-source") therefore makes
+// the renderer look for object.data.tsd on a mesh, which has no such
+// thing, and the scene stops with "Cannot read properties of undefined
+// (reading 'tsd')". That is the error Lovable's preview reported on the
+// sign-in page; the published site, which is built without those marks,
+// never had it. An element made by a call is not a tag in the source, so
+// nothing can mark it, and the beams draw in the preview as they do on
+// the live site. What is drawn is exactly what the tags drew.
+// =====================================================================
+function three(type: string, props: Record<string, unknown>, ...children: ReactNode[]) {
+  return createElement(type, props, ...children);
+}
 
 function createStackedPlanesBufferGeometry(
   n: number,
@@ -415,7 +436,7 @@ const MergedPlanes = forwardRef<THREE.Mesh, MergedPlanesProps>(({ material, widt
       (mesh.current.material as THREE.ShaderMaterial).uniforms.time.value += 0.1 * delta;
     }
   });
-  return <mesh ref={mesh as any} geometry={geometry as any} material={material as any} />;
+  return three('mesh', { ref: mesh, geometry, material });
 });
 MergedPlanes.displayName = 'MergedPlanes';
 
@@ -442,7 +463,7 @@ const DirLight = ({ position, color }: DirLightProps) => {
     cam.far = 64;
     dir.current.shadow.bias = -0.004;
   }, []);
-  return <directionalLight ref={dir as any} color={color} position={position} intensity={1} />;
+  return three('directionalLight', { ref: dir, color, position, intensity: 1 });
 };
 
 export default Beams;

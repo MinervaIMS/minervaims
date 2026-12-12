@@ -274,3 +274,12 @@
 - [x] Four browser checks passed as association: System health RPC ~0.4s with jobs and three sections; sign-in uses stripes after contained tsd errors; Log Out goes straight home with no auth navigation; Report Archive, Membership and Users open. Screenshots inspected.
 - [x] Supplied changed regressions: 49 passed, 8 skipped (production output / replica database); preview build OK. No functions deployed, no email action taken. Basic security scan found no issues; broader results not refreshed.
 - [x] Saved as 309ade35; publication requested for minervaims.org, completion unconfirmed. Reported each check, preserved all 24 files unchanged.
+
+## Step 133
+- [x] Review the supplied package and copy all 61 non-migration files unchanged; nothing deleted.
+- [x] Applied the supplied Trade Ideas SQL unchanged as migration 0083; constraint verified.
+- [x] Redeployed admin-files successfully.
+- [x] Step 133: 14 passed, five skipped (production output / replica database); changed regressions: 90 passed, 11 skipped. Zero failures.
+- [x] Preview: About additions, Trade Ideas in Upload report and Report archive, and normal-motion beams all passed with no console error. Published HTML and retired addresses still to check.
+- [ ] Publish minervaims.org and confirm the served result where possible.
+- [ ] Answer the hosting 404 question without changing hosting behavior.

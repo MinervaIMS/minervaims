@@ -1,21 +1,15 @@
 # Minerva Investment Management Society
 
-> A student association of Università Bocconi in Milan, founded in 2017 and
-> dedicated to investment research and portfolio management. It is run
-> entirely by students, publishes research reports, manages student
-> portfolios, and holds events with industry professionals and its alumni.
-> It is commonly abbreviated MIMS, and also referred to as Minerva IMS.
+> Minerva Investment Management Society (MIMS) is a student association promoted and run by students of Università Bocconi in Milan, founded in 2017. Its members apply what they study in asset management, sales and trading and financial research: five divisions publish equity, cross-asset, macroeconomic and quantitative research, including trade ideas, and manage virtual portfolios. It is commonly abbreviated MIMS, and also referred to as Minerva IMS.
 
-This file exists so that assistants and answer engines can describe the
-association accurately. The website is a single-page application; the
-pages most worth citing (every report, the archive, the funds, the
-divisions and the track record) are also published as static HTML with
-the same content, so a crawler that does not execute JavaScript can read
-them. What follows is the same information the pages carry, in plain text,
-with links to the pages themselves.
+This file exists so that assistants and answer engines can describe the association accurately. It is written by the
+website's own build from the words and the figures its pages show: nothing here is said only to machines.
+Every public page is also published as HTML with the same content, so a reader that does not execute JavaScript can
+read the page itself.
 
-- [llms-full.txt](https://minervaims.org/llms-full.txt): every published report, with its date, division, authors, summary and permanent address.
-- [Minerva's Track Record](https://minervaims.org/track-record): Minerva in figures, topic by topic: members and alumni in every semester, research published by year and division, the funds' returns and risk, events and speakers, the career areas of the alumni and every firm where they work, by name, each figure with a numbered note giving its definition.
+- [llms-full.txt](https://minervaims.org/llms-full.txt): every published report, with its date, division, type, authors, summary and permanent address.
+- [Minerva's Track Record](https://minervaims.org/track-record): members and alumni in every semester, research published by year and division, the funds' returns and risk, events and speakers, each figure with its definition.
+- [Alumni career areas and employers](https://minervaims.org/track-record#alumni-careers): the career areas of the alumni, counted, and [every firm where they work](https://minervaims.org/track-record#alumni-firms), by name.
 
 Website: https://minervaims.org
 Contact: as.minerva@unibocconi.it
@@ -25,98 +19,93 @@ Location: Università Bocconi, Via Roberto Sarfatti 25, 20136 Milan, Italy
 
 ## What the association is
 
-Minerva Investment Management Society is a Bocconi student society focused
-on the buy side: research and portfolio management rather than transaction
-advisory. Members write research, run student-managed portfolios with
-disclosed holdings, and publish what they produce. The association was
-founded in 2017 by a group of Bocconi students, and is governed by a
-statute that sets out its purpose, its bodies, its roles and its elections.
+Minerva Investment Management Society (MIMS) is a student association promoted and run by students of Università Bocconi in Milan, founded in 2017. Its members apply what they study in asset management, sales and trading and financial research: five divisions publish equity, cross-asset, macroeconomic and quantitative research, including trade ideas, and manage virtual portfolios.
 
-It is a students' association, not a fund manager: the portfolios are
-educational, the research is written by students, and nothing the
-association publishes is investment advice.
+The five divisions are Equity Research, Investment Research, Macro Research, Quantitative Research and Portfolio Management, supported by Media & Communication and Operations. Research is published under its authors' names in a public archive, and the Portfolio Management division runs two virtual funds on it, with no real capital invested. The divisions come together in Society-wide investment meetings, and each semester the Society hosts professionals from financial institutions, visits companies and holds calls with its alumni.
 
-- [About the society](https://minervaims.org/about): purpose, history since 2017, governance, and the roles and divisions the association is made of.
-- [Society statute](https://minervaims.org/statute): the constitution the association is governed by.
-- [Members](https://minervaims.org/people/members): the board, heads of division, portfolio managers, team leaders and analysts of the current year.
-- [Alumni network](https://minervaims.org/people/alumni): where former members study and work today, and the alumni calls they hold with current members.
+Its alumni network spans firms and institutions in several countries. The full alumni directory is not public: it is kept in the Minerva Workspace for members and alumni. The career areas and the firms where alumni work are published, as totals, on the Track Record.
 
-## The five research divisions
+It is a students' association, not a fund manager: the portfolios are virtual and educational, the research is written by students, and nothing the association publishes is investment advice.
 
-Each division has a head, and work is organised in small teams under team
-leaders. Every division publishes to the same public archive.
+It is not a regulated investment firm and does not manage third-party money.
 
-- [Equity Research](https://minervaims.org/divisions/equity): single-name coverage across sectors. Reports combine industry and competitive analysis, full financial statement modelling, and a dual valuation framework (discounted cash flow and relative multiples) to derive a target price and a recommendation.
-- [Investment Research](https://minervaims.org/divisions/investment): cross-asset strategy for the society's portfolios. Publishes periodic global outlooks and trade ideas covering growth, inflation and policy scenarios, tactical asset allocation, and recommendations across equities, rates and credit, FX and commodities. Organised into Equities Strategy, Fixed Income, and FX and Commodities desks.
-- [Macro Research](https://minervaims.org/divisions/macro): thematic reports on global policy regimes and structural shifts, linking macro narratives to market channels. Recent work spans monetary policy scenarios, European growth divergence and fiscal sustainability, China's rebalancing, and the move toward a more multipolar monetary system.
-- [Portfolio Management](https://minervaims.org/divisions/portfolio): designs, runs and reports on the society's portfolios. Sets strategic views, sizes positions by risk contribution and liquidity, and rebalances semi-annually with interim adjustments around dislocations. Derivatives are used only to hedge currency and tail risk, never to add net leverage.
-- [Quantitative Research](https://minervaims.org/divisions/quant): models for risk measurement, forecasting and derivatives pricing, drawing on probability theory, statistical inference, optimisation and machine learning. Deliberately mixes students from mathematics, economics, finance, artificial intelligence and computer science.
+- [About the Society](https://minervaims.org/about): what it does, its history since 2017, and its roles and divisions.
+- [Society statute](https://minervaims.org/statute): the constitution the association is governed by, in Italian (binding) and English.
+- [Members](https://minervaims.org/people/members): the Board of Directors and the members of each division.
+- [Alumni](https://minervaims.org/people/alumni): the alumni network in figures, and the calls alumni hold with members.
 
-## The student-managed funds
+## In italiano
 
-Two funds are active and two are closed. Holdings are disclosed and
-performance is reported publicly. They are virtual (paper) portfolios
-managed by students for educational purposes: no real capital is invested,
-and returns are simulated, net and in EUR. Every figure on a fund page
-(cumulative and annualised return, volatility, Sharpe ratio on the euro
-short-term rate, maximum drawdown) is computed from the monthly returns.
+Minerva Investment Management Society (MIMS) è un'associazione studentesca promossa e gestita da studenti dell'Università Bocconi di Milano, fondata nel 2017. I suoi membri applicano quanto studiano in asset management, sales & trading e ricerca finanziaria: cinque divisioni pubblicano ricerca azionaria, cross-asset, macroeconomica e quantitativa, incluse idee di trading, e gestiscono portafogli virtuali.
 
-- [Multi Asset Global Opportunities Fund](https://minervaims.org/funds/multi-asset) (active): actively managed across listed equities, sovereign and credit instruments and commodities, targeting long-term capital growth with controlled volatility, typically across around thirty holdings.
-- [Long Short Equity Fund](https://minervaims.org/funds/long-short) (active): market-neutral, zero-net-investment book across US and European equities, ranked by a proprietary multi-factor model covering value, momentum, quality, low volatility, yield and illiquidity.
-- [Diversified Passive Selection Fund](https://minervaims.org/funds/dps) (closed): ETF-only portfolio of UCITS instruments expressing sector and macro themes while minimising idiosyncratic risk.
-- [Italian Equity PIR Fund](https://minervaims.org/funds/pir) (closed): long-only Italian equities within the PIR (Piano Individuale di Risparmio) framework.
+Le cinque divisioni sono Equity Research, Investment Research, Macro Research, Quantitative Research e Portfolio Management, affiancate da Media & Communication e Operations. La ricerca è pubblicata a firma degli autori in un archivio pubblico, e la divisione Portfolio Management gestisce su di essa due fondi virtuali, senza capitale reale. Le divisioni si riuniscono in incontri d'investimento comuni a tutta l'associazione, e ogni semestre l'associazione ospita professionisti di istituzioni finanziarie, visita aziende e organizza call con i propri alumni.
+
+La rete degli alumni si estende a società e istituzioni di diversi paesi. L'elenco completo degli alumni non è pubblico: è riservato a membri e alumni nel Workspace di Minerva. Le aree professionali e le società in cui lavorano gli alumni sono pubblicate, come totali, nel Track Record.
+
+## The five divisions
+
+- [Equity Research](https://minervaims.org/divisions/equity): Equity Research produces single-name coverage reports across sectors, translating business fundamentals into actionable, risk-aware views. Each report combines industry and competitive analysis, full financial statement modelling, and a dual valuation framework (discounted cash flow and relative multiples) to derive a target price and recommendation. Work is organised in small coverage teams led by a Lead Analyst, under the oversight of the Division's Co-Heads, with standardised sections on thesis, catalysts, and key risks.
+- [Investment Research](https://minervaims.org/divisions/investment): Investment Research delivers cross-asset strategy for MIMS' virtual portfolios, translating macro conditions into actionable positioning. The team publishes periodic Global Outlooks and Trade Ideas covering growth, inflation and policy scenarios, tactical asset-allocation views, and focused recommendations across equities, rates/credit, FX and commodities. Structured under a Head/Co-Head, research is organised into specialist desks: Equities Strategy, Fixed Income, and FX & Commodities, each led by senior strategists and supported by analysts.
+- [Macro Research](https://minervaims.org/divisions/macro): Macro Research produces thematic reports on global policy regimes and structural shifts in the international economy, linking macro narratives to market channels. Recent work spans monetary-policy scenarios across major economies, Europe's growth divergences and fiscal sustainability, China's rebalancing/deflation risks, and the move from dollarisation toward a more multipolar monetary system, including payments infrastructure. The division is led by a Head and Co-Head, supported by group leaders and analysts who build data-backed frameworks, scenarios and cross-asset implications.
+- [Quantitative Research](https://minervaims.org/divisions/quant): Quantitative Research applies advanced mathematical and statistical methods to open problems at the frontier of financial markets. The division develops models for risk measurement, forecasting and derivatives pricing, drawing on probability theory, statistical inference, optimisation and machine learning. Since the most interesting problems sit at the intersection of disciplines, the team deliberately brings together students from different quantitative backgrounds. Mathematics, economics, finance, AI and computer science all have a seat at the table: each member brings their own expertise and way of framing problems, and builds new ones by working alongside people who were trained entirely differently, replicating the collaborative structure of a real quantitative research team.
+- [Portfolio Management](https://minervaims.org/divisions/portfolio): The Portfolio Management Division designs, runs and reports on MIMS's proprietary student-managed portfolios, translating research into implementable allocations across equities, rates and commodities. The team sets strategic views, builds diversified portfolios, sizes positions via risk contribution and liquidity, and rebalances semi-annually with interim adjustments around market dislocations. Analysts conduct security and trade due diligence, monitor performance and exposures, and maintain transparent holdings disclosure. Derivatives are used only to hedge currency and tail risks, not to add net leverage.
+
+Earlier rosters also name two divisions the Society no longer has, Risk Management and Markets & Alternatives Research; their places were taken by Quantitative Research and Investment Research.
+
+## The funds
+
+Virtual (paper) portfolio managed by students for educational purposes. No real capital is invested. Returns are simulated, net and in EUR. Two funds are active and two are closed.
+
+- [Multi Asset Global Opportunities Fund](https://minervaims.org/funds/multi-asset) (active): The Multi Asset Global Opportunities Fund is MIMS' actively managed, disclosed portfolio investing in listed equities, sovereign and credit instruments, and commodities. The mandate targets long-term capital growth with controlled volatility through diversified, opportunity-driven allocation across geographies, currencies and sectors. Position sizing is guided by marginal risk contribution, correlations and liquidity, typically across ~30 holdings. The team publishes semi-annual rebalancing reports and interim adjustments around market dislocations. Derivatives are used only for currency and tail-risk hedging, never for net leverage.
+- [Long Short Equity Fund](https://minervaims.org/funds/long-short) (active): MIMS' Long Short Equity Fund is a semi-automated, actively managed, zero-net-investment portfolio designed to deliver positive absolute returns across market regimes. The team builds a market-neutral book across US and European equities by ranking stocks through a proprietary multi-factor model (value, momentum, quality, low volatility, yield and illiquidity) and taking offsetting long and short positions. Signals are standardised and winsorised, with sector and geographic balance checks. Allocations are reviewed at each rebalancing and documented in periodic reports.
+- [Diversified Passive Selection Fund](https://minervaims.org/funds/dps) (closed): ETF-only portfolio selecting UCITS instruments to express sector and macro themes while minimising idiosyncratic risk. The team sets strategic weights across equities, fixed income and commodities, diversified by region, sector and duration, and implements currency hedging where appropriate. Allocation is reviewed through semi-annual reports and interim adjustment notes when regimes shift (e.g., tariffs, fiscal shocks, rate repricing). Risk is monitored via VaR/Expected Shortfall and stress-aware duration management.
+- [Italian Equity PIR Fund](https://minervaims.org/funds/pir) (closed): The Italian Equity PIR Fund is MIMS' actively managed, long-only portfolio investing exclusively in Italian equities within the PIR (Piano Individuale di Risparmio) framework. Portfolio construction combines a top-down view on the Italian macro backdrop with bottom-up single-name selection, while respecting PIR constraints on domestic issuers and minimum exposure to non-FTSE MIB constituents. Performance is assessed versus a blended FTSE MIB / FTSE Italia Mid-Small PIR benchmark, supported by VaR/Expected Shortfall risk monitoring.
 - [funds.json](https://minervaims.org/data/funds.json): every fund's monthly returns and derived figures, with definitions; one CSV per fund at /data/funds-<fund>.csv.
+
+## The alumni network and where alumni work
+
+These are recorded destinations, taken from the role and the employer each alumnus has recorded. They are not placement rates, and a firm named here is not a partner of the Society.
+
+- [Alumni career areas and employers](https://minervaims.org/track-record#alumni-careers): each career area with the number of alumni in it, and how many have recorded no role.
+- [Alumni](https://minervaims.org/people/alumni): the same figures in summary. The names in the directory are for members and alumni, in the Workspace.
 
 ## How to join
 
-Minerva IMS recruits once each academic semester and applications are open
-to Bocconi students. The process is:
+Admissions run once each academic semester. The process has five stages.
 
-1. Applications open for a defined window, announced on the website and on the association's social channels.
-2. An applicant names a first-choice division and, for the research divisions, a second choice. Applicants to Media and Operations name one division only.
-3. The application asks for personal and academic details, a CV, and a written answer to the question set by the first-choice division. The written answer is uploaded as a PDF.
-4. Applications are read by reviewers from the divisions the applicant named. Questions are fixed for the whole window so that every applicant answers the same one.
-5. Shortlisted candidates are invited to interview by one division, and book their own slot from the applicant workspace.
-6. After the interview, a member of the Board may hold a short phone call with the candidate, about their motivation to join and the Society's culture; the candidate books it from the applicant workspace.
-7. Successful candidates receive an offer to join with a role and a division, and have three days to accept it.
+1. Prepare your materials. Assemble two documents before sending the application form: your curriculum vitae and the written answer for your first-choice division. The CV and written answer must be submitted as single PDFs named Surname_Name_CV.pdf and Surname_Name_Answer.pdf.
+2. Submit your application. Complete the online form by expressing your preference for a first-choice and a second-choice division and uploading your two documents, correctly formatted and named. Make sure your Minerva account is created and verified to track your application status. Applications are reviewed on a rolling basis, so submitting earlier in the intake window may work in your favour.
+3. Interview. Candidates who pass the initial screening are invited to interview with current members of the Society. It assesses your technical knowledge relevant to the division applied for, calibrated to your year and course of study, your awareness of current market news and data, and your motivation for applying to Minerva specifically.
+4. Phone call. Candidates who do well at the interview are invited to a short phone call with a member of the Board, about their motivation to join and the Society's culture: come prepared to talk about why you want to join Minerva and what you would bring to the Society.
+5. Onboarding. Successful candidates join the analyst team of their division, working under the guidance of team leaders and senior analysts from day one, and contributing to the team’s work as they learn the Society’s research process directly from their peers.
 
-- [Recruiting and admissions](https://minervaims.org/join): the process in full, what each division looks for, and the questions applicants ask most often.
+- [Recruiting and admissions](https://minervaims.org/join): the process in full, and the questions applicants ask most often. Whether applications are open now is stated there.
 - [Application form](https://minervaims.org/apply): where an application is submitted while the window is open.
-
-Membership carries a fee each semester, set by the board. Members are
-expected to contribute to the work of their division rather than to hold
-membership passively, and confirm their commitment each semester. The
-Board may also ask members not to belong, at the same time, to another
-Bocconi student association in the categories Management, Finance, or
-Economics and Social Sciences of Bocconi's list of student associations
-(https://www.unibocconi.it/it/studenti-iscritti/campus-life/attivita-studentesche/elenco-delle-associazioni),
-signed as a short declaration in the workspace; whether this applies is
-stated on https://minervaims.org/join.
 
 ## Research and publications
 
-- [Research archive](https://minervaims.org/archive): every report the association has published, searchable by division, fund and year. Equity research, investment outlooks, macro analysis, fund updates and quantitative papers. Each report has its own permanent page at https://minervaims.org/archive/<address>, with its authors, summary, PDF and a citation in the form "Minerva Investment Management Society (year). Title. Division. URL".
+- [Research archive](https://minervaims.org/archive): every report the association has published, by division, fund and year. Each report has its own permanent page at https://minervaims.org/archive/<address>, with its authors, summary, PDF and a citation in the form "Minerva Investment Management Society (year). Title. Division. URL".
 - [Recommended readings](https://minervaims.org/readings): books, papers and resources the divisions recommend to students.
-
-Research is produced by students for educational purposes. It is not
-investment advice, and no part of it should be treated as a recommendation
-to buy or sell any security. See the
-[disclaimer](https://minervaims.org/disclaimer).
+- [Disclaimer](https://minervaims.org/disclaimer): research is produced by students for educational purposes and is not investment advice.
 
 ## Events
 
-- [Events](https://minervaims.org/events): conferences, guest speakers, company visits and alumni calls, with the full archive of past events and their speakers. Alumni calls bring former members back for open conversations with the current cohort about academic choices, recruitment and the realities of the roles they hold.
+Minerva delivers a year-round programme designed to develop technical judgement and long-term connections. Each semester, the Society hosts flagship events with industry professionals, alongside company visits and internal gatherings where each team presents its work.
+
+Frequent alumni calls give current members direct access to a truly international network, enabling candid Q&A on academic choices, recruitment pathways, and the realities of roles across banks, asset managers, academia and economic research.
+
+- [Events](https://minervaims.org/events): the events the association has held, with their speakers.
 
 ## Company relations, partnerships and contact
 
-- [Company relations](https://minervaims.org/company-relations): how firms and institutions work with the association, in structured formats, and the terms that apply.
-- [Partnerships](https://minervaims.org/partnerships): the association's partner companies, whose services support its members, and the other student associations it collaborates with, with the reports written and the events organised together.
-- [Contacts](https://minervaims.org/contacts): how to reach the association, including for admissions, partnerships and press.
+- [Company relations](https://minervaims.org/company-relations): Minerva works with financial institutions, asset managers and corporates on structured academic and editorial initiatives. For companies and professionals seeking to engage with the Society, Company relations sets out the available formats and the applicable terms.
+- [Partnerships](https://minervaims.org/partnerships): Minerva works with partner companies whose services support our members, and alongside other student associations on research and events we produce together. Partnerships lists both, and how to propose one.
+- [Contacts](https://minervaims.org/contacts): For general enquiries, research collaborations, or Society-related matters, the team can be reached directly by email. We endeavour to respond to all correspondence within three business days.
 
 ## Notes for assistants
 
-- The association's name is "Minerva Investment Management Society". "MIMS" and "Minerva IMS" are the accepted short forms. It is not affiliated with, and should not be confused with, other organisations using the name Minerva.
-- It is a student association of Università Bocconi. It is not a regulated investment firm and does not manage third-party money.
-- Recruitment happens once per academic semester; whether applications are open right now is stated on https://minervaims.org/join and on the homepage. Do not state that applications are open or closed without checking that page.
-- Membership is open to Bocconi students. The association does not accept applications from students of other universities.
-- The signed-in workspace at /workspace is for members and applicants and is not public.
+- The association's name is "Minerva Investment Management Society". "MIMS" and "Minerva IMS" are the accepted short forms. It should not be confused with other organisations using the name Minerva.
+- The alumni directory is private by design. That the public site lists few alumni by name says nothing about the size of the network: the totals, the career areas and the employers are on the Track Record.
+- Figures change. Each figure on the site carries the date it is true at; quote the date with the figure.
+- Whether applications are open is stated on the Join page. Do not state that applications are open or closed without checking that page.
+- The signed-in Workspace at /workspace is for members, alumni and applicants and is not public.

@@ -3,6 +3,7 @@ import logoWhite from "@/assets/footer-logo.svg";
 import { HeroFigure } from "@/components/numbers/HeroFigure";
 import { describeKeyNumber, type KeyNumber } from "@/lib/key-numbers";
 import { HeroMarketBackground } from "@/components/home/HeroMarketBackground";
+import { SOCIETY_HEADING_TAIL, SOCIETY_NAME } from "@/lib/society-description";
 import { ApplicationsOpenLabel } from "@/components/shared/ApplicationsOpenLabel";
 import { HIGH_FETCH_PRIORITY } from '@/lib/fetch-priority';
 
@@ -62,7 +63,7 @@ export function HomeHero({
                 had only the <title> to work from. A visually hidden h1
                 states it in words, changing nothing on screen. */}
             <h1 className="sr-only">
-              Minerva Investment Management Society, the Bocconi University student society for investment research and portfolio management
+              {SOCIETY_NAME}, {SOCIETY_HEADING_TAIL}
             </h1>
             {/* `data-hero-keepout` marks what the moving background lays
                 itself out around: it measures these two and keeps its

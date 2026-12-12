@@ -67,7 +67,10 @@ test('a long summary is cut at a sentence or a word, never inside one', () => {
 
 test('every division has its default type, and every type a label', () => {
   for (const d of Object.keys(rm.REPORT_DIVISION_LABELS)) assert.ok(rm.REPORT_TYPE_LABELS[rm.DEFAULT_REPORT_TYPE[d]]);
-  assert.equal(rm.REPORT_TYPES.length, 5);
+  // Step 133: six, Trade Ideas being a type of its own.
+  assert.equal(rm.REPORT_TYPES.length, 6);
+  assert.equal(rm.REPORT_TYPE_LABELS.trade_ideas, 'Trade Ideas');
+  for (const t of rm.REPORT_TYPES) assert.ok(rm.REPORT_TYPE_LABELS[t], t);
 });
 
 test('no em dash in what a report says', () => {

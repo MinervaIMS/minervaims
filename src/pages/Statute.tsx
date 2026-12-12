@@ -1,43 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Seo } from '@/components/shared/Seo';
 import { LegalLayout, LegalSectionBlock, type LegalSection } from '@/components/shared';
-import { STATUTE_ARTICLES, type StatuteBlock } from '@/lib/statute-content';
+import { STATUTE_ARTICLES, STATUTE_COPY, STATUTE_HERO, type StatuteBlock } from '@/lib/statute-content';
 
 type Lang = 'it' | 'en';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-const COPY: Record<Lang, {
-  lastUpdated: string;
-  bindingNote: string;
-  noticeLabel: string;
-  preamble: string;
-  langLabel: string;
-}> = {
-  en: {
-    lastUpdated: '2026',
-    bindingNote: 'This Statute is originally drafted and approved in Italian and translated into English for ease of reference. The Italian version is the definitive, legally binding one for any dispute or question of interpretation (Art. 28).',
-    noticeLabel: 'Binding language',
-    preamble: 'Bilingual version: Italian (binding) / English. The Association is a non-profit student association promoted and managed by students of Università Bocconi, with registered office in Via Roberto Sarfatti 26/6, 20136 Milan (MI).',
-    langLabel: 'Language',
-  },
-  it: {
-    lastUpdated: '2026',
-    bindingNote: 'Il presente Statuto è originariamente redatto e approvato in lingua italiana ed è tradotto in inglese per facilità di consultazione. La versione italiana è da considerarsi definitiva e giuridicamente vincolante per ogni controversia o questione interpretativa (Art. 28).',
-    noticeLabel: 'Lingua vincolante',
-    preamble: "Versione bilingue: italiano (vincolante) / inglese. L'Associazione è un'associazione studentesca senza scopo di lucro promossa e gestita da studenti dell'Università Bocconi, con sede legale in Via Roberto Sarfatti 26/6, 20136 Milano (MI).",
-    langLabel: 'Lingua',
-  },
-};
-
-// Hero title/description and social/meta tags always use English — English is the
-// site's default language, only the statute body toggles between IT and EN.
-const HERO = {
-  metaTitle: 'Society Statute | MIMS',
-  metaDescription: 'The official statute of the Minerva Investment Management Society (MIMS): purpose, governance, membership, divisions and internal procedures.',
-  title: 'Society Statute',
-  description: 'The official statute of the Minerva Investment Management Society (MIMS).',
-};
+// The preamble, the note on the binding language and the page's heading are
+// beside the articles in src/lib/statute-content.ts (moved there in Step 133,
+// word for word), so the copy of the page the build writes for readers
+// without JavaScript reads the same text.
+const COPY = STATUTE_COPY;
+const HERO = STATUTE_HERO;
 
 function renderBlock(block: StatuteBlock, i: number) {
   if (typeof block === 'string') {

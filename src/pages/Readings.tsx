@@ -12,6 +12,7 @@ import { heroImage } from '@/lib/asset-image';
 import { readingTypeLabels, type Reading, type ReadingType } from '@/components/readings/types';
 import { workspacePath } from '@/lib/workspace-nav';
 import { NumbersSection } from '@/components/numbers/NumbersSection';
+import { READINGS } from '@/lib/pages-content/readings';
 
 // The bookcase (and its GSAP choreography) loads in its own chunk so the
 // page's first paint stays light.
@@ -86,7 +87,7 @@ const Readings = () => {
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
           <PageIntroduction
-            title="Reading Recommendations"
+            title={READINGS.title}
             transparentBackground
           />
         </div>
@@ -96,11 +97,11 @@ const Readings = () => {
       <section className="pt-section-sm md:pt-section pb-6 md:pb-8 bg-background">
         <div className="container px-4 sm:px-6 lg:px-8">
           <h2 className="font-serif text-heading mb-4 sm:mb-6 pb-3 border-b border-separator text-accent">
-            Curated Readings to Share Knowledge
+            {READINGS.intro.heading}
           </h2>
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 sm:gap-6 lg:gap-12">
             <p className="font-body text-sm sm:text-body-lg text-muted-foreground max-w-3xl leading-relaxed">
-              Reading Recommendations is MIMS' curated collection of books, academic papers and technical references selected to support serious learning in finance and investment management. The library is designed to share knowledge across students, Society members and alumni, and to provide a common foundation built on the most influential writings in the field. Each entry includes a brief rationale and is attributed to the contributor, supporting a culture of disciplined study and open exchange.
+              {READINGS.intro.body}
             </p>
             <div className="shrink-0 w-full lg:w-auto">
               {canSubmit ? (
@@ -108,15 +109,15 @@ const Readings = () => {
                   onClick={handleSubmitClick}
                   className="w-full lg:w-auto inline-block px-6 sm:px-10 py-3 sm:py-4 bg-background text-accent border border-accent font-serif text-base sm:text-lg shadow-none hover:bg-accent hover:text-background hover:shadow-[0_4px_10px_rgba(0,0,0,0.15)] transition-all duration-200 text-center"
                 >
-                  Submit a Recommendation
+                  {READINGS.submit.label}
                 </button>
               ) : (
                 <div className="text-center lg:text-left">
                   <span className="w-full lg:w-auto inline-block px-6 sm:px-10 py-3 sm:py-4 bg-muted text-muted-foreground border border-separator font-serif text-base sm:text-lg cursor-not-allowed text-center">
-                    Submit a Recommendation
+                    {READINGS.submit.label}
                   </span>
                   <p className="font-body text-xs sm:text-small text-muted-foreground mt-2 max-w-xs mx-auto lg:mx-0">
-                    Submissions are available only to selected contributors in the society.
+                    {READINGS.submit.note}
                   </p>
                 </div>
               )}
@@ -129,7 +130,7 @@ const Readings = () => {
       <section className="pt-6 md:pt-8 pb-10 md:pb-16 bg-background">
         <div className="container px-4 sm:px-6 lg:px-8">
           <h2 className="font-serif text-heading mb-4 sm:mb-6 pb-3 border-b border-separator text-accent">
-            Our Library
+            {READINGS.library.heading}
           </h2>
 
           {/* Search and reading type filter, on one row. */}
@@ -176,10 +177,10 @@ const Readings = () => {
       <section className="py-10 md:py-16 bg-muted">
         <div className="container px-4 sm:px-6 lg:px-8">
           <h3 className="font-serif text-base sm:text-xl mb-3 sm:mb-4 text-foreground text-center">
-            Recommended Readings Disclaimer
+            {READINGS.disclaimer.heading}
           </h3>
           <p className="font-body text-xs sm:text-sm text-foreground text-center max-w-4xl mx-auto leading-relaxed">
-            MIMS is not affiliated with, endorsed by, or associated with any authors, publishers, or editorial organisations referenced on this page. Recommendations are shared solely for educational purposes, reflecting the Society's commitment to knowledge-sharing across current members and alumni.
+            {READINGS.disclaimer.body}
           </p>
         </div>
       </section>

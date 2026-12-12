@@ -15,6 +15,7 @@ import { eventTypeLabel } from "@/lib/events-api";
 import {
   Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from "@/components/ui/pagination";
+import { EVENTS } from '@/lib/pages-content/events';
 
 const isPdf = (url?: string | null) => !!url && url.toLowerCase().split("?")[0].endsWith(".pdf");
 import { useImagePreload } from "@/hooks/useImagePreload";
@@ -330,7 +331,7 @@ const Events = () => {
         />
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
-          <PageIntroduction title="Events" transparentBackground />
+          <PageIntroduction title={EVENTS.title} transparentBackground />
         </div>
       </div>
 
@@ -338,7 +339,7 @@ const Events = () => {
       <section className="pt-section-sm md:pt-section bg-background">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Minerva Events, bridging the gap between academia and industry
+            {EVENTS.intro.heading}
           </h2>
           {/* ONE PARAGRAPH, NOT A DIV INSIDE A P. The two elements carried the
               same four classes, so this rendered as a paragraph inside a
@@ -347,10 +348,10 @@ const Events = () => {
               in the document still carrying `mb-4`, and put a stray 16px of
               space above this text that nothing in the source accounted for. */}
           <p className="font-body text-body-lg text-muted-foreground mb-4 max-w-4xl">
-            Minerva delivers a year-round programme designed to develop technical judgement and long-term connections. Each semester, the Society hosts flagship events with industry professionals, alongside&nbsp;company visits and internal gatherings where each team presents its work.
+            {EVENTS.intro.first}
           </p>
           <p className="font-body text-body-lg text-muted-foreground max-w-4xl">
-            Frequent alumni calls give current members direct access to a truly international network, enabling candid Q&A on academic choices, recruitment pathways, and the realities of roles across banks, asset managers, academia and economic research.
+            {EVENTS.intro.second}
           </p>
         </div>
       </section>

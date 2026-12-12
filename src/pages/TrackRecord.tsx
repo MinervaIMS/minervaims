@@ -24,6 +24,7 @@ import {
   type TrackTopicId,
 } from '@/lib/track-record-page';
 import heroLogo from '@/assets/footer-logo.svg';
+import { CAREERS_ANCHOR, FIRMS_ANCHOR } from '@/lib/pages-content/shared';
 
 // =====================================================================
 // /track-record: MINERVA'S TRACK RECORD (Steps 93 and 105).
@@ -194,7 +195,7 @@ const TrackRecord = () => {
                 {/* STEP 107: twelve career areas, each with what it covers, in
                     place of the sixty job areas as typed. The static copy says
                     the same (lib/static/render.ts, WHERE_ALUMNI_WORK). */}
-                <h3 className="mt-10 mb-2 font-serif text-subheading text-foreground">{WHERE_ALUMNI_WORK.heading}</h3>
+                <h3 id={CAREERS_ANCHOR} className="mt-10 mb-2 scroll-mt-[120px] font-serif text-subheading text-foreground">{WHERE_ALUMNI_WORK.heading}</h3>
                 <p className="mb-4 max-w-3xl font-body text-small text-muted-foreground">{WHERE_ALUMNI_WORK.intro}</p>
                 <ul className="grid max-w-5xl grid-cols-1 gap-x-8 font-body text-body sm:grid-cols-2 lg:grid-cols-3">
                   {data!.alumni_areas.map((a) => (
@@ -219,7 +220,7 @@ const TrackRecord = () => {
                 {/* STEP 112: every employer by name, in text, so a reader, a
                     search engine and a language model all read where the
                     alumni work. The static copy says the same. */}
-                <h3 className="mt-10 mb-2 font-serif text-subheading text-foreground">{ALUMNI_FIRMS.heading}</h3>
+                <h3 id={FIRMS_ANCHOR} className="mt-10 mb-2 scroll-mt-[120px] font-serif text-subheading text-foreground">{ALUMNI_FIRMS.heading}</h3>
                 <p className="mb-3 max-w-3xl font-body text-small text-muted-foreground">{ALUMNI_FIRMS.intro(firms.length)}</p>
                 <p className="max-w-5xl font-body text-small leading-relaxed text-foreground" data-alumni-firms>{firms.join(', ')}.</p>
               </>

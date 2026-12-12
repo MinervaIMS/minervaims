@@ -198,7 +198,9 @@ test('the phone call: a member of the Board, about motivation and the Society\'s
   assert.match(status, /return d \? <div className="jt-d">\{d\}<\/div> : null;/, 'Outcome on its own');
   assert.match(read('src/lib/join-content.ts'), /invited to a short phone call with a member of the Board/);
   assert.match(read('supabase/functions/_shared/calendar.ts'), /\$\{c\.callerName \|\| 'a member of the Board'\} of Minerva Investment Management Society, about your motivation to join and the Society's culture\./);
-  assert.match(read('public/llms.txt'), /a member of the Board may hold a short phone call with the candidate, about their motivation to join and the Society's culture/);
+  // Step 133: llms.txt is written from the Join page's own words, so it says the call as that page does.
+  assert.match(read('public/llms.txt'), /invited to a short phone call with a member of the Board, about their motivation to join and the Society's culture/);
+  assert.doesNotMatch(read('public/llms.txt'), /President or the Vice President/);
   const pp = read('src/pages/PrivacyPolicy.tsx').replace(/\s+/g, ' ');
   assert.match(pp, /the booking of the phone call with a member of the Board, its outcome and the caller's notes/);
   assert.match(pp, /After the interview, a member of the Board may hold a short phone call with you\./);

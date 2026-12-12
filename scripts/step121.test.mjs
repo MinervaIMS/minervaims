@@ -70,8 +70,13 @@ test('the Alumni page: one notice, under the seal, between the alumni calls and 
   assert.match(page, /import footerLogo from '@\/assets\/footer-logo\.svg';/, "the footer's white seal, already on the page");
   assert.match(page, /src=\{footerLogo\}/);
   assert.doesNotMatch(page, /from 'lucide-react';[\s\S]*\bLock\b/);
-  assert.ok(page.includes('with your name, surname, email, year of graduation.'));
-  assert.ok(page.includes('To ask for access, write to'));
+  // Step 133: the notice's words are in pages-content/alumni.ts, read by the page and its HTML copy.
+  const words = read('src/lib/pages-content/alumni.ts');
+  assert.match(page, /\{ALUMNI\.access\.before\}\{' '\}/);
+  assert.match(page, /\{' '\}\{ALUMNI\.access\.after\}/);
+  assert.ok(words.includes("after: 'with your name, surname, email, year of graduation.',"));
+  assert.ok(words.includes("before: 'To ask for access, write to',"));
+  assert.doesNotMatch(words, /Members, and alumni on request, see the whole/);
   assert.doesNotMatch(page, /Members, and alumni on request, see the whole/);
   // The notice keeps the Society's colour (the coloured logo's purple, the accent token).
   assert.match(page, /className="bg-accent text-accent-foreground px-6 py-7 md:px-10 md:py-9"/);

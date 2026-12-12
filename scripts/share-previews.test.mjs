@@ -83,7 +83,8 @@ const tagsOf = (html) => {
   for (const m of html.matchAll(/<meta(?: data-rh="true")? (name|property)="([^"]+)" content="([^"]*)"/g)) {
     if (/^(og:|twitter:|description$|robots$)/.test(m[2])) (out[m[2]] ||= []).push(m[3]);
   }
-  out.canonical = [...html.matchAll(/<link data-rh="true" rel="canonical" href="([^"]*)"/g)].map((m) => m[1]);
+  // A page of the app marks its tags for the app to take over (data-rh); a retired address has no app (Step 133).
+  out.canonical = [...html.matchAll(/<link(?: data-rh="true")? rel="canonical" href="([^"]*)"/g)].map((m) => m[1]);
   return out;
 };
 const unesc = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -277,8 +278,20 @@ test('the build writes each address\'s card, and changes nothing else on the pag
     assert.match(unesc(t['og:title'][0]), /Minerva|MIMS/, p);
     assert.match(unesc(t['og:description'][0]), /Minerva/, p);
     assert.doesNotMatch(html, /id="mims-home"/, `${p}: never the homepage's first screen`);
-    // A page the build writes in full (the archive, the track record) is
-    // checked by static-pages.test.mjs; the rest are previews only.
+    // Step 133: an address that was retired is a small page that sends the
+    // reader on to the page it opens, with that page's card. The app is not
+    // started for an address that is left at once (step133.test.mjs).
+    const target = CARDS.SHARE_ALIASES[p];
+    if (target) {
+      assert.ok(html.includes(`<meta http-equiv="refresh" content="0; url=${target}" />`), `${p}: sends the reader on without JavaScript`);
+      assert.ok(html.includes(`location.replace(${JSON.stringify(target)}+location.search+location.hash)`), `${p}: and with it, keeping the query and the anchor`);
+      assert.deepEqual(t.canonical, [`https://minervaims.org${target}`], `${p}: the page it opens is the canonical one`);
+      assert.doesNotMatch(html, /<script type="module"|id="root"|id="mims-static"/, `${p}: no page of its own`);
+      continue;
+    }
+    // A page the build writes in full (the archive, the track record, and
+    // since Step 133 every public page) is checked by static-pages.test.mjs
+    // and step133.test.mjs; the rest are previews only.
     if (html.includes('id="mims-page-data"')) continue;
     assert.doesNotMatch(html, /#root\{display:none\}/, `${p}: the app draws the page, as at any address`);
     assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/, `${p}: the app starts as it always did`);

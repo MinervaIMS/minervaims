@@ -6,6 +6,7 @@ import { headTags } from '@/lib/seo/head-tags';
 import { releaseStaticPage } from '@/lib/page-data';
 import { ROUTE_META, type RouteMeta } from '@/lib/seo/routes';
 import { breadcrumbSchema, graph, type JsonLd } from '@/lib/seo/structured-data';
+import { SOCIETY_LINE_NAMED } from '@/lib/society-description';
 
 // =====================================================================
 // Seo: one component, every page, every tag.
@@ -91,7 +92,7 @@ export function Seo({
   const resolvedDescription =
     description ??
     meta?.description ??
-    'Minerva Investment Management Society is the Bocconi University student society for investment research and portfolio management.';
+    SOCIETY_LINE_NAMED;
   const resolvedSocialTitle = socialTitle ?? meta?.socialTitle ?? resolvedTitle;
   const resolvedNoindex = noindex ?? meta?.noindex ?? false;
 

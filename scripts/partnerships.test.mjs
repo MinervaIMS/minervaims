@@ -22,13 +22,19 @@ test('two pages, two addresses, the company page keeping its stored key', () => 
   const app = read('src/App.tsx');
   assert.match(app, /<Route path="\/company-relations" element=\{<Suspense fallback=\{<PageLoader \/>\}><PageVisibilityGate pageKey="partnerships"><CompanyRelations \/>/);
   assert.match(app, /<Route path="\/partnerships" element=\{<Suspense fallback=\{<PageLoader \/>\}><PageVisibilityGate pageKey="partners"><Partnerships \/>/);
+  // Step 133: a page's words are in its file of src/lib/pages-content, which
+  // the page and its HTML copy both read; the page keeps the markup.
   const company = read('src/pages/CompanyRelations.tsx');
-  assert.match(company, /<PageIntroduction title="Company relations" transparentBackground \/>/);
+  assert.match(company, /<PageIntroduction title=\{COMPANY_RELATIONS\.title\} transparentBackground \/>/);
+  assert.match(read('src/lib/pages-content/company-relations.ts'), /export const COMPANY_RELATIONS = \{\s*title: 'Company relations',/);
   assert.match(company, /<Seo page="\/company-relations" \/>/);
   assert.match(company, /<NumbersSection pageKey="partnerships" \/>/);
   const partners = read('src/pages/Partnerships.tsx');
-  assert.match(partners, /<PageIntroduction title="Partnerships" transparentBackground \/>/);
-  assert.match(partners, /Our current agreements will be listed here\./, 'it starts empty and says so');
+  const partnersWords = read('src/lib/pages-content/partnerships.ts');
+  assert.match(partners, /<PageIntroduction title=\{PARTNERSHIPS\.title\} transparentBackground \/>/);
+  assert.match(partnersWords, /export const PARTNERSHIPS = \{\s*title: 'Partnerships',/);
+  assert.match(partners, /\{PARTNERSHIPS\.none\.body\}/);
+  assert.match(partnersWords, /none: \{ body: "Our current agreements will be listed here\.",/, 'it starts empty and says so');
   const hide = read('src/lib/hideable-pages.ts');
   assert.match(hide, /\{ key: 'partnerships',\s+label: 'Company relations', path: '\/company-relations'/);
   assert.match(hide, /\{ key: 'partners',\s+label: 'Partnerships', path: '\/partnerships'/);
@@ -47,11 +53,14 @@ test('both are reached the same ways, and Contacts gives them equal weight', () 
   assert.match(llms, /- \[Company relations\]\(https:\/\/minervaims\.org\/company-relations\):/);
   assert.match(llms, /- \[Partnerships\]\(https:\/\/minervaims\.org\/partnerships\):/);
   const contacts = read('src/pages/Contacts.tsx');
-  for (const [title, href] of [['Company relations', '/company-relations'], ['Partnerships', '/partnerships']]) {
+  const contactsWords = read('src/lib/pages-content/contacts.ts');
+  for (const [key, title, href] of [['company', 'Company relations', '/company-relations'], ['partnerships', 'Partnerships', '/partnerships']]) {
     // Step 107: the same section for both. Step 114: the paragraph beside
     // its link, and the figures at the end of the page (NumbersSection).
-    const re = new RegExp(`<div className="mt-section-sm md:mt-section">\\s*<h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">\\s*${title}\\s*</h2>\\s*<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">\\s*<p className="font-body text-body-lg text-muted-foreground max-w-3xl">[^<]+</p>\\s*<Link to="${href}" className="cta-link whitespace-nowrap shrink-0">\\s*Visit ${title}`);
+    // Step 133: the words come from pages-content/contacts.ts.
+    const re = new RegExp(`<div className="mt-section-sm md:mt-section">\\s*<h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">\\s*\\{CONTACTS\\.${key}\\.heading\\}\\s*</h2>\\s*<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">\\s*<p className="font-body text-body-lg text-muted-foreground max-w-3xl">\\s*\\{CONTACTS\\.${key}\\.body\\}\\s*</p>\\s*<Link to="${href}" className="cta-link whitespace-nowrap shrink-0">\\s*\\{CONTACTS\\.${key}\\.link\\.label\\}`);
     assert.match(contacts, re, `${title}: the same section as the other`);
+    assert.match(contactsWords, new RegExp(`${key}: \\{ heading: '${title}', body: "[^"]+", link: \\{ href: '${href}', label: 'Visit ${title}' \\} \\},`), `${title}: its heading, paragraph and link`);
   }
   assert.match(contacts, /<NumbersSection pageKey="contacts" \/>\s*<\/>\s*\);\s*\};\s*export default Contacts;/, 'the figures close the page');
   assert.doesNotMatch(contacts, /Partnerships &amp; Collaborations/);
@@ -61,9 +70,12 @@ test('two kinds of partner since Step 114 (the President\'s request), no service
   // Step 105 had one list of student associations; Step 114 brought back
   // the companies, as Partner companies, apart from the associations.
   const page = read('src/pages/Partnerships.tsx');
-  assert.match(page, />Partner companies<\/h2>/);
-  assert.match(page, />Student associations<\/h2>/);
-  for (const p of ['src/pages/Partnerships.tsx', 'src/components/admin/PartnershipsManagement.tsx', 'src/lib/partnerships-api.ts', 'supabase/functions/admin-partnerships/index.ts', 'src/pages/Contacts.tsx', 'src/pages/CompanyRelations.tsx', 'src/lib/seo/routes.ts', 'public/llms.txt', 'src/lib/workspace-guide.ts', 'src/lib/workspace-manual.ts']) {
+  const words = read('src/lib/pages-content/partnerships.ts');
+  assert.match(page, />\{PARTNERSHIPS\.companies\.heading\}<\/h2>/);
+  assert.match(page, />\{PARTNERSHIPS\.associations\.heading\}<\/h2>/);
+  assert.match(words, /companies: \{ heading: 'Partner companies',/);
+  assert.match(words, /associations: \{ heading: 'Student associations',/);
+  for (const p of ['src/pages/Partnerships.tsx', 'src/lib/pages-content/partnerships.ts', 'src/lib/pages-content/contacts.ts', 'src/lib/pages-content/company-relations.ts', 'src/components/admin/PartnershipsManagement.tsx', 'src/lib/partnerships-api.ts', 'supabase/functions/admin-partnerships/index.ts', 'src/pages/Contacts.tsx', 'src/pages/CompanyRelations.tsx', 'src/lib/seo/routes.ts', 'public/llms.txt', 'src/lib/workspace-guide.ts', 'src/lib/workspace-manual.ts']) {
     assert.doesNotMatch(read(p), /service provider|service_provider/i, p);
   }
   assert.match(read('src/components/admin/PartnershipsManagement.tsx'), /prior request to the CASA Committee \(Statute, Art\. 26\)/);

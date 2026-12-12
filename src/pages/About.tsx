@@ -9,39 +9,14 @@ import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import aboutBgAsset from "@/assets/mims-about-us.webp.asset.json";
 import { heroImage } from "@/lib/asset-image";
 import { NumbersSection } from '@/components/numbers/NumbersSection';
+import { useKeyNumbers } from '@/hooks/useKeyNumbers';
+import { ABOUT } from '@/lib/pages-content/about';
+import { SOCIETY_SHORT_IT, SOCIETY_WHAT, networkFigures, networkSentenceIt } from '@/lib/society-description';
 
-/**
- * What We Do, as three labelled blocks.
- *
- * The copy lives here rather than in the markup so the three blocks are
- * unmistakably one set: they are rendered by one loop, so no block can
- * drift out of the layout the other two share, and adding or reordering
- * one is an edit to this list rather than to the page.
- */
-const WHAT_WE_DO: { label: string; body: string }[] = [
-  {
-    label: "Learn",
-    body:
-      "Members research markets within specialised divisions and publish what they find: equity reports, " +
-      "macroeconomic articles, investment outlooks and quantitative papers, all structured to professional " +
-      "investment-industry standards. Publications carry their authors' names and are released through the Society's archive.",
-  },
-  {
-    label: "Meet",
-    body:
-      "Work here is done in teams, under deadlines, alongside peers who are ambitious and generous with what they " +
-      "know. Members develop professional experience in a firm-style environment and build relationships lasting " +
-      "far beyond their time in the Society. Internal presentations, regular aperitivos, and more keep the membership " +
-      "close across divisions.",
-  },
-  {
-    label: "Engage",
-    body:
-      "Each semester Minerva hosts professionals from leading financial institutions for panels and talks, organises " +
-      "company visits, and runs calls with an alumni network now working across major financial centres. The result " +
-      "is a view of the industry formed from the people inside it, not from a brochure.",
-  },
-];
+// The page's words are in src/lib/pages-content/about.ts (Step 133): the page and
+// the copy of it the build writes for readers without JavaScript read the
+// same constants, so the two cannot say different things.
+const WHAT_WE_DO = ABOUT.whatWeDo.blocks;
 
 const About = () => {
   const aboutBg = heroImage(aboutBgAsset.url);
@@ -50,7 +25,9 @@ const About = () => {
   // the page opening on the bright, unshaded picture and darkening a moment
   // later. Both `.hero-overlay` and `.page-intro-overlay` use this same asset.
   const imagesLoaded = useImagePreload([aboutBg, HERO_OVERLAY_URL]);
-
+  // The alumni network's figures, for the Italian summary: the registry's,
+  // as everywhere (the number rule).
+  const network = networkFigures(useKeyNumbers());
 
   if (!imagesLoaded) {
     return <PageLoader />;
@@ -65,7 +42,7 @@ const About = () => {
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
           <PageIntroduction
-            title="About"
+            title={ABOUT.title}
             transparentBackground
           />
         </div>
@@ -78,7 +55,7 @@ const About = () => {
           other boundary on the page has. */}
       <section className="bg-background text-foreground pt-section-sm md:pt-section pb-10 md:pb-16">
         <div className="container">
-          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-left text-accent">What We Do</h2>
+          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-left text-accent">{ABOUT.whatWeDo.heading}</h2>
           {/* A LEAD, THEN THREE LABELLED BLOCKS. Four paragraphs of equal
               weight gave the reader nothing to navigate by; a label in the
               margin tells them what each block is before they read it, and
@@ -91,9 +68,13 @@ const About = () => {
                 is closer to seventy, which is where a reader stops losing
                 their place between lines. */}
             <p className="mx-auto max-w-[50.4rem] text-center font-serif text-heading leading-snug text-muted-foreground whitespace-pre-line">
-              {" "}Minerva Investment Management Society is promoted and run by students of Bocconi University. Founded in
-              2017, it's Bocconi's first association dedicated to asset management and the only one with
-              student-managed virtual funds.{"  "}
+              {ABOUT.whatWeDo.lead}
+            </p>
+            {/* What the Society does, in the one description every page
+                shares (src/lib/society-description.ts, Step 133): the lead
+                says who and since when, this sentence says what. */}
+            <p className="mx-auto mt-6 max-w-[50.4rem] text-center font-body text-body-lg leading-relaxed text-muted-foreground" data-society-what>
+              {SOCIETY_WHAT}
             </p>
 
             {/* The three blocks stay at their previous measure, now centred
@@ -115,6 +96,16 @@ const About = () => {
                 </div>
               ))}
             </div>
+
+            {/* The same description in Italian (Step 133): for readers and for
+                questions asked in Italian, marked as Italian for a screen
+                reader. One source, as the English above. */}
+            <div className="mx-auto max-w-4xl border-t border-separator pt-8 md:pt-10" lang="it" data-society-italian>
+              <h3 className="font-body text-xs uppercase tracking-wider text-muted-foreground">{ABOUT.italian.heading}</h3>
+              <p className="mt-3 font-body text-body leading-relaxed text-muted-foreground">
+                {SOCIETY_SHORT_IT} {networkSentenceIt(network)}
+              </p>
+            </div>
           </div>
 
         </div>
@@ -128,14 +119,14 @@ const About = () => {
       <section className="bg-background pt-10 md:pt-16">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Our Track Record
+            {ABOUT.track.heading}
           </h2>
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-              The reports published by each division every year, the funds&apos; returns and risk, the events and speakers, and the members and alumni of each semester, counted from the association&apos;s own records, with their definitions.
+              {ABOUT.track.body}
             </p>
-            <Link to="/track-record" className="cta-link whitespace-nowrap shrink-0">
-              See The Track Record
+            <Link to={ABOUT.track.link.href} className="cta-link whitespace-nowrap shrink-0">
+              {ABOUT.track.link.label}
             </Link>
           </div>
         </div>
@@ -146,19 +137,19 @@ const About = () => {
       <section className="bg-background pt-10 md:pt-16 pb-section-sm md:pb-section">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Readings Curated By Our Members
+            {ABOUT.readings.heading}
           </h2>
           {/* DESCRIPTION AND CTA FIRST, THEN THE LIBRARY. The sentence and
               the way in are read before the visual bookcase is shown. */}
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 mb-10 md:mb-14">
             <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-              A curated set of essential finance readings, built by MIMS and shared across students, members and alumni. Explore landmark papers, technical textbooks and free-time books, each recommended with a clear rationale to accelerate learning.
+              {ABOUT.readings.body}
             </p>
             <Link
-              to="/readings"
+              to={ABOUT.readings.link.href}
               className="cta-link whitespace-nowrap shrink-0"
             >
-              Discover Our Library
+              {ABOUT.readings.link.label}
             </Link>
           </div>
           <div>
@@ -170,7 +161,15 @@ const About = () => {
       {/* SECTION 4 - Organisational Structure */}
       <section id="organisational-structure" className="bg-background py-section-sm md:py-section">
         <div className="container">
-          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Roles &amp; Divisions</h2>
+          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">{ABOUT.structure.heading}</h2>
+
+          {/* How the Society is organised, in words (Step 133): what the
+              chart below draws, readable by anybody and by any machine, and
+              the two division names older descriptions still use. */}
+          <div className="mb-10 max-w-4xl space-y-4 md:mb-14" data-about-structure>
+            <p className="font-body text-body-lg text-muted-foreground">{ABOUT.structure.intro}</p>
+            <p className="font-body text-body text-muted-foreground">{ABOUT.structure.former}</p>
+          </div>
 
           {/* The chart carries its own call to action: the label follows the
               selected division, so it lands on that division's team. */}

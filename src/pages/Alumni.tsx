@@ -28,6 +28,12 @@ import footerLogo from '@/assets/footer-logo.svg';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccess } from '@/hooks/useAccess';
 import { workspacePath } from '@/lib/workspace-nav';
+import { AlumniNetworkFigures, type AlumniCareers } from '@/components/alumni/AlumniNetworkFigures';
+import { useKeyNumbers } from '@/hooks/useKeyNumbers';
+import { pageDataKey, readPageData } from '@/lib/page-data';
+import { ALUMNI } from '@/lib/pages-content/alumni';
+import { networkFigures } from '@/lib/society-description';
+import { isTrackRecordData } from '@/lib/track-record';
 
 // =====================================================================
 // Public alumni page. The full directory is a privilege of the workspace
@@ -74,6 +80,16 @@ const CONTACT = 'as.minerva@unibocconi.it';
 /** Step 120: how many alumni the public page shows (public_alumni_directory returns this many). */
 const PUBLIC_ALUMNI_SHOWN = 50;
 
+/**
+ * What the build wrote into this page's HTML (Step 133, vite.static-pages.ts):
+ * the career areas the copy for readers without JavaScript shows, so the
+ * page and that copy give the same figures to the digit.
+ */
+interface AlumniPageData { careers: AlumniCareers | null }
+
+/** How long the page waits for the career areas before it is drawn without them. */
+const CAREERS_WAIT_MS = 2500;
+
 /** The workspace's alumni directory, where signing in leads. */
 const WORKSPACE_ALUMNI = workspacePath('people', 'people-alumni');
 
@@ -115,22 +131,22 @@ function AlumniAccessCallout() {
           />
           <div>
             <h3 id="alumni-access" className="font-serif text-2xl md:text-[1.75rem] leading-tight">
-              The full alumni network is in the Minerva Workspace
+              {ALUMNI.access.heading}
             </h3>
             <p className="mt-2 max-w-2xl font-body text-[15px] leading-relaxed text-accent-foreground/85">
-              To ask for access, write to{' '}
+              {ALUMNI.access.before}{' '}
               <a href={askFor} className="underline underline-offset-4 hover:text-accent-foreground">{CONTACT}</a>
-              {' '}with your name, surname, email, year of graduation.
+              {' '}{ALUMNI.access.after}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center md:flex-col md:items-stretch lg:flex-row lg:items-center">
           {opens ? (
-            <Link to={WORKSPACE_ALUMNI} className="alumni-access__cta" data-alumni-access-cta>Open the alumni network</Link>
+            <Link to={WORKSPACE_ALUMNI} className="alumni-access__cta" data-alumni-access-cta>{ALUMNI.access.open}</Link>
           ) : user ? (
-            <a href={askFor} className="alumni-access__cta" data-alumni-access-cta>Ask for access</a>
+            <a href={askFor} className="alumni-access__cta" data-alumni-access-cta>{ALUMNI.access.ask}</a>
           ) : (
-            <Link to="/auth" state={{ from: WORKSPACE_ALUMNI }} className="alumni-access__cta" data-alumni-access-cta>Sign in to the Workspace</Link>
+            <Link to="/auth" state={{ from: WORKSPACE_ALUMNI }} className="alumni-access__cta" data-alumni-access-cta>{ALUMNI.access.signIn}</Link>
           )}
         </div>
       </div>
@@ -160,6 +176,29 @@ const Alumni = () => {
   // the page opening on the bright, unshaded picture and darkening a moment
   // later. Both `.hero-overlay` and `.page-intro-overlay` use this same asset.
   const imagesLoaded = useImagePreload([alumniBg, HERO_OVERLAY_URL]);
+
+  // THE NETWORK IN FIGURES (Step 133). The three totals are the registry's
+  // (the number rule); the career areas come with the page when the build
+  // wrote them into its HTML, and are read from the same public function as
+  // the Track Record otherwise, before the page is shown, so nothing on it
+  // moves or changes once it is on screen.
+  const network = networkFigures(useKeyNumbers());
+  const [embedded] = useState(() => readPageData<AlumniPageData>(pageDataKey.alumni()));
+  const [careers, setCareers] = useState<AlumniCareers | null>(embedded?.careers ?? null);
+  const [careersSettled, setCareersSettled] = useState(!!embedded?.careers);
+  useEffect(() => {
+    if (careersSettled) return;
+    let alive = true;
+    const cap = window.setTimeout(() => { if (alive) setCareersSettled(true); }, CAREERS_WAIT_MS);
+    (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: unknown }>)('public_track_record')
+      .then(({ data, error }) => {
+        if (!alive || error || !isTrackRecordData(data)) return;
+        setCareers({ alumni_areas: data.alumni_areas ?? [], alumni_without_area: data.alumni_without_area ?? 0 });
+      }, () => undefined)
+      .finally(() => { if (alive) setCareersSettled(true); });
+    return () => { alive = false; window.clearTimeout(cap); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -316,7 +355,7 @@ const Alumni = () => {
     { id: 'founder-5', name: 'Stefano', surname: 'Serio', degree: "MSC FINANCE\nCLASS OF 2020", graduation_year: 2020, job_area: 'Consulting', company: 'McKinsey&Co', city: normaliseCity('Milan'), linkedin_url: 'https://www.linkedin.com/in/stefano-serio-a272a6136/' },
   ];
 
-  if (isDataLoading || !imagesLoaded) {
+  if (isDataLoading || !imagesLoaded || !careersSettled) {
     return <PageLoader />;
   }
 
@@ -328,7 +367,7 @@ const Alumni = () => {
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
           <PageIntroduction
-            title="Alumni"
+            title={ALUMNI.title}
             transparentBackground
           />
         </div>
@@ -338,10 +377,10 @@ const Alumni = () => {
       <section className="pt-section-sm md:pt-section bg-background">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            A Global Network, Still Close
+            {ALUMNI.intro.heading}
           </h2>
           <p className="font-body text-body-lg text-muted-foreground">
-            MIMS alumni form an international community across leading banks, boutiques, hedge funds and asset managers, as well as consultancies and top academic programmes worldwide. The network reflects the breadth of paths taken by members during and after their time in the Society, whether continuing with MSc or PhD studies, or building careers in major financial centres. The organisations shown below provide a snapshot of where our alumni study and work today, reinforcing the reach of a truly global community that remains closely connected to MIMS. Former members stay actively engaged through mentoring and alumni calls, supporting current students with practical guidance on academic choices, recruitment processes and early-career development. Further down the page you can explore the first part of the alumni directory, with our founders highlighted.
+            {ALUMNI.intro.body}
           </p>
         </div>
       </section>
@@ -377,7 +416,7 @@ const Alumni = () => {
 
         {/* Our Founders. The 2017 founding milestone on /about links straight here. */}
         <div id="founders" className="mb-section-sm md:mb-section scroll-mt-28">
-          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Our Founders back in 2017</h2>
+          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">{ALUMNI.founders.heading}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-[.7rem] md:gap-5">
             {founders.map((founder) => (
               <article
@@ -439,7 +478,7 @@ const Alumni = () => {
             under it. No descriptive copy - the list underneath is the
             description. */}
         <h2 id="alumni-list" className="scroll-mt-28 font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-          Alumni List
+          {ALUMNI.list.heading}
         </h2>
 
         {/* Filters: options span the ENTIRE alumni base; no labels, body font,
@@ -510,7 +549,7 @@ const Alumni = () => {
                 {hiddenMatches === 0 && <>.</>}
               </>
             ) : (
-              <>Showing the first {alumni.length} of {directory?.total ?? alumni.length} alumni.</>
+              <>{ALUMNI.list.showing(alumni.length, directory?.total ?? alumni.length)}</>
             )}
           </p>
         </div>
@@ -658,6 +697,13 @@ const Alumni = () => {
         )}
 
       </div>
+
+      {/* Step 133: how large the network is, that its directory is private
+          and where it is kept, and the career areas, in full sentences.
+          After the fifty names and before the key figures (the President's
+          choice): the list above it is a part of the directory, and this
+          says how large the whole is. */}
+      <AlumniNetworkFigures figures={network} careers={careers} shown={alumni.length || PUBLIC_ALUMNI_SHOWN} />
 
       {/* <Page> in numbers: the last section before the footer (Step 92). */}
       <NumbersSection pageKey="alumni" />

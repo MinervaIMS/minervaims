@@ -25,6 +25,8 @@
 // sentence that states what is on the page.
 // =====================================================================
 
+import { SOCIETY_LINE } from '../society-description';
+
 export interface RouteMeta {
   /** The `<title>`, without the site suffix, which is added by `Seo`. */
   title: string;
@@ -51,8 +53,8 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/': {
     title: 'Minerva Investment Management Society',
     socialTitle: 'Minerva Investment Management Society, Bocconi University',
-    description:
-      'The Bocconi University student society for investment research and portfolio management: five research divisions, two student-managed funds, and a public research archive.',
+    // The one description of the Society (lib/society-description.ts, Step 133).
+    description: SOCIETY_LINE,
     priority: 1.0,
     changefreq: 'weekly',
   },
@@ -73,7 +75,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/people/alumni': {
     title: 'Alumni Network',
     description:
-      'Where Minerva IMS alumni work today, across investment banks, asset managers, hedge funds, consultancies and graduate programmes worldwide, and the calls they hold with members.',
+      'The Minerva IMS alumni network in figures: alumni, firms and countries, career areas from sales and trading to asset management and hedge funds, and the alumni calls.',
     priority: 0.7,
     changefreq: 'monthly',
   },
@@ -87,7 +89,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/archive': {
     title: 'Research Archive',
     description:
-      'Every report published by Minerva IMS: equity research, investment outlooks, macro analysis, fund updates and quantitative papers, searchable by division, fund and year.',
+      'Every report published by Minerva IMS: equity research, investment outlooks and trade ideas, macro analysis, fund updates and quantitative papers, by division, fund and year.',
     priority: 0.9,
     changefreq: 'weekly',
   },
@@ -102,7 +104,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Join Us: Recruiting and Admissions',
     socialTitle: 'Apply to Minerva Investment Management Society',
     description:
-      'Admissions to Minerva IMS, the Bocconi society founded in 2017 and dedicated to asset management: what each division does, what the application asks for, and how selection works.',
+      'Admissions to Minerva IMS, the Bocconi student association founded in 2017: what each division does, what the application asks for, and how selection works.',
     priority: 0.9,
     changefreq: 'weekly',
   },

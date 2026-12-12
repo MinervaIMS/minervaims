@@ -201,7 +201,8 @@ test('the scene needs three.js and its renderer and nothing else', () => {
   assert.deepEqual(outside.sort(), ['@react-three/fiber', 'react', 'three']);
   assert.match(beams, /const CAMERA = \{ position: \[0, 0, 20\] as \[number, number, number\], fov: 30 \};/);
   assert.match(beams, /<Canvas\s+dpr=\{\[1, 1\.5\]\}\s+camera=\{CAMERA\}/);
-  assert.match(beams, /<group rotation=\{\[0, 0, THREE\.MathUtils\.degToRad\(rotation\)\]\}>/);
+  // Step 133: the scene's own elements are made by a call, never written as tags (see step133.test.mjs).
+  assert.match(beams, /\{three\('group', \{ rotation: \[0, 0, THREE\.MathUtils\.degToRad\(rotation\)\] \},/);
   assert.match(beams, /import \{ webglAvailable \} from '@\/lib\/card-ground';/);
   // Nothing else in the app reaches for the helper library or a file inside three.js.
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [join(dir, e.name)] : []));

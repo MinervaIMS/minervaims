@@ -7,6 +7,7 @@ import macroBgAsset from '@/assets/MIMS_Macro_Research.webp.asset.json';
 import portfolioBgAsset from '@/assets/MIMS_Portfolio_Management.webp.asset.json';
 import quantBgAsset from '@/assets/mims-quant-research.webp.asset.json';
 import { assetSrcSet, sizedAsset } from '@/lib/asset-image';
+import { HOME, HOME_DIVISIONS } from '@/lib/pages-content/home';
 
 interface DivisionCard {
   division: Division;
@@ -14,38 +15,21 @@ interface DivisionCard {
   description: string;
 }
 
-const cards: DivisionCard[] = [
-  {
-    division: 'equity',
-    background: equityBgAsset.url,
-    description:
-      'Equity Research covers listed companies through fundamental analysis. The team studies business models, industry dynamics and financial statements, builds valuation models, and publishes clear investment theses with key catalysts and risks.',
-  },
-  {
-    division: 'investment',
-    background: investmentBgAsset.url,
-    description:
-      'Investment Research provides cross-asset market views. The team analyses macro conditions and valuations across equities, fixed income, FX and commodities, and publishes outlooks and trade ideas to guide portfolio positioning and risk-taking.',
-  },
-  {
-    division: 'macro',
-    background: macroBgAsset.url,
-    description:
-      'Macro Research analyses global growth, inflation and policy. The team develops scenarios on central banks, fiscal policy and structural trends, and explains how these drivers affect markets, asset prices and portfolio risks.',
-  },
-  {
-    division: 'portfolio',
-    background: portfolioBgAsset.url,
-    description:
-      "Portfolio Management runs MIMS' student-managed portfolios. The team turns research into allocations, sizes positions, monitors exposures and performance, and documents rebalancing decisions through due diligence and transparent reporting.",
-  },
-  {
-    division: 'quant',
-    background: quantBgAsset.url,
-    description:
-      'Quantitative Research builds data-driven models and tools. The team applies statistics, machine learning and derivatives modelling to support forecasting, portfolio construction and risk measurement, publishing technical research and practical frameworks.',
-  },
-];
+// What each card says is in src/lib/pages-content/home.ts (Step 133), which the
+// copy of the homepage for readers without JavaScript reads as well.
+const BACKGROUNDS: Record<Division, string> = {
+  equity: equityBgAsset.url,
+  investment: investmentBgAsset.url,
+  macro: macroBgAsset.url,
+  portfolio: portfolioBgAsset.url,
+  quant: quantBgAsset.url,
+} as Record<Division, string>;
+
+const cards: DivisionCard[] = HOME_DIVISIONS.map((c) => ({
+  division: c.division as Division,
+  background: BACKGROUNDS[c.division as Division],
+  description: c.description,
+}));
 
 const DivisionScrollStack = () => {
   return (
@@ -111,7 +95,7 @@ const DivisionScrollStack = () => {
                   to={`/divisions/${division}`}
                   className="inline-block bg-background text-foreground font-serif text-base md:text-lg px-6 py-3 md:px-10 md:py-4 hover:opacity-90 transition-opacity"
                 >
-                  Visit Division
+                  {HOME.divisionLink}
                 </Link>
               </div>
             </div>

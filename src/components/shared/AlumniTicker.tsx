@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Link } from 'react-router-dom';
+import { useKeyNumbers } from '@/hooks/useKeyNumbers';
+import { ALUMNI_BAND } from '@/lib/pages-content/home';
+import { CAREERS_LINK } from '@/lib/pages-content/shared';
+import { NETWORK_PRIVATE, networkCount, networkFigures } from '@/lib/society-description';
 
 const PIXELS_PER_SECOND_DESKTOP = 55;
 const PIXELS_PER_SECOND_MOBILE  = 28;
@@ -500,6 +505,7 @@ export const ALUMNI_TICKER_NAMES = { employers: EMPLOYERS, academia: ACADEMIA };
 
 const AlumniTicker = () => {
   const isMobile = useIsMobile();
+  const network = networkFigures(useKeyNumbers());
 
   // THE LOGOS ARE FETCHED WHEN THE READER COMES NEAR (Step 102).
   //
@@ -531,8 +537,16 @@ const AlumniTicker = () => {
     >
       <div className="container">
         <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-          Our Alumni Stand at the Forefront of Global Markets and Academia
+          {ALUMNI_BAND.heading}
         </h2>
+        {/* Step 133: how large the network is, that its directory is private
+            and where it is kept, in the Society's own figures (the registry's,
+            exact, with their date), before the names of the employers. */}
+        <p className="mb-8 max-w-4xl font-body text-body-lg text-muted-foreground md:mb-10" data-alumni-network>
+          <span className="text-foreground">{networkCount(network, "Minerva's")}</span>{' '}
+          {NETWORK_PRIVATE}{' '}
+          <Link to={CAREERS_LINK.href} className="whitespace-nowrap text-accent underline underline-offset-4">{CAREERS_LINK.label}</Link>.
+        </p>
       </div>
 
       {(isMobile ? MOBILE_ROWS : ROWS).map((row) => (

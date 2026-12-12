@@ -7,114 +7,15 @@ import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import milanBgAsset from "@/assets/MIMS_Milan_Background-v2.webp.asset.json";
 import { heroImage } from "@/lib/asset-image";
 import { NumbersSection } from '@/components/numbers/NumbersSection';
+import { COLLABORATION_FORMATS, COMPANY_RELATIONS, ENGAGEMENT_FRAMEWORK } from '@/lib/pages-content/company-relations';
 
-interface Format {
-  title: string;
-  duration: string;
-  audience: string;
-  format: string;
-  description: string;
-}
+// The page's words, its four formats and the framework are in
+// src/lib/pages-content/company-relations.ts (Step 133): the copy of the page the build writes
+// for readers without JavaScript reads the same constants.
+const FORMATS = COLLABORATION_FORMATS;
+const FRAMEWORK = ENGAGEMENT_FRAMEWORK;
+const SPEC_LABELS = COMPANY_RELATIONS.specLabels;
 
-const FORMATS: Format[] = [
-  {
-    title: "1. On-campus Guest Speakers Panel",
-    duration: "60 - 90 minutes, between 18:30 and 20:30",
-    audience: "50 - 150 students, open to the Bocconi community",
-    format: "In person, moderated by a Bocconi Core Faculty member",
-    description:
-      "A member of your team participates in a structured panel discussion on a theme of substantive professional and academic interest. All on-campus events with external speakers require the presence of a Bocconi Core Faculty member acting as moderator.",
-  },
-  {
-    title: "2. In-company Visit",
-    duration: "Few hours, half or full day",
-    audience: "15 - 45 Society members",
-    format: "On-site at your offices",
-    description:
-      "A selected delegation of Society members visits your offices for a structured programme covering divisional operations, current areas of focus, and exchanges with junior and senior professionals.\n",
-  },
-  {
-    title: "3. Online Seminar or Guest Speakers Panel",
-    duration: "45 - 90 minutes",
-    audience: "Variable; open to the community or reserved to members",
-    format: "Remote, via Microsoft Teams",
-    description:
-      "Professionals deliver a session in a structured online format. When open to the broader community, the session follows the same moderation and panel requirements as on-campus events.",
-  },
-  {
-    title: "4. Case Study & Editorial Exchange",
-    duration: "60 - 120 minutes\n",
-    audience: "Society analysts and division heads",
-    format: "In person or remote",
-    description:
-      "A private engagement with our research divisions, structured around a specific theme or area of inquiry. This may take the form of a briefing, a closed roundtable, or an informal exchange in connection with one of our publications.\n",
-  },
-];
-
-const FRAMEWORK: { topic: string; terms: string }[] = [
-  {
-    topic: "Content and theme",
-    terms:
-      "All events must address a topic of substantive and general interest. Sessions may not function as a presentation of a single firm, product, or service.",
-  },
-  {
-    topic: "Panel composition",
-    terms:
-      "A minimum of two external speakers is required for on-campus and online events. No more than two speakers from the same organisation may participate. Gender diversity within every panel is mandatory.",
-  },
-  {
-    topic: "Academic moderation",
-    terms:
-      "A Bocconi Core Faculty member must moderate all events involving external speakers open to the student community.",
-  },
-  {
-    topic: "Lead time",
-    terms:
-      "A minimum of five to six weeks is required prior to the proposed date to accommodate internal approvals, room allocation, and faculty coordination.",
-  },
-  {
-    topic: "Branding and logos",
-    terms:
-      "Partner logos may not appear on event materials, posters, social media content, or the Society website. Where pre-approved by the University, the written acknowledgement \u201Cin collaboration with\u2026\u201D may be used.",
-  },
-  {
-    topic: "Continuative agreements",
-    terms:
-      "The Society cannot enter into formal multi-initiative framework agreements. Each engagement is submitted for approval individually.",
-  },
-  {
-    topic: "Financial sponsorship",
-    terms:
-      "Where a company wishes to provide financial support for an initiative, such arrangements are managed through Bocconi\u2019s Market & Partners office and are not administered by the Society directly.",
-  },
-  {
-    topic: "Approval process",
-    terms:
-      "Initiatives open to the student community are subject to approval by the Comitato CASA, Bocconi\u2019s student activity committee.",
-  },
-];
-
-/**
- * The three practical facts, which sit together beneath the explanation.
- *
- * `description` is deliberately NOT here: it is the sentence that says
- * what the format is, and it is set as prose above rather than as the
- * fourth row of a specification.
- */
-const SPEC_LABELS: { key: 'duration' | 'audience' | 'format'; label: string }[] = [
-  { key: "duration", label: "Duration" },
-  { key: "audience", label: "Audience" },
-  { key: "format", label: "Format" },
-];
-
-/**
- * "1. On-campus Guest Speakers Panel" -> "On-campus Guest Speakers Panel".
- *
- * The numbers used to be typed into the titles. They are drawn from the
- * list's own order now, so this removes a prefix if one is still there and
- * leaves a title that never had one alone. It means the copy can be edited
- * either way round without the numeral appearing twice.
- */
 const stripLeadingNumber = (title: string) => title.replace(/^\s*\d+[.)]\s*/, '');
 
 // =====================================================================
@@ -151,7 +52,7 @@ const CompanyRelations = () => {
         />
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
-          <PageIntroduction title="Company relations" transparentBackground />
+          <PageIntroduction title={COMPANY_RELATIONS.title} transparentBackground />
         </div>
       </div>
 
@@ -159,15 +60,15 @@ const CompanyRelations = () => {
       <section className="py-section-sm md:py-section bg-background">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Let's make it happen
+            {COMPANY_RELATIONS.intro.heading}
           </h2>
           <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-            Minerva Investment Management Society welcomes engagement with companies and institutions whose interests align with our commitment to rigorous financial research and academic excellence.&nbsp;
+            {COMPANY_RELATIONS.intro.first}&nbsp;
             <br />
-            We offer a range of structured formats, each governed by the framework Bocconi University establishes for its recognised student associations.
+            {COMPANY_RELATIONS.intro.second}
           </p>
           <p className="font-body text-body text-muted-foreground max-w-3xl mt-4">
-            Our agreements with other student associations are on{' '}
+            {COMPANY_RELATIONS.intro.partnerships.before}{' '}
             <Link to="/partnerships" className="text-accent underline underline-offset-4 hover:opacity-80">Partnerships</Link>.
           </p>
         </div>
@@ -180,15 +81,15 @@ const CompanyRelations = () => {
             <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-8 md:gap-10 items-center">
               <div>
                 <h2 className="font-serif text-heading text-background">
-                  Begin the Conversation to Partner with Minerva
+                  {COMPANY_RELATIONS.begin.heading}
                 </h2>
                 <p className="font-body text-body-lg text-background/85 mt-4 max-w-xl leading-relaxed">
-                  Write to us with a brief description of the proposed format, the relevant theme, and those likely to be involved.&nbsp;
+                  {COMPANY_RELATIONS.begin.body}&nbsp;
                 </p>
               </div>
               <div className="md:justify-self-end md:text-right">
                 <div className="font-body uppercase tracking-[.1em] text-xs text-background/70">
-                  Write to
+                  {COMPANY_RELATIONS.begin.writeTo}
                 </div>
                 <a
                   href="mailto:as.minerva@unibocconi.it"
@@ -206,11 +107,11 @@ const CompanyRelations = () => {
       <section className="pb-section-sm md:pb-section bg-background">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Collaboration Formats
+            {COMPANY_RELATIONS.formats.heading}
           </h2>
 
           <p className="font-body text-body-lg text-muted-foreground mb-8 max-w-3xl">
-            Four ways an organisation works with the Society. Each card explains what the format is, and closes with what it costs in practical terms: how long, for whom, and where.
+            {COMPANY_RELATIONS.formats.body}
           </p>
 
           {/* ═══════════════════════════════════════════════════════════════
@@ -283,10 +184,10 @@ const CompanyRelations = () => {
       <section className="py-section-sm md:py-section bg-muted">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Regulatory&nbsp;Framework for&nbsp;Engagement
+            {COMPANY_RELATIONS.framework.heading}
           </h2>
           <p className="font-body text-body-lg text-muted-foreground mt-2">
-            All initiatives are conducted within the regulatory framework Bocconi University establishes for its recognised student associations.
+            {COMPANY_RELATIONS.framework.body}
           </p>
 
           <div className="mt-6 border-b border-separator">

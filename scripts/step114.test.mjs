@@ -152,7 +152,12 @@ test('admin-partnerships: the kind, the code and the joint work, each left alone
 
 test('the Partnerships page: two groups apart, no code, the joint work linked', () => {
   const page = code('src/pages/Partnerships.tsx');
-  assert.ok(page.indexOf('>Partner companies</h2>') > 0 && page.indexOf('>Partner companies</h2>') < page.indexOf('>Student associations</h2>'));
+  // Step 133: the two headings are read from pages-content/partnerships.ts.
+  assert.ok(page.indexOf('>{PARTNERSHIPS.companies.heading}</h2>') > 0 && page.indexOf('>{PARTNERSHIPS.companies.heading}</h2>') < page.indexOf('>{PARTNERSHIPS.associations.heading}</h2>'));
+  const words = read('src/lib/pages-content/partnerships.ts');
+  assert.match(words, /companies: \{ heading: 'Partner companies',/);
+  assert.match(words, /associations: \{ heading: 'Student associations',/);
+  assert.doesNotMatch(words, /\bcode\b|benefit/i, 'nothing about codes in the page\'s words either');
   assert.doesNotMatch(page, /\bcode\b|benefit/i, 'nothing about codes on the website');
   assert.match(page, /<Link to=\{`\/archive\/\$\{r\.slug\}`\}/, 'a joint report opens its page');
   assert.match(page, /<Link to=\{partnerEventPath\(e\.title\)\}/, 'a joint event opens the Events page at it');

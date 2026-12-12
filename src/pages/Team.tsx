@@ -14,6 +14,7 @@ import { PastBoards } from '@/components/shared/PastBoards';
 import { boardPersonsJsonLd } from '@/lib/board';
 import { SITE_URL } from '@/lib/seo/site';
 import { ORGANIZATION_ID } from '@/lib/seo/structured-data';
+import { MEMBERS } from '@/lib/pages-content/members';
 
 interface DbTeamMember {
   id: string;
@@ -104,7 +105,7 @@ const Team = () => {
       />
       <div data-page-hero>
         <PageIntroduction
-          title="Members"
+          title={MEMBERS.title}
           backgroundImage={teamBg}
         />
       </div>
@@ -120,18 +121,18 @@ const Team = () => {
         <div className="container">
           <div className="flex items-baseline justify-between gap-4 mb-6 pb-3 border-b border-separator">
             <h2 className="font-serif text-heading text-accent">
-              The Team Behind the Work
+              {MEMBERS.intro.heading}
             </h2>
           </div>
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <p className="font-body text-body-lg text-muted-foreground max-w-[46rem] flex-1">
-              Our members operate in a structured, professional environment modelled on a real investment firm: four&nbsp;research divisions feeding a central Portfolio Management team, supported by Media, Communication &amp; Operations. Each team meets regularly to develop investment views, produce publishable research and support disciplined portfolio decisions.
+              {MEMBERS.intro.body}
             </p>
             <a
               href="#organisational-structure"
               className="cta-link whitespace-nowrap shrink-0"
             >
-              Roles &amp; Divisions
+              {MEMBERS.structure.heading}
             </a>
           </div>
         </div>
@@ -156,7 +157,7 @@ const Team = () => {
       <section id="organisational-structure" className="bg-background pb-section-sm md:pb-section">
         <div className="container">
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-            Roles &amp; Divisions
+            {MEMBERS.structure.heading}
           </h2>
           <OrgChart initialFocus={activeTab} showCta={false} />
         </div>

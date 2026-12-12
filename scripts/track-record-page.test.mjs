@@ -76,7 +76,7 @@ test('one page at one address, reached the same ways as before', () => {
   assert.ok(xml.includes('<loc>https://minervaims.org/track-record</loc>'));
   assert.ok(!read('public/llms.txt').includes('minervaims.org/numbers'));
   assert.match(read('vite.key-numbers.ts'), /url: 'https:\/\/minervaims\.org\/track-record',/);
-  assert.match(read('src/lib/static/render.ts'), /const nav = \[\['\/about', 'About'\], \['\/archive', 'Archive'\], \['\/track-record', 'Track Record'\], \['\/events', 'Events'\], \['\/join', 'Join'\]\]/);
+  assert.match(read('src/lib/static/render.ts'), /const nav = \[\['\/about', 'About'\], \['\/archive', 'Archive'\], \['\/track-record', 'Track Record'\], \['\/people\/alumni', 'Alumni'\], \['\/people\/members', 'Members'\], \['\/events', 'Events'\], \['\/join', 'Join'\], \['\/contacts', 'Contacts'\]\]/);
 });
 
 test('the words the page was asked to say', async () => {

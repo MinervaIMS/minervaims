@@ -8,6 +8,7 @@ import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 import londonBgAsset from '@/assets/MIMS_London_Background.webp.asset.json';
 import { heroImage } from '@/lib/asset-image';
 import { listPublishedPartners, partnerEventPath, type PublicPartner } from '@/lib/partnerships-api';
+import { PARTNERSHIPS } from '@/lib/pages-content/partnerships';
 
 // =====================================================================
 // PARTNERSHIPS (/partnerships), Step 105; two kinds since Step 114.
@@ -113,7 +114,7 @@ function AssociationCard({ p }: { p: PublicPartner }) {
             <ReadMore p={p}>
               {p.reports.length > 0 && (
                 <div className="mt-4 border-t border-separator pt-4" data-partner-reports>
-                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground">Written together</p>
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground">{PARTNERSHIPS.associations.reports}</p>
                   <ul className="mt-2 space-y-2">
                     {p.reports.map((r) => (
                       <li key={r.slug}>
@@ -126,7 +127,7 @@ function AssociationCard({ p }: { p: PublicPartner }) {
               )}
               {p.events.length > 0 && (
                 <div className="mt-4 border-t border-separator pt-4" data-partner-events>
-                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground">Organised together</p>
+                  <p className="font-body text-xs uppercase tracking-wider text-muted-foreground">{PARTNERSHIPS.associations.events}</p>
                   <ul className="mt-2 space-y-2">
                     {p.events.map((e) => (
                       <li key={`${e.title}-${e.date}`}>
@@ -164,18 +165,18 @@ const Partnerships = () => {
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${londonBg})` }} />
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
-          <PageIntroduction title="Partnerships" transparentBackground />
+          <PageIntroduction title={PARTNERSHIPS.title} transparentBackground />
         </div>
       </div>
 
       <section className="py-section-sm md:py-section bg-background">
         <div className="container">
-          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Working together</h2>
+          <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">{PARTNERSHIPS.intro.heading}</h2>
           <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-            Minerva Investment Management Society works with two kinds of partner. Partner companies offer services that support our members&apos; studies and careers. Student associations collaborate with us on research we write together and events we organise together. Every partnership follows the rules Bocconi University sets for its recognised student associations.
+            {PARTNERSHIPS.intro.body}
           </p>
           <p className="font-body text-body text-muted-foreground max-w-3xl mt-4">
-            Companies and professionals who meet our members through visits, talks and webinars are on{' '}
+            {PARTNERSHIPS.intro.companyRelations.before}{' '}
             <Link to="/company-relations" className="text-accent underline underline-offset-4 hover:opacity-80">Company relations</Link>.
           </p>
         </div>
@@ -185,9 +186,9 @@ const Partnerships = () => {
         <section className="pb-section-sm md:pb-section bg-background">
           <div className="container">
             <div className="bg-muted p-8 md:p-10 max-w-3xl">
-              <p className="font-body text-body-lg text-foreground">Our current agreements will be listed here.</p>
+              <p className="font-body text-body-lg text-foreground">{PARTNERSHIPS.none.body}</p>
               <p className="font-body text-body text-muted-foreground mt-2">
-                To propose a partnership or a collaboration, write to us from{' '}
+                {PARTNERSHIPS.none.before}{' '}
                 <Link to="/contacts" className="text-accent underline underline-offset-4 hover:opacity-80">Contacts</Link>.
               </p>
             </div>
@@ -197,28 +198,28 @@ const Partnerships = () => {
         <>
           <section className="pb-section-sm md:pb-section bg-background" aria-labelledby="partner-companies" data-partner-group="company">
             <div className="container">
-              <h2 id="partner-companies" className="font-serif text-heading mb-3 pb-3 border-b border-separator text-accent">Partner companies</h2>
-              <p className="font-body text-body text-muted-foreground max-w-3xl mb-8">Companies whose services support our members, from preparing applications to training for assessments.</p>
+              <h2 id="partner-companies" className="font-serif text-heading mb-3 pb-3 border-b border-separator text-accent">{PARTNERSHIPS.companies.heading}</h2>
+              <p className="font-body text-body text-muted-foreground max-w-3xl mb-8">{PARTNERSHIPS.companies.body}</p>
               {companies.length > 0 ? (
                 <ul className="grid grid-cols-1 gap-[.7rem] sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
                   {companies.map((p) => <CompanyCard key={p.id} p={p} />)}
                 </ul>
               ) : (
-                <p className="font-body text-body text-muted-foreground bg-muted p-6 max-w-3xl">Our partner companies will be listed here.</p>
+                <p className="font-body text-body text-muted-foreground bg-muted p-6 max-w-3xl">{PARTNERSHIPS.companies.none}</p>
               )}
             </div>
           </section>
 
           <section className="pb-section-sm md:pb-section bg-background" aria-labelledby="partner-associations" data-partner-group="association">
             <div className="container">
-              <h2 id="partner-associations" className="font-serif text-heading mb-3 pb-3 border-b border-separator text-accent">Student associations</h2>
-              <p className="font-body text-body text-muted-foreground max-w-3xl mb-8">Associations we collaborate with: the research we have written together and the events we have organised together.</p>
+              <h2 id="partner-associations" className="font-serif text-heading mb-3 pb-3 border-b border-separator text-accent">{PARTNERSHIPS.associations.heading}</h2>
+              <p className="font-body text-body text-muted-foreground max-w-3xl mb-8">{PARTNERSHIPS.associations.body}</p>
               {associations.length > 0 ? (
                 <ul className="grid grid-cols-1 gap-[.7rem] sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
                   {associations.map((p) => <AssociationCard key={p.id} p={p} />)}
                 </ul>
               ) : (
-                <p className="font-body text-body text-muted-foreground bg-muted p-6 max-w-3xl">Our collaborations with other student associations will be listed here.</p>
+                <p className="font-body text-body text-muted-foreground bg-muted p-6 max-w-3xl">{PARTNERSHIPS.associations.none}</p>
               )}
             </div>
           </section>
@@ -229,9 +230,9 @@ const Partnerships = () => {
         <div className="container">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 border-t border-separator pt-8">
             <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-              A company with a service for students, or a student association interested in working with Minerva? We would be glad to hear from you.
+              {PARTNERSHIPS.close.body}
             </p>
-            <Link to="/contacts" className="cta-link whitespace-nowrap shrink-0">Get in touch</Link>
+            <Link to="/contacts" className="cta-link whitespace-nowrap shrink-0">{PARTNERSHIPS.close.link.label}</Link>
           </div>
         </div>
       </section>

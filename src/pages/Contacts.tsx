@@ -6,6 +6,7 @@ import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import contactsBgAsset from "@/assets/MIMS_Contacts.webp.asset.json";
 import { heroImage } from "@/lib/asset-image";
 import { NumbersSection } from "@/components/numbers/NumbersSection";
+import { CONTACTS } from '@/lib/pages-content/contacts';
 
 // =====================================================================
 // CONTACTS. The address, then the two ways in (Company relations and
@@ -40,7 +41,7 @@ const Contacts = () => {
         />
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10">
-          <PageIntroduction title="Contacts" transparentBackground />
+          <PageIntroduction title={CONTACTS.title} transparentBackground />
         </div>
       </div>
 
@@ -48,10 +49,10 @@ const Contacts = () => {
         <div className="container">
           <div>
             <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-              Get in touch with Minerva
+              {CONTACTS.touch.heading}
             </h2>
             <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-              For general enquiries, research collaborations, or Society-related matters, the team can be reached directly by email. We endeavour to respond to all correspondence within three business days.
+              {CONTACTS.touch.body}
             </p>
 
             <div className="mt-14 pb-8 sm:pb-0 sm:pr-7 flex justify-center">
@@ -74,28 +75,28 @@ const Contacts = () => {
               phone and 128 from md up. */}
           <div className="mt-section-sm md:mt-section">
             <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-              Company relations
+              {CONTACTS.company.heading}
             </h2>
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
               <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-                Minerva works with financial institutions, asset managers and corporates on structured academic and editorial initiatives. For companies and professionals seeking to engage with the Society, Company relations sets out the available formats and the applicable terms.
+                {CONTACTS.company.body}
               </p>
               <Link to="/company-relations" className="cta-link whitespace-nowrap shrink-0">
-                Visit Company relations
+                {CONTACTS.company.link.label}
               </Link>
             </div>
           </div>
 
           <div className="mt-section-sm md:mt-section">
             <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">
-              Partnerships
+              {CONTACTS.partnerships.heading}
             </h2>
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
               <p className="font-body text-body-lg text-muted-foreground max-w-3xl">
-                Minerva works with partner companies whose services support our members, and alongside other student associations on research and events we produce together. Partnerships lists both, and how to propose one.
+                {CONTACTS.partnerships.body}
               </p>
               <Link to="/partnerships" className="cta-link whitespace-nowrap shrink-0">
-                Visit Partnerships
+                {CONTACTS.partnerships.link.label}
               </Link>
             </div>
           </div>
