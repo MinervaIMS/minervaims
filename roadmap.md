@@ -282,5 +282,5 @@
 - [x] Step 133: 14 passed, five skipped (production output / replica database); changed regressions: 90 passed, 11 skipped. Zero failures.
 - [x] Preview: About additions, Trade Ideas in Upload report and Report archive, and normal-motion beams all passed with no console error. Published About HTML contains mims-static and What We Do; /numbers and /members/alumni reach their replacement pages.
 - [x] Published minervaims.org confirmed: About source and visible additions pass, both retired addresses pass, normal-motion beams draw with no console errors.
-- [ ] Supplied post-publication discoverability audit running; record its results when finished.
+- [x] Supplied post-publication audit: 25/25 pages carry their own HTML; one expected unknown-address 200 warning. Rendered portion skipped because Node Playwright is unavailable; five requested browser checks were exercised separately with Python Playwright.
 - [x] Hosting answer: Lovable serves the app for unknown addresses and the project cannot change that status to 404; no hosting behavior changed.
