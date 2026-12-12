@@ -254,4 +254,4 @@
 - [x] Preview build OK; supplied changed regressions: 37 passed, four skipped (three need production output, one needs replica database).
 - [x] Checks 1 and 2 skipped as instructed: /apply says Applications are closed; checked under reduced motion to avoid the known beams issue.
 - [x] Check 3: Membership opens as association account; certificate preview inapplicable (Society account is not a member). Check 4: Division filter changes 175 reports to 58 Equity reports; only Equity cards visible.
-- [ ] Commit and request publication.
+- [x] Saved as c117455e and requested publication for minervaims.org; deployment completion unconfirmed.
