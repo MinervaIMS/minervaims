@@ -45,6 +45,8 @@ export interface SystemHealth {
   generated_at: string;
   jobs: HealthJob[];
   jobs_known: boolean;
+  /** How far back the scheduler's log was read (Step 132); null when all of it was. */
+  jobs_since: string | null;
   emails: {
     set_aside: HealthSetAside[];
     failed_24h: number;
@@ -69,6 +71,7 @@ export function readHealth(raw: unknown): SystemHealth {
     generated_at: typeof o.generated_at === 'string' ? o.generated_at : new Date().toISOString(),
     jobs: arr<HealthJob>(o.jobs).map((j) => ({ ...j, runs_24h: num(j.runs_24h), failed_24h: num(j.failed_24h), failed_7d: num(j.failed_7d) })),
     jobs_known: o.jobs_known === true,
+    jobs_since: typeof o.jobs_since === 'string' ? o.jobs_since : null,
     emails: {
       set_aside: arr<HealthSetAside>(e.set_aside).map((s) => ({ ...s, count_24h: num(s.count_24h), count_7d: num(s.count_7d) })),
       failed_24h: num(e.failed_24h),
@@ -97,14 +100,35 @@ export function healthSummary(h: SystemHealth) {
   return { failingJobs, setAside24, errors24: h.errors_24h };
 }
 
-/** A job's last result, in words. */
-export function jobResult(j: HealthJob): string {
+/** A day on Rome's clock: "9 Dec". */
+export function romeDay(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-GB', { timeZone: 'Europe/Rome', day: 'numeric', month: 'short' });
+}
+
+/**
+ * The scheduler's log is read from its newest line back, and no further
+ * than 60,000 lines (Step 132: the email queue alone writes one every
+ * five seconds). `since` is where that reading stopped, when it stopped
+ * short of 7 days; null when the 7 days are all there.
+ */
+export function jobsWindow(h: Pick<SystemHealth, 'jobs_since' | 'generated_at'>): { since: string | null; label: string } {
+  const read = h.jobs_since ? new Date(h.jobs_since).getTime() : NaN;
+  const week = new Date(h.generated_at).getTime() - 7 * 24 * 60 * 60 * 1000;
+  const short = Number.isFinite(read) && read > week;
+  return short ? { since: h.jobs_since, label: `Failed since ${romeDay(h.jobs_since)}` } : { since: null, label: 'Failed, 7 days' };
+}
+
+/** A job's last result, in words. `since` is where the log's reading stopped, if short of 7 days. */
+export function jobResult(j: HealthJob, since: string | null = null): string {
   if (!j.active) return 'Paused';
   switch (j.last_status) {
     case 'succeeded': return 'Succeeded';
     case 'failed': return 'Failed';
     case 'running': case 'starting': return 'Running';
-    case null: case undefined: case '': return 'No run in 7 days';
+    case null: case undefined: case '': return since ? `No run since ${romeDay(since)}` : 'No run in 7 days';
     default: return j.last_status.charAt(0).toUpperCase() + j.last_status.slice(1);
   }
 }

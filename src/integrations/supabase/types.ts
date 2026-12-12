@@ -5796,6 +5796,7 @@ export type Database = {
         Returns: Json
       }
       applicant_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      applicant_slot_divisions: { Args: { p_uid: string }; Returns: string[] }
       applicant_visible_status: {
         Args: {
           p_call_invited_at: string

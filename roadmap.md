@@ -225,7 +225,7 @@
 - [x] Install requested dependency versions; 603 regression tests pass, 43 skip; preview build OK. Two-step card, Alumni section, populated Screening, homepage, Alumni and Privacy Policy checked as association account.
 - [ ] President code/save/revert check: requires President session and emailed code; no real permission changed.
 - [x] Publication requested for minervaims.org.
-- [ ] Apply applicant-column migration only after latest publication completes: live site still serves e9bb2341 (10 December), so migration withheld to protect existing applicant pages.
+- [x] Step132 verified my_application in the published bundle and applied applicant-column migration 0082.
 - [ ] Applicant Status check: requires a test account with an application after migration 2.
 
 ## Step 129
@@ -233,7 +233,7 @@
 - [x] Deploy six specified functions.
 - [x] Preview build OK; changed regression files: 47 passed, 3 skipped (production output / replica database unavailable).
 - [x] Contacts and Events open with sized photographs; private phone auth starts dark with seal.
-- [ ] Auth beams check failed: after the card draws, the three.js renderer throws reading tsd and shows Something went wrong; supplied files unchanged per instructions, needs corrected package.
+- [x] Step132 contains renderer failure: normal-motion sign-in stays usable with still stripes; beams themselves remain unavailable in this preview.
 - [x] Users, Candidates Screening (298 visible rows), Past collections (Spring/Fall 2026) and Treasury verified as association account.
 - [ ] Exact President checks need a President session.
 - [x] Publication requested for minervaims.org.
@@ -261,7 +261,16 @@
 - [x] Applied supplied migration byte-identical as 0080; table closed to anon/authenticated, System health anon denied, nightly 03:23 cleanup active.
 - [x] Deployed client-errors; required SDK CORS import pinned to 2.119.2 replaces the supplied local header object. Invalid anonymous report returns 204.
 - [x] Check 2 passed as an analyst: no Settings/System health menu and system_health returns 42501. Check 3 passed at 1440px: scale 0.85, no document overflow; screenshot inspected. Check 4 skipped because applications closed.
-- [ ] Check 1 failed as association account: System health data request times out; exact supplied SQL unchanged. Needs corrected package or approval for query/index work.
-- [ ] Check 5 failed with normal motion: existing card background throws reading tsd; reduced-motion Forgot password link succeeds after cookie answer. Needs corrected drawing package.
+- [x] Step132 replacement verified: association System health answers in about 0.4 seconds with figures and all sections.
+- [x] Step132 normal-motion check passed with intended still-stripes fallback; tsd renderer error is contained and no error screen appears.
 - [x] Changed supplied regressions: 146 passed, 13 skipped (production output / replica database unavailable), zero failures. GitHub workflow copied; no accessibility scans or full build run locally.
 - [x] Saved package/compatibility in 4fe349ba and 18a56b77; publication requested for minervaims.org, completion unconfirmed. Basic security refresh reports one System health dynamic-command warning; no findings changed or ignored.
+
+
+## Step 132
+- [x] Review and copy all 24 supplied files unchanged; nothing deleted.
+- [x] Applied byte-exact migration 0081; bounded log read and existing access verified.
+- [x] Published entry calls my_application; applied byte-exact migration 0082. Private applicant columns closed, id/user_id readable, slot helper exists. Test applicant status skipped: no test applicant account available.
+- [x] Four browser checks passed as association: System health RPC ~0.4s with jobs and three sections; sign-in uses stripes after contained tsd errors; Log Out goes straight home with no auth navigation; Report Archive, Membership and Users open. Screenshots inspected.
+- [x] Supplied changed regressions: 49 passed, 8 skipped (production output / replica database); preview build OK. No functions deployed, no email action taken. Basic security scan found no issues; broader results not refreshed.
+- [ ] Publish and report results.

@@ -2705,6 +2705,15 @@ html[data-ios] .wall-pin::after {
 }
 html[data-ios] .site-header--card { position: absolute; }
 html[data-card-route] body::after { display: none; }
+/* Step 132: one look behind a card a visit (lib/card-ground.ts). The
+   still stripes are there from the first frame where the beams cannot
+   run; where they stand in later, because the beams failed on the way,
+   they arrive softly and once. */
+@keyframes card-ground-late { from { opacity: 0; } to { opacity: 1; } }
+.card-ground-late { animation: card-ground-late 700ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .card-ground-late { animation: none; }
+}
 /* Step 124: on a card page the public frame behind the stage is
    see-through (its white was never visible, the stage covers it), so
    nothing white sits under the dark page where Safari picks the colour of

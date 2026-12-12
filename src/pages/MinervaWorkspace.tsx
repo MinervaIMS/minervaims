@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -732,10 +732,31 @@ const MinervaWorkspace = () => {
     }
   }, [isSessionExpired, signOut, navigate, toast]);
 
+  // LOG OUT LANDS ON THE WEBSITE, AND ON NOTHING BEFORE IT (Step 132).
+  // The address changes first and the account is signed out as the
+  // Workspace leaves the screen. Signing out first left the Workspace
+  // drawn for a moment with nobody signed in: the gate below sent that
+  // moment to the sign-in page, and the reader saw a blank frame, the
+  // sign-in card and only then the homepage.
+  const leavingRef = useRef(false);
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+  const logOut = useCallback(() => {
+    leavingRef.current = true;
+    resetMyApplication();
+    navigate('/');
+  }, [navigate]);
+  // A layout effect, so the website's first frame already shows Login.
+  useLayoutEffect(() => () => {
+    if (leavingRef.current) void signOutRef.current();
+  }, []);
+
   // Auth gate
   useEffect(() => {
     if (!authLoading) {
       if (!user) {
+        // Log Out is already taking the reader to the website.
+        if (leavingRef.current) return;
         navigate('/auth', { state: { from: wantedPathRef.current } });
         return;
       }
@@ -1775,7 +1796,7 @@ const MinervaWorkspace = () => {
           name={identityName}
           photoUrl={memberPhotoUrl}
           onWebsite={() => navigate('/')}
-          onSignOut={async () => { resetMyApplication(); await signOut(); navigate('/'); }}
+          onSignOut={logOut}
           applicant={isCandidate}
         >
           <ReadOnlyRegion resource={openResource} readOnly={subsectionReadOnly} />
@@ -1783,7 +1804,7 @@ const MinervaWorkspace = () => {
               data is arriving, so a page whose chunk is still in flight
               and a page whose rows are still in flight look identical:
               there is one waiting state in the workspace, not two. */}
-          <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)}>
+          <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)} waiting={<WorkspaceLoader />}>
             <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
           </WorkspacePageBoundary>
         </MobileWorkspaceShell>
@@ -1891,7 +1912,7 @@ const MinervaWorkspace = () => {
             <Button
               variant="outline"
               className="text-base"
-              onClick={async () => { resetMyApplication(); await signOut(); navigate('/'); }}
+              onClick={logOut}
               style={{ fontFamily: '"Times New Roman", Times, serif' }}
             >
               <LogOut className="h-4 w-4 mr-2" />Log Out
@@ -2002,7 +2023,7 @@ const MinervaWorkspace = () => {
                     identical: there is one waiting state in the workspace,
                     not two. It fills this pane because the pane is
                     `relative`, exactly as WorkspaceLoader is written for. */}
-                <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)}>
+                <WorkspacePageBoundary resetKey={`${activeSectionKey ?? ''}/${activeSubKey ?? ''}`} onDashboard={activeSectionKey === 'dashboard' ? undefined : () => goTo('dashboard', null)} waiting={<WorkspaceLoader />}>
                   <Suspense fallback={<WorkspaceLoader />}>{renderContent()}</Suspense>
                 </WorkspacePageBoundary>
                 {/* CONTEXTUAL HELP, ON EVERY PAGE INCLUDING AN APPLICANT'S.

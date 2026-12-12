@@ -104,7 +104,8 @@ test('the beams never hold the card back', () => {
   }
   const bg = read('src/components/shared/BeamsBackground.tsx');
   assert.match(bg, /lazy\(\(\) => import\('\.\/Beams'\)\)/);
-  assert.match(bg, /<AmbientGround kind="beams" \/>/, 'the static picture is there from the first frame');
+  // Step 132: the still picture stands in where the beams cannot run, never under them.
+  assert.match(bg, /<AmbientGround kind="beams" \/>/, 'the still picture is kept for where the beams cannot run');
   assert.match(bg, /opacity: painted \? 1 : 0/, 'the canvas fades in on its first drawn frame');
   assert.match(bg, /perfMode\(\) === 'lite'/);
   assert.match(read('src/components/shared/Beams.tsx'), /<FirstFrame onReady=\{onReady\} \/>/);

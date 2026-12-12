@@ -54,8 +54,9 @@ export const EventCardShell = ({ children, title = 'Event Registration', descrip
       {/* Step 120: the wallpaper stays still and fills the screen
           (WallpaperLayer); only the card scrolls. */}
       <WallpaperLayer base="#05030F">
-        {/* Step 129: the beams arrive after the card, over their own static
-            picture, so the card never waits for three.js. */}
+        {/* Step 129: the beams arrive after the card, so the card never
+            waits for three.js. Step 132: on the page's own dark colour, one
+            look a visit (BeamsBackground, lib/card-ground.ts). */}
         <BeamsBackground
           beamWidth={8.4}
           beamHeight={30}

@@ -6,71 +6,19 @@ import "./index.css";
 import { installInputZoomGuard } from "./lib/input-zoom-guard";
 import { installLinkGuard } from "./lib/link-guard";
 import { installErrorReporter, reportError } from "./lib/error-reporter";
+import { errorDetails, isRecoverableModuleError, recover, recoveryDone, recoveryFor, reloadPending, tryReload, RECOVERY_WAIT_MS } from "./lib/module-recovery";
+import { PageLoader } from "./components/shared/PageLoader";
 import { initPerfMode } from "./lib/perf";
 import { PRERENDER_ATTRIBUTE } from "./lib/prerender";
 
-// Auto-recover from stale chunk references after a new deploy.
-// When index.html still in the browser points at vendor/asset hashes that no
-// longer exist on the server, dynamic imports throw "Importing a module script
-// failed". Reload once to fetch the new index.html and chunk hashes.
-const RELOAD_KEY = "__module_reload_attempted__";
-const RELOAD_PARAM = "module-reload";
-const MAX_RELOADS = 2;
-const isRecoverableModuleError = (value: unknown) => {
-  const msg = typeof value === "string" ? value : "";
-  return (
-    msg.includes("Importing a module script failed") ||
-    msg.includes("Failed to fetch dynamically imported module") ||
-    msg.includes("error loading dynamically imported module") ||
-    /Loading chunk \S+ failed/i.test(msg) ||
-    // A long-lived Vite tab can briefly retain React from the previous
-    // optimized-dependency generation while react-dom has already updated.
-    // Hooks then reach the inactive singleton dispatcher and the app blanks.
-    // Step 123: only those precise messages. A bare "useState" matched the
-    // stack of ANY error thrown by a component (React's frames are named
-    // useState), so an ordinary bug reloaded the page twice and then left
-    // it white for the rest of the session.
-    msg.includes("dispatcher.useState") ||
-    /reading ['"]useState['"]/.test(msg) ||
-    msg.includes("Invalid hook call")
-  );
-};
-let reloading = false;
-const tryReload = () => {
-  if (reloading) return;
-  const attempts = Number(sessionStorage.getItem(RELOAD_KEY) ?? "0");
-  if (attempts >= MAX_RELOADS) return;
-  reloading = true;
-  sessionStorage.setItem(RELOAD_KEY, String(attempts + 1));
-  const finish = () => {
-    const url = new URL(window.location.href);
-    // A fresh query string forces a network fetch of index.html, which in turn
-    // hands the tab the module URLs of the current dependency generation
-    // instead of the cached ones that reference a dead React copy.
-    url.searchParams.set(RELOAD_PARAM, Date.now().toString());
-    window.location.replace(url.toString());
-  };
-  // Drop any service-worker/HTTP cache copies of the stale module graph first.
-  if (typeof caches !== "undefined" && caches.keys) {
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-      .catch(() => undefined)
-      .finally(finish);
-  } else {
-    finish();
-  }
-};
+// A tab left open on an older build recovers by itself (lib/module-recovery.ts):
+// a page whose code a publication has removed is answered with one reload,
+// and the reader waits on the loader, never on an error screen (Step 132).
 window.addEventListener("error", (e) => {
-  const details = `${e.message ?? ""}\n${e.error?.stack ?? ""}`;
-  if (isRecoverableModuleError(details)) tryReload();
+  if (isRecoverableModuleError(`${e.message ?? ""}\n${e.error?.stack ?? ""}`)) tryReload();
 });
 window.addEventListener("unhandledrejection", (e) => {
-  const reason = e.reason;
-  const details = typeof reason === "string"
-    ? reason
-    : `${reason?.message ?? ""}\n${reason?.stack ?? ""}`;
-  if (isRecoverableModuleError(details)) tryReload();
+  if (isRecoverableModuleError(errorDetails(e.reason))) tryReload();
 });
 
 interface ModuleRecoveryBoundaryProps {
@@ -79,38 +27,58 @@ interface ModuleRecoveryBoundaryProps {
 
 interface ModuleRecoveryBoundaryState {
   failed: boolean;
+  /** The failure is a missing file and a reload is fixing it: draw the loader. */
+  recovering: boolean;
 }
 
 // Step 123: a boundary that draws something. Without a fallback, an error
 // anywhere unmounted the whole app and the reader was left with a white,
 // unresponsive page; now they are told, and can reload.
+//
+// Step 132: told only when there is something to tell. While the reload of
+// a stale tab is on its way the boundary draws the page loader, the same
+// screen the reader was already looking at, so the recovery is one quiet
+// wait and not "Something went wrong" followed by the page opening anyway.
 class ModuleRecoveryBoundary extends Component<ModuleRecoveryBoundaryProps, ModuleRecoveryBoundaryState> {
-  state: ModuleRecoveryBoundaryState = { failed: false };
+  state: ModuleRecoveryBoundaryState = { failed: false, recovering: false };
+  private giveUp: number | undefined;
 
-  static getDerivedStateFromError(): ModuleRecoveryBoundaryState {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): ModuleRecoveryBoundaryState {
+    return { failed: true, recovering: recoveryFor(error) };
   }
 
   componentDidMount() {
     // This lifecycle runs only after React has committed successfully. The
     // static loader already inside #root must not be mistaken for a commit.
-    sessionStorage.removeItem(RELOAD_KEY);
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has(RELOAD_PARAM)) return;
-    url.searchParams.delete(RELOAD_PARAM);
-    window.history.replaceState(window.history.state, "", url);
+    recoveryDone();
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const details = `${error.message}\n${error.stack ?? ""}\n${info.componentStack ?? ""}`;
-    if (isRecoverableModuleError(details)) tryReload();
+    const onItsWay = recover(error, info.componentStack ?? "");
     // Step 131 (D8): a failure the reader is left with goes to the site's
     // own error log (lib/error-reporter.ts), unless a reload is fixing it.
-    if (!reloading) reportError(error, "render");
+    if (!reloadPending()) reportError(error, "render");
+    if (onItsWay) {
+      // The reload replaces this page. Should it not arrive, say so after all.
+      this.giveUp = window.setTimeout(() => this.setState({ recovering: false }), RECOVERY_WAIT_MS);
+    } else if (this.state.recovering) {
+      this.setState({ recovering: false });
+    }
+  }
+
+  componentWillUnmount() {
+    window.clearTimeout(this.giveUp);
   }
 
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.state.recovering) {
+      return (
+        <div data-recovering>
+          <PageLoader />
+        </div>
+      );
+    }
     return (
       <div role="alert" className="flex min-h-screen items-center justify-center bg-background px-4 font-body" data-app-error>
         <div className="max-w-md text-center">

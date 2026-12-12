@@ -47,7 +47,11 @@ export default defineConfig(({ mode }) => {
     // Pin React into the first dependency generation. Without this a later
     // discovery can re-optimize React while react-dom keeps the old chunk,
     // which splits the hook dispatcher ("dispatcher.useState is null").
-    include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
+    // Step 132: the sign-in page's scene (three.js and its React renderer)
+    // is fetched after the card. It belongs to the same first generation, so
+    // opening that page in the preview never re-optimizes dependencies under
+    // a page that is already on screen.
+    include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "three", "@react-three/fiber"],
     // Do not publish an initial dependency generation while Vite is still
     // crawling the application; replacing it in an open tab can split React's
     // hook dispatcher from the renderer that owns it.

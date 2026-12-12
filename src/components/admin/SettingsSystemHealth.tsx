@@ -5,7 +5,7 @@ import { WorkspacePageHeader } from '@/components/admin/WorkspacePageHeader';
 import { WorkspaceLoader } from '@/components/admin/WorkspaceLoader';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-  ERROR_KIND_LABEL, healthSummary, jobResult, loadSystemHealth, romeTime, templateName,
+  ERROR_KIND_LABEL, healthSummary, jobResult, jobsWindow, loadSystemHealth, romeDay, romeTime, templateName,
   type SystemHealth,
 } from '@/lib/system-health';
 
@@ -89,6 +89,8 @@ export default function SettingsSystemHealth() {
 
   const s = healthSummary(health);
   const failing = health.jobs.filter((j) => j.failed_24h > 0);
+  // Step 132: how far back the scheduler's log was read, when short of 7 days.
+  const logWindow = jobsWindow(health);
 
   return (
     <div className="font-body" data-system-health>
@@ -125,7 +127,7 @@ export default function SettingsSystemHealth() {
                       <th scope="col" className={head}>Last run</th>
                       <th scope="col" className={head}>Result</th>
                       <th scope="col" className={`${head} text-right`}>Failed, 24 h</th>
-                      <th scope="col" className={`${head} text-right`}>Failed, 7 days</th>
+                      <th scope="col" className={`${head} text-right`}>{logWindow.label}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -134,7 +136,7 @@ export default function SettingsSystemHealth() {
                         <td className={`${cell} font-mono text-xs`}>{j.name}</td>
                         <td className={`${cell} font-mono text-xs text-muted-foreground`}>{j.schedule}</td>
                         <td className={cell}>{romeTime(j.last_run)}</td>
-                        <td className={`${cell} ${j.last_status === 'failed' ? 'text-destructive' : ''}`}>{jobResult(j)}</td>
+                        <td className={`${cell} ${j.last_status === 'failed' ? 'text-destructive' : ''}`}>{jobResult(j, logWindow.since)}</td>
                         <td className={`${cell} text-right tabular-nums ${j.failed_24h > 0 ? 'text-destructive' : ''}`}>{j.failed_24h}</td>
                         <td className={`${cell} text-right tabular-nums`}>{j.failed_7d}</td>
                       </tr>
@@ -142,6 +144,11 @@ export default function SettingsSystemHealth() {
                   </tbody>
                 </table>
               </div>
+              {logWindow.since && (
+                <p className="mt-3 text-xs text-muted-foreground" data-health-window>
+                  The scheduler&apos;s log is read from its newest line back to {romeDay(logWindow.since)}; a job that runs less often shows no run since then.
+                </p>
+              )}
             </>
           )}
         </CardContent>

@@ -72,8 +72,9 @@ export function AuthLayout({
             {background === 'application' ? (
               <ApplyBackground />
             ) : (
-              // Step 129: the beams arrive after the card, over their own
-              // static picture (BeamsBackground), never before it.
+              // Step 129: the beams arrive after the card, never before it.
+              // Step 132: on the page's own dark colour, one look a visit
+              // (BeamsBackground, lib/card-ground.ts).
               <BeamsBackground
                 beamWidth={8.4}
                 beamHeight={30}

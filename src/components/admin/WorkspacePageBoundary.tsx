@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { reportError } from '@/lib/error-reporter';
+import { recover, recoveryFor, RECOVERY_WAIT_MS } from '@/lib/module-recovery';
 
 // =====================================================================
 // ONE PAGE THAT FAILS IS ONE PAGE, NOT THE WORKSPACE (Step 123).
@@ -10,6 +11,11 @@ import { reportError } from '@/lib/error-reporter';
 // go to the Dashboard, and the menu, the header and every other page keep
 // working. Without it, one error unmounted the whole app and left a white
 // page. Moving to another page (`resetKey`) clears it.
+//
+// Step 132: a page whose code a publication has removed is not a failure
+// to tell the reader about. The tab reloads once by itself
+// (lib/module-recovery.ts) and, until it has, this draws `waiting` (the
+// Workspace's own loader), never the panel below.
 // =====================================================================
 
 interface Props {
@@ -17,30 +23,44 @@ interface Props {
   /** The page open: a new one starts clean. */
   resetKey: string;
   onDashboard?: () => void;
+  /** Drawn while a stale tab's reload is on its way. */
+  waiting?: ReactNode;
 }
 
-interface State { failed: boolean; key: string }
+interface State { failed: boolean; recovering: boolean; key: string }
 
 export class WorkspacePageBoundary extends Component<Props, State> {
-  state: State = { failed: false, key: this.props.resetKey };
+  state: State = { failed: false, recovering: false, key: this.props.resetKey };
+  private giveUp: number | undefined;
 
-  static getDerivedStateFromError(): Partial<State> {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): Partial<State> {
+    return { failed: true, recovering: recoveryFor(error) };
   }
 
   static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
-    return props.resetKey !== state.key ? { failed: false, key: props.resetKey } : null;
+    return props.resetKey !== state.key ? { failed: false, recovering: false, key: props.resetKey } : null;
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // A file a publication removed: the reload fetches the current build.
+    if (recover(error, info.componentStack ?? '')) {
+      this.giveUp = window.setTimeout(() => this.setState({ recovering: false }), RECOVERY_WAIT_MS);
+      return;
+    }
+    if (this.state.recovering) this.setState({ recovering: false });
     console.error('A workspace page could not be shown', error, info.componentStack);
     // Step 131 (D8): told to the site's own error log, with no name, email
     // address or account (lib/error-reporter.ts).
     reportError(error, 'render');
   }
 
+  componentWillUnmount() {
+    window.clearTimeout(this.giveUp);
+  }
+
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.state.recovering) return <div data-recovering>{this.props.waiting ?? null}</div>;
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center font-body" role="alert" data-page-error>
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 text-accent">
@@ -51,7 +71,7 @@ export class WorkspacePageBoundary extends Component<Props, State> {
           Something went wrong while it was drawn. The rest of the workspace still works: try again, or open another page from the menu.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" data-ro className="inline-flex h-11 items-center rounded-md bg-accent px-5 text-sm text-accent-foreground lg:h-10" onClick={() => this.setState({ failed: false })}>
+          <button type="button" data-ro className="inline-flex h-11 items-center rounded-md bg-accent px-5 text-sm text-accent-foreground lg:h-10" onClick={() => this.setState({ failed: false, recovering: false })}>
             Try again
           </button>
           {this.props.onDashboard && (

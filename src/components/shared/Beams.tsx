@@ -2,12 +2,23 @@
 import { forwardRef, useImperativeHandle, useEffect, useRef, useMemo, useState, ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { PerspectiveCamera } from '@react-three/drei';
-import { degToRad } from 'three/src/math/MathUtils.js';
 
 import './Beams.css';
 import { usePerfMode } from '@/hooks/usePerfMode';
+import { webglAvailable } from '@/lib/card-ground';
 import { AmbientGround } from './AmbientGround';
+
+// =====================================================================
+// THE SCENE NEEDS THREE.JS AND ITS REACT RENDERER, AND NOTHING ELSE
+// (Step 132). The camera used to come from a helper library and one
+// function from a file deep inside three.js. Both did what the renderer
+// and three.js already do (the `camera` given to the Canvas below,
+// `THREE.MathUtils.degToRad`), and each was one more thing that had to
+// arrive, and agree with the rest, before the sign-in page's background
+// could draw.
+// =====================================================================
+/** The camera: 20 units back, looking at the centre, a 30 degree lens. */
+const CAMERA = { position: [0, 0, 20] as [number, number, number], fov: 30 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function extendMaterial(BaseMaterial: any, cfg: any) {
@@ -52,38 +63,6 @@ function extendMaterial(BaseMaterial: any, cfg: any) {
 }
 
 // =====================================================================
-// IS THERE A WEBGL CONTEXT TO BE HAD AT ALL?
-// ---------------------------------------------------------------------
-// Asked once, cheaply, before a Canvas is mounted. When the answer is no
-// - a browser with WebGL disabled, a machine that has run out of
-// contexts, a remote session without hardware acceleration - the Canvas
-// mounts perfectly happily and then draws NOTHING, with no error anybody
-// sees. That is the worst version of this failure: the page looks broken
-// and the console is clean.
-//
-// The probe context is released immediately, because contexts are a
-// limited resource and holding one to prove a point would be its own way
-// of causing the fault.
-// =====================================================================
-let webglAnswer: boolean | null = null;
-function webglAvailable(): boolean {
-  if (webglAnswer !== null) return webglAnswer;
-  if (typeof document === 'undefined') return false;
-  try {
-    const probe = document.createElement('canvas');
-    const gl = (probe.getContext('webgl2') || probe.getContext('webgl')) as WebGLRenderingContext | null;
-    if (gl) {
-      const lose = gl.getExtension('WEBGL_lose_context');
-      if (lose) lose.loseContext();
-    }
-    webglAnswer = !!gl;
-  } catch {
-    webglAnswer = false;
-  }
-  return webglAnswer;
-}
-
-// =====================================================================
 // SMOOTHER ON A PHONE (Step 118). The beams are soft, noisy light: drawn
 // at 1.5 times the screen's pixels rather than 2 they look the same, and
 // a retina phone shades about 44% fewer pixels a frame, which is the
@@ -94,6 +73,7 @@ function webglAvailable(): boolean {
 const CanvasWrapper = ({ children, onLost }: { children: ReactNode; onLost: () => void }) => (
   <Canvas
     dpr={[1, 1.5]}
+    camera={CAMERA}
     gl={{ antialias: false, powerPreference: 'low-power' }}
     frameloop="always"
     className="beams-container"
@@ -346,7 +326,7 @@ const Beams = ({
 
   return (
     <CanvasWrapper onLost={() => setGeneration((g) => g + 1)} key={generation}>
-      <group rotation={[0, 0, degToRad(rotation)]}>
+      <group rotation={[0, 0, THREE.MathUtils.degToRad(rotation)]}>
         <PlaneNoise
           ref={meshRef}
           material={beamMaterial}
@@ -357,7 +337,6 @@ const Beams = ({
         <DirLight color={lightColor} position={[0, 3, 10]} />
       </group>
       <ambientLight intensity={1} />
-      <PerspectiveCamera makeDefault position={[0, 0, 20]} fov={30} />
       <FirstFrame onReady={onReady} />
     </CanvasWrapper>
   );

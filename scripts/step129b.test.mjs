@@ -128,17 +128,20 @@ test('every CSS animation moves with transform and opacity, apart from the named
 
 // ---------------------------------------------------------------- 5
 test('a tab left open on an old build reloads at most twice, then shows a way out', () => {
+  // Step 132: the recovery lives in one file (lib/module-recovery.ts); main.tsx listens and draws.
   const main = read('src/main.tsx');
-  assert.match(main, /const MAX_RELOADS = 2;/);
-  assert.match(main, /const RELOAD_PARAM = "module-reload";/);
-  assert.match(main, /if \(attempts >= MAX_RELOADS\) return;/);
+  const recovery = read('src/lib/module-recovery.ts');
+  assert.match(recovery, /const MAX_RELOADS = 2;/);
+  assert.match(recovery, /export const RELOAD_PARAM = "module-reload";/);
+  assert.match(recovery, /if \(tried >= MAX_RELOADS\) return false;/);
   for (const msg of ['Importing a module script failed', 'Failed to fetch dynamically imported module', 'error loading dynamically imported module']) {
-    assert.ok(main.includes(msg), `recovers from "${msg}"`);
+    assert.ok(recovery.includes(msg), `recovers from "${msg}"`);
   }
   assert.match(main, /window\.addEventListener\("unhandledrejection"/);
   // The address is cleaned once the new build has drawn, and the counter
   // starts again, so a later publication recovers too.
-  assert.match(main, /sessionStorage\.removeItem\(RELOAD_KEY\);[\s\S]*?url\.searchParams\.delete\(RELOAD_PARAM\);/);
+  assert.match(recovery, /sessionStorage\.removeItem\(RELOAD_KEY\);[\s\S]*?url\.searchParams\.delete\(RELOAD_PARAM\);/);
+  assert.match(main, /componentDidMount\(\) \{[\s\S]*?recoveryDone\(\);/);
 });
 
 test('Step 129b adds no em dash and keeps its AGENTS rule', () => {

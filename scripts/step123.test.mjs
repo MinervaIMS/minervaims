@@ -90,13 +90,16 @@ test('the workspace shell calls every hook before the sign-in loader', () => {
 
 test('an error never leaves a white page, and only real module failures reload', () => {
   const main = read('src/main.tsx');
-  assert.match(main, /static getDerivedStateFromError\(\): ModuleRecoveryBoundaryState/);
+  // Step 132: the boundary is handed the error, to tell a stale tab (the loader) from a failure (the screen).
+  assert.match(main, /static getDerivedStateFromError\(error: unknown\): ModuleRecoveryBoundaryState/);
   assert.match(main, /data-app-error/);
   assert.match(main, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(main, /msg\.includes\("useState"\)/, 'a stack that merely names useState is not a module failure');
-  assert.match(main, /\/reading \['"\]useState\['"\]\/\.test\(msg\)/);
+  // Step 132: what counts as a module failure lives in one file, lib/module-recovery.ts.
+  const recovery = read('src/lib/module-recovery.ts');
+  assert.doesNotMatch(main + recovery, /msg\.includes\("useState"\)/, 'a stack that merely names useState is not a module failure');
+  assert.match(recovery, /\/reading \['"\]useState\['"\]\/\.test\(msg\)/);
   const page = read('src/components/admin/WorkspacePageBoundary.tsx');
-  assert.match(page, /static getDerivedStateFromError\(\)/);
+  assert.match(page, /static getDerivedStateFromError\(error: unknown\)/);
   assert.match(page, /static getDerivedStateFromProps\(props: Props, state: State\)/, 'a new page starts clean');
   assert.match(page, /This page could not be shown/);
   const forms = read('src/components/admin/dashboard/useMyForms.ts');

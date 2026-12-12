@@ -333,7 +333,8 @@ test('D8: the browser reports at most five failures a page, never from a local c
   assert.doesNotMatch(rep, /localStorage|sessionStorage|\.stack/);
   const main = read('src/main.tsx');
   assert.match(main, /\ninstallErrorReporter\(\);/);
-  assert.match(main, /if \(!reloading\) reportError\(error, "render"\);/);
+  // Step 132: the reload's state is asked of lib/module-recovery.ts.
+  assert.match(main, /if \(!reloadPending\(\)\) reportError\(error, "render"\);/);
   assert.match(read('src/components/admin/WorkspacePageBoundary.tsx'), /reportError\(error, 'render'\);/);
   const fn = read('supabase/functions/client-errors/index.ts');
   assert.match(fn, /import \{ createClient \} from 'https:\/\/esm\.sh\/@supabase\/supabase-js@2\.49\.1';/);
