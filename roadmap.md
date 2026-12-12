@@ -245,4 +245,5 @@
 - [x] Homepage first Tab, visible Skip to content, Enter to main and next Tab inside content passed; cookie-answer focus return passed.
 - [x] Phone menu opens and closes by Escape and visible Close button. Association session opens Users; under reduced motion, auth has one main, email keyboard and keyboard-reachable password toggle.
 - [ ] Full password sign-in unverified: no credentials used; existing Step129 animated-beams renderer crash remains, needs corrected package.
-- [ ] Request publication and check served version once.
+- [x] Publication requested for minervaims.org; one live fetch still lacks Step130 Skip to content.
+- [ ] Deployment completion unconfirmed; no repeated polling.
