@@ -554,6 +554,13 @@
       "when": 1796889542484,
       "tag": "0078_step127_network_store_exact",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797070385284,
+      "tag": "0079_step128_security",
+      "breakpoints": true
     }
   ]
 }

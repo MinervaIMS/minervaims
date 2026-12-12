@@ -76,6 +76,7 @@ export type Database = {
           entity_type: string
           id: string
           section: string | null
+          source: string
           subsection: string | null
           user_email: string
           user_id: string
@@ -91,6 +92,7 @@ export type Database = {
           entity_type: string
           id?: string
           section?: string | null
+          source?: string
           subsection?: string | null
           user_email: string
           user_id: string
@@ -105,6 +107,7 @@ export type Database = {
           entity_type?: string
           id?: string
           section?: string | null
+          source?: string
           subsection?: string | null
           user_email?: string
           user_id?: string
@@ -5013,6 +5016,37 @@ export type Database = {
         }
         Relationships: []
       }
+      security_notices: {
+        Row: {
+          actor_id: string | null
+          actor_name: string | null
+          created_at: string
+          digest_sent_at: string | null
+          id: number
+          kind: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_name?: string | null
+          created_at?: string
+          digest_sent_at?: string | null
+          id?: number
+          kind: string
+          summary: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string | null
+          created_at?: string
+          digest_sent_at?: string | null
+          id?: number
+          kind?: string
+          summary?: string
+        }
+        Relationships: []
+      }
       semester_members: {
         Row: {
           division: string | null
@@ -5192,6 +5226,78 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      step_up_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: number
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: number
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: number
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "step_up_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      step_up_grants: {
+        Row: {
+          expires_at: string
+          granted_at: string
+          id: number
+          session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          granted_at?: string
+          id?: number
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          granted_at?: string
+          id?: number
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "step_up_grants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5418,6 +5524,30 @@ export type Database = {
         }
         Relationships: []
       }
+      two_step_optins: {
+        Row: {
+          enabled_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "two_step_optins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           assigned_at: string
@@ -5623,6 +5753,14 @@ export type Database = {
         Returns: Json
       }
       applicant_new_code: { Args: Record<PropertyKey, never>; Returns: string }
+      applicant_visible_status: {
+        Args: {
+          p_call_invited_at: string
+          p_offer_sent_at: string
+          p_status: string
+        }
+        Returns: string
+      }
       application_archive_complete: { Args: { p_rows: Json }; Returns: number }
       application_archive_detach: {
         Args: { p_by: string; p_rows: Json }
@@ -5640,6 +5778,7 @@ export type Database = {
         Args: { p_by: string; p_id: string }
         Returns: Json
       }
+      applications_unconfirmed: { Args: { p_ids: string[] }; Returns: string[] }
       archive_default_type: { Args: { p_division: string }; Returns: string }
       archive_slugify: {
         Args: { p_date: string; p_title: string }
@@ -5852,9 +5991,11 @@ export type Database = {
         Returns: string
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_alumni_only: { Args: { uid: string }; Returns: boolean }
       is_board_member: { Args: { _user_id: string }; Returns: boolean }
       is_candidate: { Args: { _user_id: string }; Returns: boolean }
       is_full_access: { Args: { _user_id: string }; Returns: boolean }
+      is_register_member: { Args: { uid: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       italian_easter: { Args: { y: number }; Returns: string }
       italian_holiday_on: { Args: { d: string }; Returns: string }
@@ -5937,6 +6078,7 @@ export type Database = {
         }
         Returns: number
       }
+      my_application: { Args: Record<PropertyKey, never>; Returns: Json }
       my_circle: { Args: Record<PropertyKey, never>; Returns: Json }
       my_event_registrations: {
         Args: Record<PropertyKey, never>
@@ -6053,6 +6195,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      process_security_digest: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       process_semester_story_emails: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -6138,6 +6284,11 @@ export type Database = {
           read_ct: number
         }[]
       }
+      reads_internal_events: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      reads_unpublished_reports: { Args: { uid: string }; Returns: boolean }
       refresh_key_numbers: { Args: Record<PropertyKey, never>; Returns: number }
       register_people: {
         Args: Record<PropertyKey, never>
@@ -6250,6 +6401,16 @@ export type Database = {
         Returns: string
       }
       scheduled_job_headers: { Args: { p_job: string }; Returns: Json }
+      security_html: { Args: { p: string }; Returns: string }
+      security_notice_add: {
+        Args: {
+          p_actor: string
+          p_actor_name: string
+          p_kind: string
+          p_summary: string
+        }
+        Returns: undefined
+      }
       sees_event_places: { Args: { uid: string }; Returns: boolean }
       semester_key: { Args: { p_day: string }; Returns: string }
       semester_key_of_label: { Args: { p_label: string }; Returns: string }
@@ -6280,6 +6441,11 @@ export type Database = {
         Args: { p_code: string; p_kind: string }
         Returns: string
       }
+      step_up_ok: {
+        Args: { p_session?: string; uid: string }
+        Returns: boolean
+      }
+      step_up_required: { Args: { uid: string }; Returns: boolean }
       time_machine: { Args: Record<PropertyKey, never>; Returns: Json }
       time_machine_for: { Args: { p_uid: string }; Returns: Json }
       url_query_value: { Args: { p: string }; Returns: string }
@@ -6307,6 +6473,7 @@ export type Database = {
         Args: { p_path: string; uid: string }
         Returns: boolean
       }
+      ws_resource_page: { Args: { p_category: string }; Returns: string }
       ws_role_aliases: { Args: { p_role: string }; Returns: string[] }
       ws_role_changed: {
         Args: { p_resources: string[]; p_role: string }
