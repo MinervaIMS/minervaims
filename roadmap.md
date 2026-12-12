@@ -224,3 +224,8 @@
 - [x] Read the supplied instructions and inspect the 26 package files.
 - [ ] Apply Step 130 unchanged after Steps 128 and 129: blocked by the missing Step 128 package; Step 130 imports the unapplied Step 129 card helpers.
 - [ ] Run the three supplied checks and request publication once the prerequisite packages are applied.
+
+## Steps 129b and 130b
+- [x] Read the combined instructions and inspect both packages (4 and 47 files).
+- [ ] Apply Step 129b then Step 130b unchanged after Steps 129 and 130; still blocked by the missing Step 128 package.
+- [ ] Redeploy membership-certificate, admin-rosters and event-door-list, run the four supplied checks and request publication after prerequisites are applied.
