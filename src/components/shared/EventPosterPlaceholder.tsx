@@ -1,4 +1,6 @@
-import fullLogoColor from '@/assets/full_logo_color.svg.asset.json';
+// Step 129: the seal drawn at 480 pixels (36 kB) in place of the 630 kB
+// hosted SVG; the same square, see-through, so it sits on any card.
+import sealClear from '@/assets/seal-clear.webp';
 
 // =====================================================================
 // What an event without a poster looks like ON THE PUBLIC WEBSITE.
@@ -37,9 +39,11 @@ export function EventPosterPlaceholder({ className = '', compact = false, framed
       aria-label={EVENT_PLACEHOLDER_LINE}
     >
       <img
-        src={fullLogoColor.url}
+        src={sealClear}
         alt=""
         aria-hidden="true"
+        width={480}
+        height={480}
         loading="lazy"
         className={compact ? 'w-full max-w-[72px] h-auto' : 'w-1/2 max-w-[220px] h-auto'}
       />

@@ -6,6 +6,7 @@ import { PageIntroduction, PageLoader } from '@/components/shared';
 import { useImagePreload } from '@/hooks/useImagePreload';
 import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 import londonBgAsset from '@/assets/MIMS_London_Background.webp.asset.json';
+import { heroImage } from '@/lib/asset-image';
 import { listPublishedPartners, partnerEventPath, type PublicPartner } from '@/lib/partnerships-api';
 
 // =====================================================================
@@ -146,7 +147,7 @@ function AssociationCard({ p }: { p: PublicPartner }) {
 }
 
 const Partnerships = () => {
-  const londonBg = londonBgAsset.url;
+  const londonBg = heroImage(londonBgAsset.url);
   const imagesLoaded = useImagePreload([londonBg, HERO_OVERLAY_URL]);
   const [partners, setPartners] = useState<PublicPartner[] | null>(null);
   useEffect(() => { listPublishedPartners().then(setPartners); }, []);

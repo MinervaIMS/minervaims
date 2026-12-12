@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import logoColorAsset from '@/assets/logo-color-loader.webp.asset.json';
+import logoWhiteAsset from '@/assets/logo-white-loader.webp.asset.json';
+import { CARD_GROUND, isCardRoute } from '@/lib/card-routes';
 import { pulsePhaseStyle } from '@/lib/loader-pulse';
 import { HIGH_FETCH_PRIORITY } from '@/lib/fetch-priority';
 import { LOADER_LOGO_WIDTH, sizedAsset } from '@/lib/asset-image';
@@ -46,6 +48,18 @@ import { LOADER_LOGO_WIDTH, sizedAsset } from '@/lib/asset-image';
 //
 // `data-page-loading` on <body> is unchanged: the header watches it and
 // hides for the duration, so the navigation never floats over a loader.
+//
+// ONE EXCEPTION, THE CARD PAGES (Step 129). Signing in, applying, an
+// event's registration, a form and the other card pages sit on the dark
+// wallpaper, and their first ground is dark from the very first frame
+// (the head script of index.html marks them before anything is drawn).
+// A white loader between that first frame and the card was the flash the
+// President saw before the sign-in card: dark, white, dark. On those
+// pages the loader waits on the wallpaper's own colour with the white
+// mark. The answer comes from the address being opened
+// (`window.location.pathname`, already the new address when a route's
+// fallback renders), never from anything an effect wrote, so it cannot
+// latch the page being left, which is the fault described above.
 // =====================================================================
 
 /** Under this, a navigation reads as instant and no mark is drawn. */
@@ -53,6 +67,8 @@ const MARK_DELAY_MS = 160;
 
 export function PageLoader() {
   const [showMark, setShowMark] = useState(false);
+  // Read once, on the first render: the address this loader stands in for.
+  const [onCard] = useState(() => typeof window !== 'undefined' && isCardRoute(window.location.pathname));
 
   useEffect(() => {
     document.body.setAttribute('data-page-loading', 'true');
@@ -96,7 +112,7 @@ export function PageLoader() {
       // is whatever the last route set; either can hand this element a
       // dark ground at the one moment it must not have one. White is
       // stated here so that nothing upstream can answer differently.
-      style={{ backgroundColor: '#FFFFFF' }}
+      style={{ backgroundColor: onCard ? CARD_GROUND : '#FFFFFF' }}
     >
       {/* TWO ELEMENTS, TWO JOBS. They used to be one, and that is why the
           grace period above never worked: a running CSS animation writes the
@@ -112,7 +128,7 @@ export function PageLoader() {
       <div className={`transition-opacity duration-200 ${showMark ? 'opacity-100' : 'opacity-0'}`}>
         <div className="animate-markPulse" style={pulsePhaseStyle()}>
           <img
-            src={sizedAsset(logoColorAsset.url, LOADER_LOGO_WIDTH)}
+            src={sizedAsset((onCard ? logoWhiteAsset : logoColorAsset).url, LOADER_LOGO_WIDTH)}
             alt="Loading"
             width={65}
             height={48}

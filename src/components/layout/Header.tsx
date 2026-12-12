@@ -10,6 +10,7 @@ import logoColor from "@/assets/logo-color.svg";
 import logoWhite from "@/assets/logo-white.svg";
 import { useAuth } from "@/contexts/AuthContext";
 import { WORKSPACE_BASE, LEGACY_WORKSPACE_BASE } from "@/lib/workspace-base";
+import { isCardRoute as isCardRoutePath } from "@/lib/card-routes";
 
 type NavItem = {
   label: string;
@@ -70,27 +71,8 @@ const CLEAR_LIGHT_ROUTES = new Set(["/statute", "/privacy-policy", "/cookie-poli
 // Pages that sit on the dark animated background with a centred white
 // card/box: the site header must ALWAYS stay transparent on these layouts,
 // floating over the background, never switching to the solid white bar.
-const CARD_ROUTES_EXACT = new Set([
-  "/auth",
-  "/check-email",
-  "/verify-email",
-  "/forgot-password",
-  "/reset-password",
-  "/password-reset-success",
-  "/pending-approval",
-  "/session-expired",
-  "/unsubscribe",
-  "/access-denied",
-  "/apply",
-  "/application-check-email",
-  "/verify",
-  // The Division Fit test (Step 118): one white card on the forms' stage.
-  "/join/division-fit",
-]);
-// Card layouts on dynamic paths (cannot live in the exact set above):
-// the event registration form shares the same white-card-over-beams layout,
-// and so does a form (/forms/:id), answered by a member or a guest.
-const CARD_ROUTE_PATTERNS = [/^\/events\/[^/]+\/register$/, /^\/events\/[^/]+\/cancel$/, /^\/verify\/[^/]+$/, /^\/forms\/[^/]+$/];
+// One list since Step 129 (src/lib/card-routes.ts), shared with the page
+// loader, RouteChrome and the head script of index.html.
 
 // =====================================================================
 // THE WEBSITE'S SEARCH (Step 107): a magnifier beside the account on a
@@ -286,9 +268,7 @@ export function Header() {
 
   // Step 123: worked out, and its effect run, before the early return below,
   // so the header calls the same hooks on every page.
-  const isCardRoute =
-    CARD_ROUTES_EXACT.has(location.pathname) ||
-    CARD_ROUTE_PATTERNS.some((re) => re.test(location.pathname));
+  const isCardRoute = isCardRoutePath(location.pathname);
   // Step 120: a card page says so on <html>, for the rules that hold its
   // wallpaper still and stand the safety band down there (index.css).
   useEffect(() => {
@@ -297,6 +277,7 @@ export function Header() {
     root.setAttribute('data-card-route', '');
     return () => root.removeAttribute('data-card-route');
   }, [isCardRoute]);
+
 
   if (location.pathname.startsWith(WORKSPACE_BASE) || location.pathname.startsWith(LEGACY_WORKSPACE_BASE)) return null;
 

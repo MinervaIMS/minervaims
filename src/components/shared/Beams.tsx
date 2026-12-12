@@ -207,7 +207,7 @@ float cnoise(vec3 P){
 }
 `;
 
-interface BeamsProps {
+export interface BeamsProps {
   beamWidth?: number;
   beamHeight?: number;
   beamNumber?: number;
@@ -216,7 +216,23 @@ interface BeamsProps {
   noiseIntensity?: number;
   scale?: number;
   rotation?: number;
+  /** Step 129: called once, after the scene's first frame has been drawn,
+   *  so a deferred background fades in over a picture, never an empty box. */
+  onReady?: () => void;
 }
+
+// Step 129: tells the page the canvas has drawn. useFrame runs before each
+// frame is rendered, so the second call is the first moment a frame is
+// known to be on the canvas.
+const FirstFrame = ({ onReady }: { onReady?: () => void }) => {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (frames.current > 1) return;
+    frames.current += 1;
+    if (frames.current === 2) onReady?.();
+  });
+  return null;
+};
 
 const Beams = ({
   beamWidth = 2,
@@ -227,6 +243,7 @@ const Beams = ({
   noiseIntensity = 1.75,
   scale = 0.2,
   rotation = 0,
+  onReady,
 }: BeamsProps) => {
   const meshRef = useRef<THREE.Mesh | null>(null);
   const lite = usePerfMode() === 'lite';
@@ -341,6 +358,7 @@ const Beams = ({
       </group>
       <ambientLight intensity={1} />
       <PerspectiveCamera makeDefault position={[0, 0, 20]} fov={30} />
+      <FirstFrame onReady={onReady} />
     </CanvasWrapper>
   );
 };

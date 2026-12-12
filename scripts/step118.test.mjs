@@ -59,7 +59,8 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   assert.doesNotMatch(page, /data-page-hero|PageIntroduction/, 'no website page hero');
   assert.doesNotMatch(page, /MIMS_Milan_Background/, 'no photograph in the card');
   assert.match(page, /import fullLogoAsset from '@\/assets\/mims-full-logo-color\.png\.asset\.json';/, 'the full Minerva logo');
-  assert.match(page, /<img src=\{fullLogoAsset\.url\} alt="Minerva Investment Management Society" className="card-lockup"/);
+  // Step 129: asked for at the width it is drawn.
+  assert.match(page, /<img src=\{sizedAsset\(fullLogoAsset\.url, \d+\)\} width=\{\d+\} height=\{\d+\} alt="Minerva Investment Management Society" className="card-lockup"/);
   // Only the time it takes on the welcome screen (Step 120: less than 3 minutes).
   assert.match(page, /Less than 3 minutes/);
   assert.doesNotMatch(page, /No finance knowledge needed|Nothing stored/);
@@ -71,11 +72,12 @@ test('Division Fit sits in the forms\' layout: the header kept, the full logo, o
   // The header stays (not a chromeless route), clear over the stage as on a form.
   assert.doesNotMatch(read('src/components/layout/Layout.tsx'), /'\/join\/division-fit'/);
   const header = read('src/components/layout/Header.tsx');
-  const cards = header.match(/const CARD_ROUTES_EXACT = new Set\(\[([\s\S]*?)\]\);/)[1];
+  // Step 129: the card pages are one list, src/lib/card-routes.ts.
+  const cards = read('src/lib/card-routes.ts').match(/export const CARD_ROUTES_EXACT: readonly string\[\] = \[([\s\S]*?)\];/)[1].replace(/'/g, '"');
   const heroes = header.match(/const HERO_ROUTES_EXACT = new Set\(\[([^\]]*)\]\);/)[1];
   assert.ok(cards.includes('"/join/division-fit"'), 'a card route');
   assert.ok(!heroes.includes('"/join/division-fit"'), 'no longer a picture hero');
-  assert.match(read('src/components/shared/RouteChrome.tsx'), /'\/join\/division-fit',\n\];/, 'the browser bars of the dark stage');
+  assert.match(read('src/components/shared/RouteChrome.tsx'), /if \(isCardRoute\(path\)\) return \{ theme: AUTH_DARK/, 'the browser bars of the dark stage');
   // The link preview keeps the Milan photograph of the Join family.
   assert.match(read('src/lib/seo/share-cards.ts'), /card\('division-fit', 'Division Fit', 'MIMS_Milan_Background-v2\.webp\.asset\.json'\)/);
 });

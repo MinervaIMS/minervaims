@@ -227,3 +227,13 @@
 - [x] Publication requested for minervaims.org.
 - [ ] Apply applicant-column migration only after latest publication completes: live site still serves e9bb2341 (10 December), so migration withheld to protect existing applicant pages.
 - [ ] Applicant Status check: requires a test account with an application after migration 2.
+
+## Step 129
+- [x] Review and copy all 49 supplied files byte-identical, including both pictures.
+- [x] Deploy six specified functions.
+- [x] Preview build OK; changed regression files: 47 passed, 3 skipped (production output / replica database unavailable).
+- [x] Contacts and Events open with sized photographs; private phone auth starts dark with seal.
+- [ ] Auth beams check failed: after the card draws, the three.js renderer throws reading tsd and shows Something went wrong; supplied files unchanged per instructions, needs corrected package.
+- [x] Users, Candidates Screening (298 visible rows), Past collections (Spring/Fall 2026) and Treasury verified as association account.
+- [ ] Exact President checks need a President session.
+- [ ] Request publication and verify which version is served.

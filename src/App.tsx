@@ -11,6 +11,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { SessionWarningModal } from "@/components/shared/SessionWarningModal";
 import { ScrollToTop } from "@/components/shared/ScrollToTop";
 import { RouteChrome } from "@/components/shared/RouteChrome";
+import { isCardRoute } from '@/lib/card-routes';
 import { PageLoader } from "@/components/shared/PageLoader";
 import { PageVisibilityGate, ParamVisibilityGate } from "@/components/shared/PageVisibilityGate";
 import { staticIntroInDocument } from "@/lib/prerender";
@@ -112,6 +113,11 @@ const shouldRunPreloader = () => {
   // The homepage's first screen plays this same intro itself, from its
   // first frame (Step 102, lib/prerender.ts): it is not played twice.
   if (staticIntroInDocument()) return false;
+  // Step 129: never before a card page (signing in, applying, a form, an
+  // event's registration): the reader came to do one thing, and the card
+  // must be the first thing drawn on its own dark ground. The intro still
+  // plays on the first public page of a visit.
+  if (isCardRoute(window.location.pathname)) return false;
   return !sessionStorage.getItem(PRELOADER_KEY);
 };
 

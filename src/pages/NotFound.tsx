@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Seo } from '@/components/shared/Seo';
 import fullLogoAsset from "@/assets/mims-full-logo-color.png.asset.json";
+import { sizedAsset } from "@/lib/asset-image";
 
 const NotFound = () => {
   return (
@@ -31,7 +32,9 @@ const NotFound = () => {
       <Seo title="Page Not Found" description="This page does not exist. Return to the Minerva Investment Management Society homepage." noindex />
       <div className="text-center flex flex-col items-center px-6">
         <img
-          src={fullLogoAsset.url}
+          src={sizedAsset(fullLogoAsset.url, 480)}
+          width={480}
+          height={480}
           alt="Minerva Investment Management Society"
           className="h-32 w-32 sm:h-40 sm:w-40 mb-8"
         />

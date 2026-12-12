@@ -12,6 +12,7 @@ import { Search, X } from "lucide-react";
 import { useImagePreload } from "@/hooks/useImagePreload";
 import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import archiveBgAsset from "@/assets/mims-archive.webp.asset.json";
+import { heroImage } from "@/lib/asset-image";
 import {
   Pagination,
   PaginationContent,
@@ -46,7 +47,7 @@ const authorNames = (authors: unknown): string[] =>
 const ITEMS_PER_PAGE = 15;
 
 const Archive = () => {
-  const archiveBg = archiveBgAsset.url;
+  const archiveBg = heroImage(archiveBgAsset.url);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [files, setFiles] = useState<ArchiveFile[]>([]);

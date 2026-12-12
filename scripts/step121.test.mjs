@@ -52,7 +52,9 @@ test('card pages: the wallpaper is fixed, as tall as the largest viewport, and f
   assert.match(fade, /linear-gradient\(transparent, 55%, var\(--wall-base\)\) bottom/);
   // The base is the route's own background (RouteChrome), passed to every card page.
   assert.match(read('src/components/shared/WallpaperLayer.tsx'), /'--wall-base': base, backgroundColor: base/);
-  assert.match(read('src/components/shared/RouteChrome.tsx'), /const AUTH_DARK = '#05030F';/);
+  // Step 129: the colour lives in the one list of card pages.
+  assert.match(read('src/components/shared/RouteChrome.tsx'), /const AUTH_DARK = CARD_GROUND;/);
+  assert.match(read('src/lib/card-routes.ts'), /export const CARD_GROUND = '#05030F';/);
   assert.match(read('src/components/shared/AuthLayout.tsx'), /<WallpaperLayer base="#05030F">/);
 });
 

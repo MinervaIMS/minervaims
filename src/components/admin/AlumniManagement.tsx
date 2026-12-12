@@ -35,6 +35,7 @@ import { fetchPeopleOverview, type PeopleOverview } from '@/lib/rosters-api';
 import { semesterLabel } from '@/lib/rosters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALUMNI_CAREER_OPTIONS, alumniCareerLabel, isAlumniCareerKey, type AlumniCareerKey } from '@/lib/alumni-careers';
+import { readAll } from '@/lib/read-all';
 import {
   Pagination,
   PaginationContent,
@@ -143,11 +144,14 @@ export default function AlumniManagement() {
 
   const fetchAlumni = async () => {
     try {
-      const { data, error } = await supabase
+      // Step 129: every alumnus, a thousand at a time (read-all.ts).
+      const { data, error } = await readAll((from, to) => supabase
         .from('alumni')
         .select('*')
         .order('graduation_year', { ascending: false })
-        .order('surname', { ascending: true });
+        .order('surname', { ascending: true })
+        .order('id')
+        .range(from, to));
 
       if (error) throw error;
       // Historic rows were typed by many hands ("milan", "Milano", "Milan").

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { releaseStaticPage } from '@/lib/page-data';
 import { WORKSPACE_BASE, LEGACY_WORKSPACE_BASE } from '@/lib/workspace-base';
+import { CARD_GROUND, isCardRoute } from '@/lib/card-routes';
 
 // =====================================================================
 // RouteChrome — mobile browser chrome management, per route.
@@ -37,21 +38,15 @@ import { WORKSPACE_BASE, LEGACY_WORKSPACE_BASE } from '@/lib/workspace-base';
 // =====================================================================
 
 const NAVY = '#1F0F4D';       // workspace header purple
-const AUTH_DARK = '#05030F';  // auth/apply beams backdrop
+const AUTH_DARK = CARD_GROUND;  // auth/apply beams backdrop
 const BLACK = '#000000';      // public site: dark heroes + black footer
 const WHITE = '#ffffff';      // workspace body
 
 interface Chrome { theme: string; base: string; bottom: string }
 
-// Pages that share the dark auth backdrop (beams behind a white card).
-const AUTH_LIKE = [
-  '/auth', '/forgot-password', '/reset-password', '/password-reset-success',
-  '/check-email', '/application-check-email', '/verify-email',
-  '/session-expired', '/access-denied', '/pending-approval', '/apply',
-  '/unsubscribe',
-  // The Division Fit test (Step 118) sits on the forms' stage.
-  '/join/division-fit',
-];
+// Pages that share the dark auth backdrop (beams behind a white card):
+// one list since Step 129, src/lib/card-routes.ts, which the page loader,
+// the Header and the head script of index.html read too.
 
 /**
  * iOS (including iPadOS, which reports itself as a Mac with touch points).
@@ -79,11 +74,7 @@ export function chromeFor(path: string): Chrome {
   // toolbar purple after a reload. A white strip over the home-indicator
   // zone gives it something light to find, every time.
   if (path.startsWith(WORKSPACE_BASE) || path.startsWith(LEGACY_WORKSPACE_BASE)) return { theme: NAVY, base: WHITE, bottom: WHITE };
-  if (AUTH_LIKE.some((p) => path === p || path.startsWith(p + '/'))) {
-    return { theme: AUTH_DARK, base: AUTH_DARK, bottom: AUTH_DARK };
-  }
-  // Event registration and a form share the auth backdrop.
-  if (/^\/events\/[^/]+\/register/.test(path) || /^\/forms\/[^/]+$/.test(path)) return { theme: AUTH_DARK, base: AUTH_DARK, bottom: AUTH_DARK };
+  if (isCardRoute(path)) return { theme: AUTH_DARK, base: AUTH_DARK, bottom: AUTH_DARK };
   // Public site. Two bands, decided separately.
   //
   // The bottom band is painted WHITE. Leaving it transparent has now been
@@ -123,6 +114,11 @@ export function RouteChrome() {
       'data-route',
       pathname.startsWith(WORKSPACE_BASE) || pathname.startsWith(LEGACY_WORKSPACE_BASE) ? 'workspace' : 'public',
     );
+    // Step 129: the card pages are marked here for every navigation, as the
+    // head script marks them for the address the site was opened at, from
+    // the same list (src/lib/card-routes.ts). The Header marks them too;
+    // this keeps the mark right on the pages that draw no Header.
+    root.toggleAttribute('data-card-route', isCardRoute(pathname));
 
     // Always drop the current tag first: on WebKit a replaced element is
     // re-read, while an edited one is not.

@@ -51,6 +51,10 @@ export default defineConfig(({ mode }) => {
   },
 
   build: {
+    // Step 129: the Society's seal on the white cards (src/lib/card-lockup.ts)
+    // travels inside the page's code, so it is drawn in the same frame as the
+    // card; every other file keeps Vite's usual 4 kB rule.
+    assetsInlineLimit: (file: string) => (/[\\/]card-lockup\.webp$/.test(file) ? true : undefined),
     rollupOptions: {
       output: {
         manualChunks: {

@@ -64,6 +64,18 @@
           var workspace = path.indexOf('/workspace') === 0 || path.indexOf('/admin') === 0;
           var root = document.documentElement;
           root.setAttribute('data-route', workspace ? 'workspace' : 'public');
+          // Step 129: a card page (signing in, applying, an event's
+          // registration, a form...) is marked before the first paint, so the
+          // first ground the browser draws is already the wallpaper's colour
+          // and stays it until the card arrives: no purple, then white, then
+          // dark. The same two lists as src/lib/card-routes.ts (held equal by
+          // scripts/step129.test.mjs).
+          var cardExact = ['/auth', '/check-email', '/verify-email', '/forgot-password', '/reset-password', '/password-reset-success', '/pending-approval', '/session-expired', '/unsubscribe', '/access-denied', '/apply', '/application-check-email', '/verify', '/join/division-fit'];
+          var cardPatterns = [/^\/events\/[^/]+\/register$/, /^\/events\/[^/]+\/cancel$/, /^\/verify\/[^/]+$/, /^\/forms\/[^/]+$/, /^\/e\/[^/]+$/, /^\/f\/[^/]+$/];
+          var cardPath = path.length > 1 && path.charAt(path.length - 1) === '/' ? path.slice(0, -1) : path;
+          var card = cardExact.indexOf(cardPath) > -1;
+          for (var i = 0; !card && i < cardPatterns.length; i++) card = cardPatterns[i].test(cardPath);
+          if (card) root.setAttribute('data-card-route', '');
           // The purple band over the top safe area is painted by CSS from
           // this attribute, so the area reads purple from frame one.
           var ua = navigator.userAgent || '';
@@ -80,7 +92,7 @@
             // to get a purple top and a light bottom at the same time.
             if (tag) tag.parentNode.removeChild(tag);
           } else if (tag) {
-            tag.setAttribute('content', workspace ? '#1F0F4D' : '#000000');
+            tag.setAttribute('content', workspace ? '#1F0F4D' : card ? '#05030F' : '#000000');
           }
         } catch (e) { /* chrome colour is cosmetic: never block the app */ }
       })();
@@ -128,6 +140,10 @@
          page edges. The bottom edge is deliberately left to the page. */
       html[data-route="workspace"]::before{content:"";position:fixed;top:0;left:0;right:0;
         height:env(safe-area-inset-top);background:#1F0F4D;z-index:2147483646;pointer-events:none;}
+      /* Step 129: a card page's ground is the wallpaper's from the first
+         frame (the head script above marks it), on a computer and on a
+         phone, where the loader below waits on the same colour. */
+      html[data-card-route]{background-color:#05030F;}
       #initial-loader{display:none;}
       @media (max-width: 767px){
         #initial-loader{position:fixed;top:0;left:0;width:100dvw;height:100dvh;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#1F0F4D;}
@@ -135,6 +151,7 @@
         #initial-loader .loader-color{display:none;}
         #initial-loader .loader-white{display:block;}
         @keyframes initial-loader-pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+        html[data-card-route] #initial-loader{background:#05030F;}
       }
     </style>
 

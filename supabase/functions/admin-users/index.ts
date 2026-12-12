@@ -5,6 +5,7 @@ import { readJsonObject, UNREADABLE_BODY, type LooseBody } from '../_shared/requ
 import { stepUpNeeded, stepUpResponse } from '../_shared/step-up.ts';
 import { roleLabel, securityNotice } from '../_shared/security-notice.ts';
 import { actorName } from '../_shared/display-name.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -104,13 +105,15 @@ Deno.serve(audited('admin-users', async (req, audit) => {
         );
       }
       const [{ data: profiles, error: pErr }, { data: allRoles, error: rErr }, { data: apps }, { data: memberRows }] = await Promise.all([
-        supabaseAdmin.from('profiles').select('id, email, full_name, created_at').order('created_at', { ascending: false }),
-        supabaseAdmin.from('user_roles').select('id, user_id, role, division'),
-        supabaseAdmin.from('applications').select('user_id'),
+        // Step 129: every account, a thousand at a time (read-all.ts): one
+        // recruiting round alone opens hundreds of accounts.
+        readAll((from, to) => supabaseAdmin.from('profiles').select('id, email, full_name, created_at').order('created_at', { ascending: false }).order('id').range(from, to)),
+        readAll((from, to) => supabaseAdmin.from('user_roles').select('id, user_id, role, division').order('id').range(from, to)),
+        readAll((from, to) => supabaseAdmin.from('applications').select('user_id').order('id').range(from, to)),
         // Step 127: each account's member record, for the photo, the phone
         // and the membership status beside it (the readers of this page
         // are the Board, who read the whole record in People > Members).
-        supabaseAdmin.from('members').select('id, user_id, email, photo_url, phone, membership_status, linkedin_url'),
+        readAll((from, to) => supabaseAdmin.from('members').select('id, user_id, email, photo_url, phone, membership_status, linkedin_url').order('id').range(from, to)),
       ]);
       if (pErr) throw pErr;
       if (rErr) throw rErr;

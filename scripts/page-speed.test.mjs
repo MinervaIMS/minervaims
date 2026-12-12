@@ -58,7 +58,8 @@ test('the loading mark is one download: the page and both loaders ask for the sa
   for (const p of ['src/components/shared/PageLoader.tsx', 'src/components/admin/WorkspaceLoader.tsx']) {
     const src = code(p);
     assert.doesNotMatch(src, /src=\{logo(Color|White)Asset\.url\}/, `${p} asks for the stored size`);
-    assert.match(src, /sizedAsset\(logo(Color|White)Asset\.url, LOADER_LOGO_WIDTH\)/, `${p} asks for the loader size`);
+    // Step 129: the page loader picks the white mark on a card page, at the same size.
+    assert.match(src, /sizedAsset\(\(?(onCard \? logoWhiteAsset : logoColorAsset\)|logo(Color|White)Asset)\.url, LOADER_LOGO_WIDTH\)/, `${p} asks for the loader size`);
   }
 });
 

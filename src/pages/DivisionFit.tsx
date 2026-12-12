@@ -5,6 +5,7 @@ import { ChevronLeft, Clock, Compass, Loader2, RotateCcw } from 'lucide-react';
 import { Seo } from '@/components/shared/Seo';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
+import { sizedAsset } from '@/lib/asset-image';
 import { friendlyError } from '@/lib/errors';
 import { FitShell } from '@/components/division-fit/FitShell';
 import { markFitTaken } from '@/lib/division-fit-launcher';
@@ -356,7 +357,7 @@ function Intro({ onStart }: { onStart: () => void }) {
   return (
     <div data-fit-intro className="text-center">
       <div className="df-rise flex justify-center">
-        <img src={fullLogoAsset.url} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
+        <img src={sizedAsset(fullLogoAsset.url, 320)} width={320} height={320} alt="Minerva Investment Management Society" className="card-lockup" style={{ '--lockup-h': '104px' } as CSSProperties} />
       </div>
       <h1 className="df-rise mt-7 font-serif text-3xl text-accent sm:text-4xl" style={{ animationDelay: '120ms' }}>{FIT_INTRO_TITLE}</h1>
       {/* Step 127: the second sentence always starts its own line. */}

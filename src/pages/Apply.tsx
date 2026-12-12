@@ -22,8 +22,10 @@ import { WallpaperLayer } from '@/components/shared/WallpaperLayer';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
 import { PasswordStrengthIndicator } from '@/components/shared/PasswordStrengthIndicator';
 import { AuthButton } from '@/components/shared/AuthUI';
-import fullLogo from '@/assets/legal-hero-logo.svg';
-import fullLogoColor from '@/assets/full_logo_color.svg.asset.json';
+import { CARD_LOCKUP, CARD_LOCKUP_SIZE } from '@/lib/card-lockup';
+// Step 129: the see-through seal at 480 pixels (36 kB) in place of the
+// 630 kB hosted SVG, over the card's own animation.
+import sealClear from '@/assets/seal-clear.webp';
 import PixelCardSuccess from '@/components/shared/PixelCardSuccess';
 import { WORKSPACE_BASE } from '@/lib/workspace-base';
 import { isAllowedBocconiEmail, DOMAIN_REJECTED_MESSAGE, EMAIL_PLACEHOLDER, ALLOWED_DOMAINS_SENTENCE } from '@/lib/bocconi-email';
@@ -64,8 +66,11 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div data-clarity-mask="True" className="relative z-[55] w-full max-w-2xl bg-white border border-[#D9D9D9] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.55)] px-6 sm:px-10 py-10">
           <div className="flex justify-center mb-6">
             <img
-              src={fullLogo}
+              src={CARD_LOCKUP}
               alt="Minerva Investment Management Society"
+              width={CARD_LOCKUP_SIZE}
+              height={CARD_LOCKUP_SIZE}
+              decoding="sync"
               className="card-lockup"
               style={{ '--lockup-h': '100px' } as React.CSSProperties}
             />
@@ -161,7 +166,9 @@ function SuccessScreen() {
           </div>
           <div className="relative z-10 px-8 py-12 text-center">
             <img
-              src={fullLogoColor.url}
+              src={sealClear}
+              width={480}
+              height={480}
               alt="Minerva Investment Management Society"
               className="card-lockup mx-auto mb-6"
               style={{ '--lockup-h': '116px' } as React.CSSProperties}

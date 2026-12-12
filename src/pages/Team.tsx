@@ -8,6 +8,7 @@ import { Division } from '@/lib/types';
 import { useImagePreload } from '@/hooks/useImagePreload';
 import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 import teamBgAsset from '@/assets/mims-members.webp.asset.json';
+import { heroImage } from '@/lib/asset-image';
 import { NumbersSection } from '@/components/numbers/NumbersSection';
 import { PastBoards } from '@/components/shared/PastBoards';
 import { boardPersonsJsonLd } from '@/lib/board';
@@ -34,7 +35,7 @@ interface DbTeamMember {
 }
 
 const Team = () => {
-  const teamBg = teamBgAsset.url;
+  const teamBg = heroImage(teamBgAsset.url);
   const [searchParams] = useSearchParams();
   const divisionParam = searchParams.get('division') as Division | null;
   // A report's author links here with ?person=<id> (Step 93).

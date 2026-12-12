@@ -5,6 +5,7 @@ import { PageIntroduction, PageLoader } from "@/components/shared";
 import { useImagePreload } from "@/hooks/useImagePreload";
 import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import milanBgAsset from "@/assets/MIMS_Milan_Background-v2.webp.asset.json";
+import { heroImage } from "@/lib/asset-image";
 import { NumbersSection } from '@/components/numbers/NumbersSection';
 
 interface Format {
@@ -128,7 +129,7 @@ const stripLeadingNumber = (title: string) => title.replace(/^\s*\d+[.)]\s*/, ''
 // figures), so nothing stored had to change.
 // =====================================================================
 const CompanyRelations = () => {
-  const milanBg = milanBgAsset.url;
+  const milanBg = heroImage(milanBgAsset.url);
     // The dark wash over the hero is a SECOND downloaded image, not a gradient
   // (see lib/hero-overlay.ts). Preloading it with the photograph is what stops
   // the page opening on the bright, unshaded picture and darkening a moment

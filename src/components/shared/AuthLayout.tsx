@@ -1,8 +1,8 @@
 import { CSSProperties, ReactNode } from 'react';
 import { Seo } from '@/components/shared/Seo';
 import { useHideSiteFooter } from '@/components/layout/ChromeContext';
-import fullLogo from '@/assets/legal-hero-logo.svg';
-import Beams from './Beams';
+import { CARD_LOCKUP, CARD_LOCKUP_SIZE } from '@/lib/card-lockup';
+import BeamsBackground from './BeamsBackground';
 import ApplyBackground from './ApplyBackground';
 import { WallpaperLayer } from './WallpaperLayer';
 
@@ -71,18 +71,18 @@ export function AuthLayout({
             {background === 'application' ? (
               <ApplyBackground />
             ) : (
-              <div className="absolute inset-0">
-                <Beams
-                  beamWidth={8.4}
-                  beamHeight={30}
-                  beamNumber={38}
-                  lightColor="#afa2d2"
-                  speed={2}
-                  noiseIntensity={0.6}
-                  scale={0.2}
-                  rotation={30}
-                />
-              </div>
+              // Step 129: the beams arrive after the card, over their own
+              // static picture (BeamsBackground), never before it.
+              <BeamsBackground
+                beamWidth={8.4}
+                beamHeight={30}
+                beamNumber={38}
+                lightColor="#afa2d2"
+                speed={2}
+                noiseIntensity={0.6}
+                scale={0.2}
+                rotation={30}
+              />
             )}
           </WallpaperLayer>
           {/* z-[55]: over the navigation, under the overlay layer at z-[70].
@@ -99,8 +99,11 @@ export function AuthLayout({
           >
             <div className={`flex justify-center ${lockupHeight < 138 ? 'mb-5' : 'mb-7'}`}>
               <img
-                src={fullLogo}
+                src={CARD_LOCKUP}
                 alt="Minerva Investment Management Society"
+                width={CARD_LOCKUP_SIZE}
+                height={CARD_LOCKUP_SIZE}
+                decoding="sync"
                 className="card-lockup"
                 style={{ '--lockup-h': `${lockupHeight}px` } as CSSProperties}
               />

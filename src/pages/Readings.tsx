@@ -8,6 +8,7 @@ import { useImagePreload } from '@/hooks/useImagePreload';
 import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 import { Search, ChevronDown } from 'lucide-react';
 import readingsBgAsset from '@/assets/mims-readings.webp.asset.json';
+import { heroImage } from '@/lib/asset-image';
 import { readingTypeLabels, type Reading, type ReadingType } from '@/components/readings/types';
 import { workspacePath } from '@/lib/workspace-nav';
 import { NumbersSection } from '@/components/numbers/NumbersSection';
@@ -24,7 +25,7 @@ const readingsAccessRoles = [
 ];
 
 const Readings = () => {
-  const readingsBg = readingsBgAsset.url;
+  const readingsBg = heroImage(readingsBgAsset.url);
   const [readings, setReadings] = useState<Reading[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<ReadingType | 'all'>('all');

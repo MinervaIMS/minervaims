@@ -10,6 +10,7 @@ import {
 } from '../_shared/internal-forms.ts';
 import { receiptVars, sampleAnswers } from '../_shared/internal-form-email.ts';
 import { callerAddress } from '../_shared/rate-limit.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 // =====================================================================
 // internal-forms: Operations > Forms, and the members and guests who
@@ -521,7 +522,8 @@ Deno.serve(audited('internal-forms', async (req, audit) => {
       const { data, error } = await supabase.from('internal_forms').select('*').order('created_at', { ascending: false });
       if (error) throw error;
       const forms = (data || []) as FormRow[];
-      const { data: counts } = await supabase.from('internal_form_responses').select('form_id, paid');
+      // Step 129: every answer counted, a thousand rows at a time.
+      const { data: counts } = await readAll((from, to) => supabase.from('internal_form_responses').select('form_id, paid').order('id').range(from, to));
       const tally = new Map<string, { responses: number; paid: number }>();
       for (const r of (counts || []) as { form_id: string; paid: boolean }[]) {
         const t = tally.get(r.form_id) ?? { responses: 0, paid: 0 };

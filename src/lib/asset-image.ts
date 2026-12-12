@@ -26,6 +26,25 @@ const HOSTED = /^\/__l5e\/assets-v1\//;
  */
 export const LOADER_LOGO_WIDTH = 196;
 
+/**
+ * A page's hero photograph (Step 129): drawn full-bleed behind the page's
+ * title, under the dark overlay. Eleven public pages wait for it before
+ * they draw anything (useImagePreload), and they used to wait for the
+ * stored file, 1.2 to 3 MB, which on a phone on a slow connection kept a
+ * white page up for the whole five-second cap. At 1920 pixels (1200 on a
+ * phone) the same picture is 70 to 190 kB, the width the division pages
+ * already asked for.
+ */
+export const HERO_IMAGE_WIDTH = 1920;
+export const HERO_IMAGE_WIDTH_PHONE = 1200;
+
+export function heroImage(url: string): string {
+  const phone = typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 767px)').matches;
+  return sizedAsset(url, phone ? HERO_IMAGE_WIDTH_PHONE : HERO_IMAGE_WIDTH);
+}
+
 /** The picture at `width` pixels wide (never larger than the original). */
 export function sizedAsset(url: string, width: number): string {
   if (!url || !HOSTED.test(url)) return url;

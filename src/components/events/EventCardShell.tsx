@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Seo } from '@/components/shared/Seo';
 import fullLogoAsset from '@/assets/mims-full-logo-color.png.asset.json';
-import Beams from '@/components/shared/Beams';
+import { sizedAsset } from '@/lib/asset-image';
+import BeamsBackground from '@/components/shared/BeamsBackground';
 import { WallpaperLayer } from '@/components/shared/WallpaperLayer';
 
 // =====================================================================
@@ -53,25 +54,27 @@ export const EventCardShell = ({ children, title = 'Event Registration', descrip
       {/* Step 120: the wallpaper stays still and fills the screen
           (WallpaperLayer); only the card scrolls. */}
       <WallpaperLayer base="#05030F">
-        <div className="absolute inset-0">
-          <Beams
-            beamWidth={8.4}
-            beamHeight={30}
-            beamNumber={38}
-            lightColor="#afa2d2"
-            speed={2}
-            noiseIntensity={0.6}
-            scale={0.2}
-            rotation={30}
-          />
-        </div>
+        {/* Step 129: the beams arrive after the card, over their own static
+            picture, so the card never waits for three.js. */}
+        <BeamsBackground
+          beamWidth={8.4}
+          beamHeight={30}
+          beamNumber={38}
+          lightColor="#afa2d2"
+          speed={2}
+          noiseIntensity={0.6}
+          scale={0.2}
+          rotation={30}
+        />
       </WallpaperLayer>
       {/* Flat white card per the Minerva Forms design. */}
       {/* z-[55]: over the navigation, under the overlay layer at z-[70].
           See the layer scale at the top of index.css. */}
       <div className="relative z-[55] w-full max-w-[640px] bg-white border border-[#D9D9D9] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.55)] px-6 sm:px-10 py-10">
         <div className="flex justify-center mb-6"><img
-          src={fullLogoAsset.url}
+          src={sizedAsset(fullLogoAsset.url, 360)}
+          width={360}
+          height={360}
           alt="Minerva Investment Management Society"
           className="card-lockup"
           style={{ '--lockup-h': '118px' } as CSSProperties}

@@ -4,9 +4,10 @@ import { PageIntroduction, PageLoader } from '@/components/shared';
 import { useImagePreload } from '@/hooks/useImagePreload';
 import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 import sitemapBgAsset from '@/assets/MIMS_Sitemap.webp.asset.json';
+import { heroImage } from '@/lib/asset-image';
 
 const Sitemap = () => {
-  const sitemapBg = sitemapBgAsset.url;
+  const sitemapBg = heroImage(sitemapBgAsset.url);
     // The dark wash over the hero is a SECOND downloaded image, not a gradient
   // (see lib/hero-overlay.ts). Preloading it with the photograph is what stops
   // the page opening on the bright, unshaded picture and darkening a moment

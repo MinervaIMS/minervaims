@@ -14,6 +14,7 @@ import { HERO_OVERLAY_URL } from '@/lib/hero-overlay';
 
 // Background images for funds
 import longShortBgAsset from '@/assets/MIMS_Long_Short_Fund.webp.asset.json';
+import { heroImage } from '@/lib/asset-image';
 import multiAssetBgAsset from '@/assets/MIMS_Multi_Asset_Fund.webp.asset.json';
 import pirBgAsset from '@/assets/mims-pir-fund.webp.asset.json';
 import dpsBgAsset from '@/assets/MIMS_Diversified_Passive_Fund.webp.asset.json';
@@ -64,7 +65,7 @@ const FundDetail = () => {
 
   // Get the background image for the current fund
   const backgroundImage = fund && fundLabels[fund as Fund] 
-    ? fundBackgrounds[fund as Fund] 
+    ? heroImage(fundBackgrounds[fund as Fund])
     : '';
   
     // The dark wash over the hero is a SECOND downloaded image, not a gradient

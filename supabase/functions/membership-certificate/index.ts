@@ -9,6 +9,7 @@ import {
   semesterOf, semesterOrder, servedAsMember, type MemberRow, type Semester, type Signatory,
 } from './rules.ts';
 import { normaliseName } from '../_shared/member-match.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 // =====================================================================
 // membership-certificate: the verified certificate of membership.
@@ -396,8 +397,10 @@ Deno.serve(audited('membership-certificate', async (req, audit) => {
       }
       if (alumnus || m?.membership_status === 'alumni') {
         // The last semester they served, from each semester's register.
-        const { data: snaps } = await supabase.from('semester_members')
-          .select('semester_key, semester_label, first_name, surname, email, role, division, member_id');
+        // Step 129: every semester's register, a thousand rows at a time.
+        const { data: snaps } = await readAll((from, to) => supabase.from('semester_members')
+          .select('semester_key, semester_label, first_name, surname, email, role, division, member_id')
+          .order('id').range(from, to));
         const mine = ((snaps || []) as { semester_key: string; first_name: string | null; surname: string | null; email: string | null; role: string | null; division: string | null; member_id: string | null }[])
           .filter((r) => ((r.email && emails.includes(r.email.trim().toLowerCase())) || (m && r.member_id === m.id)) && servedAsMember(r.role))
           .sort((x, y) => semesterOrder(y.semester_key) - semesterOrder(x.semester_key));

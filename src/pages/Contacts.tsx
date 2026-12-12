@@ -4,6 +4,7 @@ import { PageIntroduction, PageLoader } from "@/components/shared";
 import { useImagePreload } from "@/hooks/useImagePreload";
 import { HERO_OVERLAY_URL } from "@/lib/hero-overlay";
 import contactsBgAsset from "@/assets/MIMS_Contacts.webp.asset.json";
+import { heroImage } from "@/lib/asset-image";
 import { NumbersSection } from "@/components/numbers/NumbersSection";
 
 // =====================================================================
@@ -17,7 +18,7 @@ import { NumbersSection } from "@/components/numbers/NumbersSection";
 // =====================================================================
 
 const Contacts = () => {
-  const contactsBg = contactsBgAsset.url;
+  const contactsBg = heroImage(contactsBgAsset.url);
     // The dark wash over the hero is a SECOND downloaded image, not a gradient
   // (see lib/hero-overlay.ts). Preloading it with the photograph is what stops
   // the page opening on the bright, unshaded picture and darkening a moment

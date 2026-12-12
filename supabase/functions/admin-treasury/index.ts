@@ -4,6 +4,7 @@ import { audited } from '../_shared/activity.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { allows, allowsWithDefaults, rolesOf } from '../_shared/access.ts';
 import { readJsonObject, type LooseBody } from '../_shared/request-body.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 // =====================================================================
 // admin-treasury: append-only cash-flow register (report 12.2).
@@ -105,7 +106,8 @@ Deno.serve(audited('admin-treasury', async (req, audit) => {
     audit.request(action, body);
 
     if (action === 'list') {
-      const { data, error } = await supabase.from('treasury_entries').select('*').order('execution_date', { ascending: false }).order('created_at', { ascending: false });
+      // Step 129: the whole register, a thousand entries at a time.
+      const { data, error } = await readAll((from, to) => supabase.from('treasury_entries').select('*').order('execution_date', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, to));
       if (error) throw error;
       return json({ entries: data || [] });
     }

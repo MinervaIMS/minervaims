@@ -34,6 +34,7 @@ import { RecordCard, RecordList } from '@/components/admin/kit/RecordCard';
 import { MoreMenu, type MoreAction } from '@/components/admin/kit/MoreMenu';
 import { useConfirm } from '@/components/admin/kit/ConfirmDialog';
 import { Pinned, REGISTER_FIRST_COLUMN, REGISTER_HEAD, RegisterFrame, RegisterPage } from '@/components/admin/kit/Register';
+import { readAll } from '@/lib/read-all';
 
 // =====================================================================
 // THE FEE REGISTER (Step 105): the open collection as a full register,
@@ -106,9 +107,10 @@ export default function MembershipFee() {
   useEffect(() => {
     (async () => {
       const [{ data }, outside] = await Promise.all([
-        supabase.from('semester_members')
+        // Step 129: every semester's register, a thousand rows at a time.
+        readAll((from, to) => supabase.from('semester_members')
           .select('semester_key, semester_label, first_name, surname, division, role, fee_paid')
-          .order('semester_key', { ascending: false }).order('surname'),
+          .order('semester_key', { ascending: false }).order('surname').order('id').range(from, to)),
         outsideRegisterPayers(session).catch(() => [] as OutsideRegisterPayer[]),
       ]);
       const map = new Map<string, PastCollection>();

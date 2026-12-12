@@ -6,6 +6,7 @@ import { allows, allowsWithDefaults, rolesOf } from '../_shared/access.ts';
 import { FEE_MEMBERSHIP_STATUSES, isFeeMemberStatus } from '../_shared/fee-membership.ts';
 import { readJsonObject, textOf, optionalTextOf, UNREADABLE_BODY, type LooseBody } from '../_shared/request-body.ts';
 import { feeSemesterFromLabel, registerSemesterFor } from '../_shared/fee-semester.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 // =====================================================================
 // admin-fees — per-semester membership fee collection (report 12.1).
@@ -160,7 +161,8 @@ Deno.serve(audited('admin-fees', async (req, audit) => {
         const ids = periods.map((p: any) => p.id);
         const [{ data: paid }, { data: frozen }] = await Promise.all([
           supabase.from('membership_fees').select('period_id, member_id').in('period_id', ids).eq('paid', true),
-          supabase.from('semester_members').select('semester_key, member_id, fee_period_id'),
+          // Step 129: every semester's register, a thousand rows at a time.
+          readAll((from, to) => supabase.from('semester_members').select('semester_key, member_id, fee_period_id').order('id').range(from, to)),
         ]);
         const missing = new Map<string, { period: any; semKey: string; semLabel: string; memberIds: string[] }>();
         for (const period of periods as any[]) {

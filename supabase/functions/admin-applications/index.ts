@@ -14,6 +14,7 @@ import { applicationLock, isApplicationLocked, roundOf } from '../_shared/applic
 import { CODE_ROLES, archiveMatches, chunked, type ArchiveIdentity, type ArchiveMatch } from '../_shared/application-archive.ts';
 import { actsOnPage, intakeOfRow, raisedRows, rowsOnPage } from '../_shared/recruiting-access.ts';
 import { actorName } from '../_shared/display-name.ts';
+import { readAll } from '../_shared/read-all.ts';
 
 // A stored role such as 'senior_analyst' read as a title: "Senior Analyst".
 function roleLabel(role: unknown): string {
@@ -365,8 +366,9 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       // `canSeeAllDivisions` is now true for everybody who reaches this
       // line, and a filter that can never run is a filter somebody will
       // one day believe is running.
-      const { data, error } = await supabase.from('applications').select('*')
-        .order('created_at', { ascending: false });
+      // Step 129: every application of every round, a thousand at a time.
+      const { data, error } = await readAll((from, to) => supabase.from('applications').select('*')
+        .order('created_at', { ascending: false }).order('id').range(from, to));
       if (error) throw error;
       // note counts
       const ids = (data || []).map((a: any) => a.id);
@@ -503,8 +505,9 @@ Deno.serve(audited('admin-applications', async (req, audit) => {
       const lock = await readApplicationLock(supabase);
       let history: unknown[] = [];
       try {
-        const { data: everyone } = await supabase.from('applications')
-          .select('id, email, bocconi_id, user_id, created_at, semester_label, status, first_choice, second_choice, evaluation_division, interview_division');
+        const { data: everyone } = await readAll((from, to) => supabase.from('applications')
+          .select('id, email, bocconi_id, user_id, created_at, semester_label, status, first_choice, second_choice, evaluation_division, interview_division')
+          .order('id').range(from, to));
         const linked = applicationHistory(everyone || []).get(app.id);
         const byId = new Map((everyone || []).map((r: any) => [r.id, r]));
         const pick = (id: string, when: 'earlier' | 'later') => {

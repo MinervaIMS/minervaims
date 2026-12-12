@@ -1,6 +1,6 @@
 import { useEffect, useState, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import heroLogo from '@/assets/legal-hero-logo.svg';
+import { CARD_LOCKUP, CARD_LOCKUP_SIZE } from '@/lib/card-lockup';
 import '@/styles/legal-system.css';
 
 export interface LegalSection {
@@ -123,7 +123,7 @@ export function LegalLayout({
             <h1 className="lp-title">{title}</h1>
             {description && <p className="lp-intro">{description}</p>}
           </div>
-          <img className="lp-hero-logo" src={heroLogo} alt="" aria-hidden="true" />
+          <img className="lp-hero-logo" src={CARD_LOCKUP} width={CARD_LOCKUP_SIZE} height={CARD_LOCKUP_SIZE} decoding="sync" alt="" aria-hidden="true" />
         </div>
 
         {lastUpdated && (

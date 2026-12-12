@@ -26,6 +26,7 @@ import { FilterSheet, FilterSummary, filterChips, type FilterGroup } from '@/com
 import { RecordCard, RecordList } from '@/components/admin/kit/RecordCard';
 import { MoreMenu } from '@/components/admin/kit/MoreMenu';
 import { Card, CardContent } from '@/components/ui/card';
+import { readAll } from '@/lib/read-all';
 
 interface Subscriber {
   id: string;
@@ -47,12 +48,15 @@ export default function NewsletterManagement() {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    // Step 129: every subscriber, a thousand at a time (read-all.ts).
+    const { data, error } = await readAll((from, to) => supabase
       .from('newsletter_subscribers')
       .select('id, email, source, subscribed_at')
-      .order('subscribed_at', { ascending: false });
+      .order('subscribed_at', { ascending: false })
+      .order('id')
+      .range(from, to));
     if (error) {
-      toast({ title: 'Failed to load subscribers', description: error.message, variant: 'destructive' });
+      toast({ title: 'Failed to load subscribers', description: (error as { message?: string }).message ?? String(error), variant: 'destructive' });
     } else {
       setSubscribers(data ?? []);
     }
