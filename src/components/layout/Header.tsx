@@ -278,6 +278,18 @@ export function Header() {
     return () => root.removeAttribute('data-card-route');
   }, [isCardRoute]);
 
+  // Step 130: Escape closes the phone menu and hands focus back to the
+  // button that opened it (WCAG 2.1.2), as every other window does.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMobileOpen(false);
+      document.querySelector<HTMLButtonElement>('[data-menu-toggle]')?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   if (location.pathname.startsWith(WORKSPACE_BASE) || location.pathname.startsWith(LEGACY_WORKSPACE_BASE)) return null;
 
@@ -424,7 +436,7 @@ export function Header() {
                 </>
               );
               const linkClass = [
-                "relative inline-flex items-center whitespace-nowrap py-2 font-serif text-[19px] leading-none outline-none focus:outline-none",
+                "relative inline-flex items-center whitespace-nowrap py-2 font-serif text-[19px] leading-none outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current",
                 "after:absolute after:left-0 after:right-0 after:bottom-0.5 after:h-[1.5px] after:bg-current after:origin-left after:scale-x-0 after:transition-transform after:duration-[240ms]",
                 "hover:after:scale-x-100",
                 active ? "after:scale-x-100" : "",
@@ -520,7 +532,7 @@ export function Header() {
               aria-label="Search the website"
               onClick={openSearch}
               onTouchStart={prefetchSiteSearch}
-              className="inline-flex items-center justify-center w-11 h-11 bg-transparent border-0 outline-none focus:outline-none"
+              className="inline-flex items-center justify-center w-11 h-11 bg-transparent border-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
               style={{
                 color: transparent ? "#ffffff" : "#1F0F4D",
                 filter: transparent ? LOGO_FILTER_TRANSPARENT : "none",
@@ -533,8 +545,9 @@ export function Header() {
               type="button"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
+              data-menu-toggle
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex items-center justify-center w-11 h-11 bg-transparent border-0 outline-none focus:outline-none"
+              className="inline-flex items-center justify-center w-11 h-11 bg-transparent border-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
               style={{
                 color: transparent ? "#ffffff" : "#1F0F4D",
                 filter: transparent ? LOGO_FILTER_TRANSPARENT : "none",
@@ -587,7 +600,7 @@ export function Header() {
             type="button"
             aria-label="Close menu"
             onClick={() => setMobileOpen(false)}
-            className="inline-flex items-center justify-center w-11 h-11 text-[#1F0F4D] bg-transparent border-0 outline-none focus:outline-none"
+            className="inline-flex items-center justify-center w-11 h-11 text-[#1F0F4D] bg-transparent border-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
           >
             <X size={26} strokeWidth={2} />
           </button>
@@ -699,7 +712,7 @@ function Account({
         // Signing in from an event's registration or a form comes back to
         // it; the sign-in page ignores any other page (lib/return-path.ts).
         state={{ from: location.pathname + location.search }}
-        className="group relative inline-flex items-center font-serif text-[18px] leading-none outline-none focus:outline-none"
+        className="group relative inline-flex items-center font-serif text-[18px] leading-none outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
         style={linkStyle}
       >
         <span className="relative after:absolute after:left-0 after:right-0 after:-bottom-[3px] after:h-[1.5px] after:bg-current after:origin-left after:scale-x-0 after:transition-transform after:duration-[240ms] group-hover:after:scale-x-100">
@@ -712,7 +725,7 @@ function Account({
   return (
     <Link
       to={WORKSPACE_BASE}
-      className="group inline-flex items-center gap-3 outline-none focus:outline-none"
+      className="group inline-flex items-center gap-3 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
       style={linkStyle}
     >
       <span className="relative font-serif text-[18px] leading-none after:absolute after:left-0 after:right-0 after:-bottom-[3px] after:h-[1.5px] after:bg-current after:origin-left after:scale-x-0 after:transition-transform after:duration-[240ms] group-hover:after:scale-x-100">

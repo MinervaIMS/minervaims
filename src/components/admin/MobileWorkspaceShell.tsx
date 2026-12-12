@@ -359,7 +359,11 @@ export default function MobileWorkspaceShell({
           small controls, and room at the end so nothing stays under the
           help button. The bottom bar holds the home-bar safe area, so the
           pane needs it only when there is no bar. */}
-      <main
+      {/* Step 130: a labelled region, not a second main element (Layout holds the main landmark); focusable for the skip link. */}
+      <div
+        role="region"
+        aria-label="Page"
+        tabIndex={-1}
         id="mobile-ws-content"
         data-ws-pane
         className={`ws-mobile-main flex-1 bg-background px-4 py-4 relative ${protectedPage ? '' : 'ws-touch ws-fab-clear'}`}
@@ -371,7 +375,7 @@ export default function MobileWorkspaceShell({
               computer (their My Profile is not a member's). */}
           <PageHelpButton page={helpPageKey(currentPageKey, applicant)} />
         </HelpProvider>
-      </main>
+      </div>
 
       {/* Bottom bar: the places used most, within thumb reach. A FLOATING
           DOCK (Step 107), with no rule around it but glass and a shadow

@@ -5,6 +5,7 @@ import { WORKSPACE_BASE, LEGACY_WORKSPACE_BASE } from '@/lib/workspace-base';
 import { ChromeProvider, useChrome } from './ChromeContext';
 import { LAYOUT_FRAME_CLASS, LAYOUT_MAIN_CLASS } from './layout-frame';
 import { FitLauncher } from '@/components/division-fit/FitLauncher';
+import { SkipLink } from './SkipLink';
 
 const CHROMELESS_ROUTES = [
   // The workspace, at its current address and at the one it used to have:
@@ -30,8 +31,9 @@ function LayoutFrame() {
   const { footerHidden } = useChrome();
   return (
     <div className={LAYOUT_FRAME_CLASS}>
+      {!isChromeless && <SkipLink target="main-content" />}
       {!isChromeless && <Header />}
-      <main className={LAYOUT_MAIN_CLASS}>
+      <main id="main-content" tabIndex={-1} className={LAYOUT_MAIN_CLASS}>
         <Outlet />
       </main>
       {!isChromeless && !footerHidden && <Footer />}

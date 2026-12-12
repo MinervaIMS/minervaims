@@ -20,6 +20,7 @@ import { applicationSettingsFromRow, type ApplicationSettingsRow } from '@/hooks
 import { HOME_HERO_FIGURES } from '@/lib/prerender';
 import { chromeFor } from '@/components/shared/RouteChrome';
 import type { KeyNumber } from '@/lib/key-numbers';
+import { SkipLink } from '@/components/layout/SkipLink';
 
 export { HOME_HERO_LOGO } from '@/components/home/HomeHero';
 /** The picture of the phone intro (components/shared/Preloader). */
@@ -43,8 +44,9 @@ export function renderFirstScreen({ numbers, applicationRow, now }: FirstScreenI
     <StaticRouter location="/">
       <AuthProvider>
         <div className={LAYOUT_FRAME_CLASS}>
+          <SkipLink target="main-content" />
           <Header />
-          <main className={LAYOUT_MAIN_CLASS}>
+          <main id="main-content" tabIndex={-1} className={LAYOUT_MAIN_CLASS}>
             <HomeHero
               reportsFigure={figure(HOME_HERO_FIGURES[0])}
               membersFigure={figure(HOME_HERO_FIGURES[1])}

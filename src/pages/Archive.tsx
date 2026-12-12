@@ -334,6 +334,7 @@ const Archive = () => {
               <select
                 value={divisionFilter}
                 onChange={(e) => setDivisionFilter(e.target.value as Division | "all")}
+                aria-label="Division"
                 className="font-body bg-background border border-separator px-3 h-10 min-w-[200px]"
               >
                 <option value="all">All Divisions</option>
@@ -348,6 +349,7 @@ const Archive = () => {
               <select
                 value={yearFilter}
                 onChange={(e) => setYearFilter(e.target.value)}
+                aria-label="Year"
                 className="font-body bg-background border border-separator px-3 h-10 min-w-[120px]"
               >
                 <option value="all">All Years</option>
@@ -363,6 +365,7 @@ const Archive = () => {
                   <select
                     value={fundFilter}
                     onChange={(e) => setFundFilter(e.target.value as Fund | "all")}
+                    aria-label="Fund"
                     className="font-body bg-background border border-separator px-3 h-10 min-w-[280px]"
                   >
                     <option value="all">All Funds</option>

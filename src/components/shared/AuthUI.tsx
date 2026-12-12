@@ -30,7 +30,12 @@ export const AuthField = forwardRef<HTMLInputElement, FieldProps>(
         <input
           ref={ref}
           id={id}
+          // Step 130: an address field never capitalises or corrects what
+          // is typed, and opens the phone's email keyboard (WCAG 3.3, 1.3.5).
+          {...(rest.type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, inputMode: 'email' as const } : {})}
           {...rest}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${id}-note` : undefined}
           className={`font-body w-full ${className ?? ''}`}
           style={{
             border: `1px solid ${error ? ERROR : HAIRLINE}`,
@@ -52,11 +57,11 @@ export const AuthField = forwardRef<HTMLInputElement, FieldProps>(
           }}
         />
         {error ? (
-          <p className="font-body mt-1.5" style={{ fontSize: '12.5px', color: ERROR }}>
+          <p id={`${id}-note`} className="font-body mt-1.5" style={{ fontSize: '12.5px', color: ERROR }}>
             {error}
           </p>
         ) : hint ? (
-          <p className="font-body mt-1.5" style={{ fontSize: '12.5px', color: MUTED }}>
+          <p id={`${id}-note`} className="font-body mt-1.5" style={{ fontSize: '12.5px', color: MUTED }}>
             {hint}
           </p>
         ) : null}
@@ -90,7 +95,12 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, PasswordFieldProps
             ref={ref}
             id={id}
             type={show ? 'text' : 'password'}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             {...rest}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || hint ? `${id}-note` : undefined}
             className="font-body w-full"
             style={{
               border: `1px solid ${error ? ERROR : HAIRLINE}`,
@@ -110,23 +120,26 @@ export const AuthPasswordField = forwardRef<HTMLInputElement, PasswordFieldProps
               rest.onBlur?.(e);
             }}
           />
+          {/* Step 130: reachable with the keyboard (it used to be taken out of
+              the tab order) and a 32 pixel target around the same icon, in
+              the same place (WCAG 2.1.1, 2.5.8). */}
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
-            tabIndex={-1}
             aria-label={show ? 'Hide password' : 'Show password'}
-            className="absolute top-1/2 -translate-y-1/2"
-            style={{ right: '12px', color: MUTED }}
+            aria-pressed={show}
+            className="absolute top-1/2 -translate-y-1/2 p-2"
+            style={{ right: '4px', color: MUTED }}
           >
             {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
         {error ? (
-          <p className="font-body mt-1.5" style={{ fontSize: '12.5px', color: ERROR }}>
+          <p id={`${id}-note`} className="font-body mt-1.5" style={{ fontSize: '12.5px', color: ERROR }}>
             {error}
           </p>
         ) : hint ? (
-          <p className="font-body mt-1.5" style={{ fontSize: '12.5px', color: MUTED }}>
+          <p id={`${id}-note`} className="font-body mt-1.5" style={{ fontSize: '12.5px', color: MUTED }}>
             {hint}
           </p>
         ) : null}

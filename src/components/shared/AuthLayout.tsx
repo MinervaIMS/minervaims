@@ -64,7 +64,8 @@ export function AuthLayout({
           never pushes the foot of the page below the fold. */}
       <div className={`w-full flex flex-col bg-background${fitScreen ? ' h-[100dvh] overflow-hidden' : ''}`} style={fitScreen ? undefined : { minHeight: '100vh' }}>
         {/* Form panel */}
-        <main className={`relative flex-1 flex items-center justify-center px-6 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))] ${fitScreen ? 'pb-6 lg:pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.4))] lg:pb-[3vh]' : 'pb-12 lg:pb-[7.5vh]'} overflow-hidden`} style={{ backgroundColor: '#05030F' }}>
+        {/* Step 130: a div, not a second main element: the site's Layout holds the one main landmark. */}
+        <div className={`relative flex-1 flex items-center justify-center px-6 pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.8))] ${fitScreen ? 'pb-6 lg:pt-[calc(84px+env(safe-area-inset-top)+theme(spacing.4))] lg:pb-[3vh]' : 'pb-12 lg:pb-[7.5vh]'} overflow-hidden`} style={{ backgroundColor: '#05030F' }}>
           {/* Step 120: the wallpaper stays still and fills the screen
               (WallpaperLayer); only the card scrolls. */}
           <WallpaperLayer base="#05030F">
@@ -140,7 +141,7 @@ export function AuthLayout({
 
             {children}
           </div>
-        </main>
+        </div>
       </div>
     </>
   );

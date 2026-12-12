@@ -164,7 +164,8 @@ test('the story: full logo, softer purple, still under reduced motion, the pictu
   const view = read('src/components/admin/motion/SemesterReview.tsx');
   assert.match(view, /import fullLogoWhite from '@\/assets\/full_logo_white\.svg\.asset\.json';/);
   assert.match(view, /map\.stars\.filter\(\(s\) => !s\.planet && s\.mag < 1\.9\)/, 'a planet does not twinkle');
-  assert.match(view, /if \(still \|\| last \|\| !ready\) return undefined;/);
+  // Step 130: and not while the reader has paused it.
+  assert.match(view, /if \(still \|\| last \|\| !ready \|\| paused\) return undefined;/);
   assert.match(view, /<NightAlumniGlobe still=\{prefersLessMotion\(\)\} \/>/);
   const css = read('src/index.css');
   const block = css.slice(css.indexOf('YOUR SEMESTER, IN REVIEW (Step 123b)'));

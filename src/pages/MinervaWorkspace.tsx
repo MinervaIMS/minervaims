@@ -29,6 +29,7 @@ import { rememberPage } from '@/lib/recent-pages';
 import { WorkspacePageBoundary } from '@/components/admin/WorkspacePageBoundary';
 import { PageLoader } from '@/components/shared/PageLoader';
 import WorkspaceDashboard from '@/components/admin/WorkspaceDashboard';
+import { SkipLink } from '@/components/layout/SkipLink';
 
 // =====================================================================
 // THE SUBSECTIONS ARE FETCHED WHEN THEY ARE OPENED, NOT WHEN THE
@@ -1796,6 +1797,8 @@ const MinervaWorkspace = () => {
           <meta name="robots" content="noindex, nofollow" />
     </Helmet>
     <div className={`ws-flat ${shellHeight} w-full flex bg-background overflow-hidden${scaled ? ' ws-scale' : ''}`}>
+      {/* Step 130: past the menus to the page, for the keyboard. */}
+      <SkipLink target="ws-content" label="Skip to the page" />
       <ContactPrompt onGoToProfile={() => goTo('my-role', null)} />
       {/* Nav column */}
       {/* The guided tours (Step 106): started from How To Use or the help. */}
@@ -1982,7 +1985,7 @@ const MinervaWorkspace = () => {
             {/* `ws-fab-clear` leaves room at the end of every page but the
                 Dashboard and the Calendar, so the round help button never
                 covers the last row (Step 98). */}
-            <div id="ws-content" data-ws-pane className={`flex-1 overflow-y-auto px-6 py-6 relative ${isProtectedPage(activeSectionKey) ? '' : 'ws-fab-clear'}`}>
+            <div id="ws-content" data-ws-pane tabIndex={-1} className={`flex-1 overflow-y-auto px-6 py-6 relative ${isProtectedPage(activeSectionKey) ? '' : 'ws-fab-clear'}`}>
               <HelpProvider>
                 <ReadOnlyRegion resource={openResource} readOnly={subsectionReadOnly} />
                 {/* The same loader the workspace already shows while a

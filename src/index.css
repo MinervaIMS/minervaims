@@ -3427,3 +3427,34 @@ html[data-ws-dock] .trm-launch {
 @media (prefers-reduced-motion: reduce) {
   .mh-turn { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
+
+/* =====================================================================
+   STEP 130: SKIP TO CONTENT (WCAG 2.4.1). Above the page until a keyboard
+   reaches it, then a small dark button in the top left corner, over the
+   header and the workspace frame. Absolute, never fixed: a layer fixed to
+   the top edge tints Safari's bar even while it is out of sight (the
+   Step 113 rule). Its targets take focus without drawing a ring around
+   the whole page (they are landmarks, not controls).
+   ===================================================================== */
+.skip-link {
+  position: absolute;
+  top: calc(0.5rem + env(safe-area-inset-top));
+  left: 0.5rem;
+  z-index: 2147483647;
+  padding: 0.625rem 1rem;
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.25;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid hsl(var(--background));
+  outline-offset: 2px;
+}
+#main-content:focus,
+#ws-content:focus,
+#mobile-ws-content:focus { outline: none; }

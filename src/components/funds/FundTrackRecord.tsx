@@ -32,7 +32,7 @@ export function FundTrackRecord({ fund, entry, benchmarkNote }: Props) {
             {VIRTUAL_PORTFOLIO_STATEMENT}
           </p>
           <h2 className="font-serif text-heading mb-6 pb-3 border-b border-separator text-accent">Monthly returns</h2>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Monthly returns (scrolls sideways)" className="overflow-x-auto">
             <table className="w-full text-sm font-body border-collapse min-w-[900px]">
               <caption className="sr-only">Monthly returns in %, with the year-to-date, inception-to-date, volatility and Sharpe ratio of each year</caption>
               <thead>
@@ -94,7 +94,7 @@ export function FundTrackRecord({ fund, entry, benchmarkNote }: Props) {
             <p className="font-body text-body text-muted-foreground max-w-3xl mb-6">
               How the fund&apos;s monthly returns moved with market indices, over the months both have. These describe co-movement only: none of the indices is the fund&apos;s benchmark.
             </p>
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Market references (scrolls sideways)" className="overflow-x-auto">
               <table className="w-full text-sm font-body border-collapse min-w-[640px]">
                 <thead>
                   <tr className="border-b border-separator bg-accent text-background">

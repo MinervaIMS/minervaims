@@ -1,8 +1,14 @@
 // =====================================================================
 // THE MOBILE RULE, AND THERE IS ONLY ONE.
 // ---------------------------------------------------------------------
-// EVERY PAGE OF THE WORKSPACE OPENS ON A PHONE, and NOTHING CAN BE
-// CHANGED FROM ONE.
+// WHERE IT STANDS NOW (Step 130, so this note and the list below agree):
+// every page of the workspace opens on a phone; every page listed in
+// MOBILE_FULL_SUBSECTIONS can also be changed from one, as the reader's
+// role allows; the Dashboard and the Calendar are read only on a phone;
+// and a page added tomorrow starts read only until it has been checked at
+// 360 and 390 pixels wide for every role that opens it. The history below
+// is how it got here: it began as "nothing can be changed on a phone" and
+// was opened page by page in Step 98.
 //
 // This used to be a table with a line per subsection and three possible
 // answers: 'full' (works as on a computer), 'view' (opens, read-only) and

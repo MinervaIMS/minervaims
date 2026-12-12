@@ -190,7 +190,8 @@ test('the first screen is the app\'s own hero, in the app\'s own frame', () => {
   }
   const layout = code('src/components/layout/Layout.tsx');
   assert.match(layout, /<div className=\{LAYOUT_FRAME_CLASS\}>/);
-  assert.match(layout, /<main className=\{LAYOUT_MAIN_CLASS\}>/);
+  // Step 130: the one main landmark, the skip link's target.
+  assert.match(layout, /<main id="main-content" tabIndex=\{-1\} className=\{LAYOUT_MAIN_CLASS\}>/);
   const hero = code('src/components/home/HomeHero.tsx');
   for (const piece of ['data-page-hero', 'data-nav-flip', 'data-hero-keepout="logo"', '<HeroMarketBackground />', '<h1 className="sr-only">']) assert.ok(hero.includes(piece), piece);
   assert.match(read('vite.config.ts'), /staticPagesPlugin\([\s\S]*?prerenderPlugin\(/, 'registered after the static pages, which keep the ordinary start');

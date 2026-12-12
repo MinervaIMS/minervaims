@@ -172,7 +172,7 @@ const TrackRecord = () => {
             {semesters.length > 0 && (
               <>
                 <h3 className="mt-10 mb-4 font-serif text-subheading text-foreground">Members and alumni by semester</h3>
-                <div className="max-w-xl overflow-x-auto border border-separator">
+                <div tabIndex={0} role="region" aria-label="Members and alumni by semester (scrolls sideways)" className="max-w-xl overflow-x-auto border border-separator">
                   <table className={TABLE}>
                     <caption className="sr-only">Members and alumni in every past semester</caption>
                     <thead className={HEAD}><tr><th scope="col" className={TH}>Semester</th><th scope="col" className={THN}>Members</th><th scope="col" className={THN}>Alumni</th></tr></thead>
@@ -232,7 +232,7 @@ const TrackRecord = () => {
             {years.length > 0 && (
               <>
                 <div className="mt-10"><ResearchByYearChart years={years} /></div>
-                <div className="mt-8 overflow-x-auto border border-separator">
+                <div tabIndex={0} role="region" aria-label="Research by semester (scrolls sideways)" className="mt-8 overflow-x-auto border border-separator">
                   <table className={`${TABLE} min-w-[720px]`}>
                     <caption className="sr-only">Reports published per year and division, with their pages</caption>
                     <thead className={HEAD}>
@@ -272,7 +272,7 @@ const TrackRecord = () => {
           <Topic id="funds" title={topic('funds').title} intro={topic('funds').intro}>
             <Figures figures={figures.funds} />
             {funds.length > 0 && (
-              <div className="mt-10 overflow-x-auto border border-separator">
+              <div tabIndex={0} role="region" aria-label="Funds (scrolls sideways)" className="mt-10 overflow-x-auto border border-separator">
                 <table className={`${TABLE} min-w-[860px]`}>
                   <caption className="sr-only">The funds' records</caption>
                   <thead className={HEAD}>
@@ -311,7 +311,7 @@ const TrackRecord = () => {
           <Topic id="events" title={topic('events').title} intro={topic('events').intro}>
             <Figures figures={figures.events} />
             {events.length > 0 && (
-              <div className="mt-10 overflow-x-auto border border-separator">
+              <div tabIndex={0} role="region" aria-label="Events by semester (scrolls sideways)" className="mt-10 overflow-x-auto border border-separator">
                 <table className={`${TABLE} min-w-[640px]`}>
                   <caption className="sr-only">Events and speakers per year</caption>
                   <thead className={HEAD}>

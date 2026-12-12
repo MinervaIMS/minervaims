@@ -654,6 +654,10 @@ export function DivisionVideoRail() {
           </div>
         </div>
 
+        {/* Step 130: a pointer's shortcut only, so hidden from assistive
+            technology AND out of the tab order (a focusable control inside
+            aria-hidden is announced as nothing); the keyboard moves the rail
+            itself. */}
         <div className="mdots mt-6" aria-hidden="true">
           {JOIN_DIVISIONS.map((_, i) => (
             <button
@@ -670,6 +674,7 @@ export function DivisionVideoRail() {
                 }
               }}
               className={clsx('mdot', i === activeIndex && 'is-on')}
+              tabIndex={-1}
               aria-label={`Go to division ${i + 1}`}
             />
           ))}

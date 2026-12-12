@@ -238,3 +238,11 @@
 - [ ] Exact President checks need a President session.
 - [x] Publication requested for minervaims.org.
 - [ ] Deployment completion unconfirmed: one live fetch after request still lacks Step 129 cardExact head script.
+
+## Step 130
+- [x] Review and copy all 26 supplied files byte-identical.
+- [x] Preview build OK; focused regressions 42 passed, 2 skipped (production output / replica database unavailable).
+- [x] Homepage first Tab, visible Skip to content, Enter to main and next Tab inside content passed; cookie-answer focus return passed.
+- [x] Phone menu opens and closes by Escape and visible Close button. Association session opens Users; under reduced motion, auth has one main, email keyboard and keyboard-reachable password toggle.
+- [ ] Full password sign-in unverified: no credentials used; existing Step129 animated-beams renderer crash remains, needs corrected package.
+- [ ] Request publication and check served version once.

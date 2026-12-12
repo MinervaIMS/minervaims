@@ -216,7 +216,7 @@ const FundDetail = () => {
       {legacyTable && fundKey === 'long-short' && (
         <section className="pt-0 pb-section-sm md:pt-0 md:pb-section bg-background">
           <div className="container">
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Performance summary (scrolls sideways)" className="overflow-x-auto">
               <table className="w-full text-sm font-body border-collapse min-w-[900px]">
                 <thead>
                   <tr className="border-b border-separator bg-accent text-background font-body">
@@ -263,7 +263,7 @@ const FundDetail = () => {
       {legacyTable && fundKey === 'multi-asset' && (
         <section className="pt-0 pb-section-sm md:pt-0 md:pb-section bg-background">
           <div className="container">
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Performance summary (scrolls sideways)" className="overflow-x-auto">
               <table className="w-full text-sm font-body border-collapse min-w-[900px]">
                 <thead>
                   <tr className="border-b border-separator bg-accent text-background font-body">

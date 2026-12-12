@@ -465,6 +465,7 @@ const Alumni = () => {
               value={companyFilter}
               onChange={(e) => setCompanyFilter(e.target.value)}
               className="font-body bg-background border border-separator px-3 h-10 w-full"
+              aria-label="Company"
             >
               <option value="all">All Companies</option>
               {(directory?.companies ?? []).map((company) => (
@@ -476,6 +477,7 @@ const Alumni = () => {
               value={cityFilter}
               onChange={(e) => setCityFilter(e.target.value)}
               className="font-body bg-background border border-separator px-3 h-10 w-full"
+              aria-label="City"
             >
               <option value="all">All Cities</option>
               {(directory?.cities ?? []).map((city) => (

@@ -103,9 +103,20 @@ export function CookieConsent() {
     }
   };
 
-  const acceptAll = () => { persist({ preferences: true,  analytics: true,  media: true  }); setShowBanner(false); setShowSettings(false); };
-  const rejectAll = () => { persist({ preferences: false, analytics: false, media: false }); setShowBanner(false); setShowSettings(false); };
-  const save      = () => { persist(prefs); setShowBanner(false); setShowSettings(false); };
+  // Step 130 (WCAG 2.4.3): the answered banner leaves the page, and with it
+  // the button that had the keyboard's focus. The focus is handed to the
+  // first stop of the page (Skip to content) instead of being lost, so the
+  // next Tab goes on from the top rather than nowhere.
+  const handBackFocus = () => {
+    const active = document.activeElement;
+    if (!active || !active.closest('.ck-banner, .ck-overlay')) return;
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('.skip-link')?.focus({ preventScroll: true });
+    });
+  };
+  const acceptAll = () => { handBackFocus(); persist({ preferences: true,  analytics: true,  media: true  }); setShowBanner(false); setShowSettings(false); };
+  const rejectAll = () => { handBackFocus(); persist({ preferences: false, analytics: false, media: false }); setShowBanner(false); setShowSettings(false); };
+  const save      = () => { handBackFocus(); persist(prefs); setShowBanner(false); setShowSettings(false); };
 
   return (
     <Fragment>

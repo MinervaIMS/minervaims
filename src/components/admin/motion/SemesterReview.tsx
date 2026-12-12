@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Loader2, X } from 'lucide-react';
+import { Download, Loader2, Pause, Play, X } from 'lucide-react';
 import fullLogoWhite from '@/assets/full_logo_white.svg.asset.json';
 import { useAuth } from '@/contexts/AuthContext';
 import { prefersLessMotion } from '@/lib/motion';
@@ -210,6 +210,16 @@ export function SemesterReview({ semesterKey, label, firstName, roles, mine, pre
   const still = useMemo(() => prefersLessMotion(), []);
   const [data, setData] = useState<StoryData | null>(null);
   const [at, setAt] = useState(0);
+  // Step 130 (WCAG 2.2.2): the story moves on by itself, so it can be
+  // paused, and resumed from the start of the part being read.
+  const [paused, setPaused] = useState(false);
+  const [run, setRun] = useState(0);
+  const togglePause = useCallback(() => {
+    setPaused((p) => {
+      if (p) setRun((r) => r + 1);
+      return !p;
+    });
+  }, []);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -234,10 +244,10 @@ export function SemesterReview({ semesterKey, label, firstName, roles, mine, pre
 
   // Each part moves on by itself (never before the story's parts are known).
   useEffect(() => {
-    if (still || last || !ready) return undefined;
+    if (still || last || !ready || paused) return undefined;
     const t = window.setTimeout(next, duration);
     return () => window.clearTimeout(t);
-  }, [index, still, last, ready, next, duration]);
+  }, [index, still, last, ready, paused, run, next, duration]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -246,10 +256,11 @@ export function SemesterReview({ semesterKey, label, firstName, roles, mine, pre
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
       else if (e.key === 'ArrowLeft') back();
+      else if (e.key === 'p' || e.key === 'P' || e.key === 'k' || e.key === 'K') togglePause();
     };
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('keydown', key); previous?.focus?.(); };
-  }, [onClose, next, back]);
+  }, [onClose, next, back, togglePause]);
 
   // Step 124: the story's own button shares it as Instagram stories (useStoryShare).
   const save = () => {
@@ -281,14 +292,19 @@ export function SemesterReview({ semesterKey, label, firstName, roles, mine, pre
         {scenes.map((s, i) => (
           <span key={`${s.kind}-${i}`} className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-accent-foreground/20">
             <span
-              key={i === index ? `run-${index}` : `idle-${i}`}
+              key={i === index ? `run-${index}-${run}` : `idle-${i}`}
               className={`absolute inset-0 origin-left rounded-full bg-accent-foreground ${i === index && !still && !last && ready ? 'semester-review__fill' : ''}`}
-              style={{ transform: `scaleX(${i < index || (i === index && (still || last)) ? 1 : 0})`, animationDuration: `${duration}ms` }}
+              style={{ transform: `scaleX(${i < index || (i === index && (still || last)) ? 1 : 0})`, animationDuration: `${duration}ms`, animationPlayState: paused ? 'paused' : undefined }}
             />
           </span>
         ))}
       </div>
       <div className="absolute right-2 top-7 z-20 flex items-center gap-1 sm:right-6 sm:top-10">
+        {!still && !last && (
+          <button type="button" onClick={togglePause} className="flex h-11 w-11 items-center justify-center rounded-full text-accent-foreground/80 hover:text-accent-foreground" aria-label={paused ? 'Play the story' : 'Pause the story'} title={paused ? 'Play (P)' : 'Pause (P)'} data-story-pause>
+            {paused ? <Play className="h-5 w-5" aria-hidden /> : <Pause className="h-5 w-5" aria-hidden />}
+          </button>
+        )}
         <button type="button" onClick={save} disabled={!ready || saving} className="flex h-11 w-11 items-center justify-center rounded-full text-accent-foreground/80 hover:text-accent-foreground disabled:opacity-50" aria-label={stories.label} title={stories.label} data-story-download>
           {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Download className="h-5 w-5" aria-hidden />}
         </button>
