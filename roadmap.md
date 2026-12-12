@@ -219,3 +219,8 @@
 - [x] Read the supplied instructions and inspect the 49 package files.
 - [ ] Apply Step 128 first: blocked because its package and instructions are absent; required step-up and security-notice helpers are missing from the current project.
 - [ ] Copy Step 129 files unchanged, deploy the six listed functions, run the supplied checks and request publication after Step 128 is applied.
+
+## Step 130
+- [x] Read the supplied instructions and inspect the 26 package files.
+- [ ] Apply Step 130 unchanged after Steps 128 and 129: blocked by the missing Step 128 package; Step 130 imports the unapplied Step 129 card helpers.
+- [ ] Run the three supplied checks and request publication once the prerequisite packages are applied.
