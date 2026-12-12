@@ -214,3 +214,8 @@
 - [x] Applied migration 0070 byte-for-byte and deployed application-archive and admin-applications.
 - [x] SQL 2/0/false and preview build OK; association account sees Past Rounds last, 300 existing entries, both application windows and the old-address redirect. Spring 2026/Fall 2025 ordering unavailable: only Fall 2023, Spring 2024 and Fall 2024 are imported; no data imported or register check run.
 - [x] Focused supplied regressions: 64 passed, 5 skipped (database replica unavailable); all 30 package files and migration remain byte-identical.
+
+## Step 129
+- [x] Read the supplied instructions and inspect the 49 package files.
+- [ ] Apply Step 128 first: blocked because its package and instructions are absent; required step-up and security-notice helpers are missing from the current project.
+- [ ] Copy Step 129 files unchanged, deploy the six listed functions, run the supplied checks and request publication after Step 128 is applied.
